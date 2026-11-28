@@ -39,7 +39,7 @@ export default function DevelopmentAppPage() {
   const [newItemCategory, setNewItemCategory] = useState("Electricity")
   const [newInstitutionType, setNewInstitutionType] = useState("School")
 
-  const loadAccountsFromNeon = async () => {
+  const loadAccounts = async () => {
     try {
       console.log('[v0] Fetching users from /api/users-list')
       const timestamp = Date.now()
@@ -75,12 +75,12 @@ export default function DevelopmentAppPage() {
       setIsAdmin(storedPhone === "01709783145")
     }
 
-    loadAccountsFromNeon()
+    loadAccounts()
 
     // Refresh users every 3 seconds to show updated balance immediately
     const interval = setInterval(() => {
       console.log('[v0] Auto-refreshing Development App accounts...')
-      loadAccountsFromNeon()
+      loadAccounts()
     }, 3000)
     
     return () => clearInterval(interval)
@@ -108,7 +108,7 @@ export default function DevelopmentAppPage() {
     setDonations(donations.filter(d => d.id !== id))
   }
 
-  const handleAddAccount = async (type: "state" | "business" | "institution") => {
+  const handleAddAccount = async (type: "state" | "business" | "institution" | "balance") => {
     if (!accountPhone.trim() || !accountName.trim()) return
     if (accountPhone.length !== 11) {
       setAddError("সঠিক ১১ সংখ্যার ফোন নম্বর দিন")
@@ -126,6 +126,7 @@ export default function DevelopmentAppPage() {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
+            adminPhone: phoneNumber,
             phone: accountPhone,
             amount: parseInt(accountName),
           }),
@@ -144,7 +145,7 @@ export default function DevelopmentAppPage() {
         setShowAddModal(null)
         
         await new Promise(resolve => setTimeout(resolve, 500))
-        await loadAccountsFromNeon()
+        await loadAccounts()
         return
       }
 
@@ -155,6 +156,7 @@ export default function DevelopmentAppPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          adminPhone: phoneNumber,
           phone: accountPhone,
           name: accountName,
           accountType: type,
@@ -184,7 +186,7 @@ export default function DevelopmentAppPage() {
       await new Promise(resolve => setTimeout(resolve, 1000))
       
       console.log('[v0] Now reloading accounts from database...')
-      await loadAccountsFromNeon()
+      await loadAccounts()
     } catch (error) {
       console.error(`[v0] Error adding ${type} account:`, error)
       setAddError("অ্যাকাউন্ট যোগ করতে সমস্যা হয়েছে")

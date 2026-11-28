@@ -1,7 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
-import { transactions } from '@/lib/db/schema'
-import { eq, or, desc } from 'drizzle-orm'
+import { toJsonInteger, transactionsCollection } from '@/lib/db/mongo-repositories'
 
 export async function GET(request: NextRequest) {
   try {
@@ -15,20 +13,17 @@ export async function GET(request: NextRequest) {
       )
     }
 
-    // এই user এর সব transaction - sent এবং received দুটোই
-    const userTransactions = await db.query.transactions.findMany({
-      where: or(
-        eq(transactions.fromPhone, phoneNumber),
-        eq(transactions.toPhone, phoneNumber)
-      ),
-      orderBy: [desc(transactions.createdAt)],
-    })
+    const collection = await transactionsCollection()
+    const userTransactions = await collection
+      .find({ phonenumber: phoneNumber })
+      .sort({ createdAt: -1 })
+      .toArray()
 
     const formattedTransactions = userTransactions.map((txn) => ({
       id: txn.id,
-      type: txn.fromPhone === phoneNumber ? 'sent' : 'received',
-      amount: txn.amount,
-      otherPhone: txn.fromPhone === phoneNumber ? txn.toPhone : txn.fromPhone,
+      type: txn.type,
+      amount: toJsonInteger(txn.amount),
+      otherPhone: txn.description?.match(/(?:Transfer to|Received from)\s+([+\d]+)/i)?.[1] ?? null,
       status: txn.status,
       description: txn.description,
       date: txn.createdAt?.toISOString().split('T')[0],

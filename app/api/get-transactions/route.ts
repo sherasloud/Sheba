@@ -1,7 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
-import { transactions } from '@/lib/db/schema'
-import { eq } from 'drizzle-orm'
+import { toJsonInteger, transactionsCollection } from '@/lib/db/mongo-repositories'
 
 export async function POST(request: NextRequest) {
   try {
@@ -14,17 +12,9 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const trimmedPhone = phone.trim()
-
-    // Get all transactions for this phone number
-    const userTransactions = await db.query.transactions.findMany({
-      where: eq(transactions.phonenumber, trimmedPhone),
-    })
-
-    // Sort by date descending (newest first)
-    const sorted = userTransactions.sort((a, b) => 
-      new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-    )
+    const trimmedPhone = String(phone).trim()
+    const collection = await transactionsCollection()
+    const sorted = await collection.find({ phonenumber: trimmedPhone }).sort({ createdAt: -1 }).toArray()
 
     return NextResponse.json({
       success: true,
@@ -32,12 +22,12 @@ export async function POST(request: NextRequest) {
         id: tx.id,
         userid: tx.userid,
         phonenumber: tx.phonenumber,
-        amount: tx.amount,
+        amount: toJsonInteger(tx.amount),
         type: tx.type,
         status: tx.status,
         description: tx.description,
-        balanceBefore: tx.balanceBefore,
-        balanceAfter: tx.balanceAfter,
+        balanceBefore: toJsonInteger(tx.balanceBefore),
+        balanceAfter: toJsonInteger(tx.balanceAfter),
         createdAt: tx.createdAt,
       })),
       count: sorted.length,

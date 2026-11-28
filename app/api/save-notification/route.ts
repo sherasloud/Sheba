@@ -1,36 +1,44 @@
+import { randomUUID } from 'node:crypto'
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
-import { notifications } from '@/lib/db/schema'
+import { notificationsCollection } from '@/lib/db/mongo-repositories'
 
 export async function POST(request: NextRequest) {
   try {
     const { recipientPhone, senderName, amount, type, senderPhone } = await request.json()
 
-    if (!recipientPhone) {
+    if (typeof recipientPhone !== 'string' || !recipientPhone.trim()) {
       return NextResponse.json({ success: false, message: 'Recipient phone required' }, { status: 400 })
     }
 
+    const safeAmount = Number(amount)
+    if (!Number.isSafeInteger(safeAmount) || safeAmount < 0) {
+      return NextResponse.json({ success: false, message: 'Invalid amount' }, { status: 400 })
+    }
+    const notificationType = ['transfer', 'cashout', 'payment'].includes(type) ? type : 'transaction'
+    const safeSenderName = typeof senderName === 'string' ? senderName.slice(0, 100) : 'User'
     const notificationMessage = (() => {
-      switch (type) {
+      switch (notificationType) {
         case 'transfer':
-          return `${senderName} আপনাকে ৳${amount} পাঠিয়েছে`
+          return `${safeSenderName} আপনাকে ৳${safeAmount} পাঠিয়েছে`
         case 'cashout':
-          return `৳${amount} ক্যাশআউট সফল হয়েছে`
+          return `৳${safeAmount} ক্যাশআউট সফল হয়েছে`
         case 'payment':
-          return `${senderName} আপনার কাছ থেকে ৳${amount} পেমেন্ট নিয়েছে`
+          return `${safeSenderName} আপনার কাছ থেকে ৳${safeAmount} পেমেন্ট নিয়েছে`
         default:
           return 'নতুন লেনদেন'
       }
     })()
 
-    // Save notification for recipient
-    await db.insert(notifications).values({
-      id: `notif_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+    const id = `notif_${randomUUID()}`
+    await (await notificationsCollection()).insertOne({
+      _id: id,
+      id,
       phonenumber: recipientPhone.trim(),
       message: notificationMessage,
-      type: type,
+      type: notificationType,
       isRead: false,
-    } as any)
+      createdAt: new Date(),
+    })
 
     return NextResponse.json({ success: true, message: 'Notification saved' })
   } catch (error) {

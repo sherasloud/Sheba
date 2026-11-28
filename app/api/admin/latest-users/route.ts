@@ -1,23 +1,13 @@
-import { db } from '@/lib/db'
-import { appUsers } from '@/lib/db/schema'
-import { desc } from 'drizzle-orm'
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
+import { appUsersCollection, toJsonInteger } from '@/lib/db/mongo-repositories'
 
-export async function GET(request: NextRequest) {
+export async function GET() {
   try {
-    // Get latest 10 users ordered by creation date descending
-    const users = await db.query.appUsers.findMany({
-      orderBy: [desc(appUsers.createdAt)],
-      limit: 10,
-      columns: {
-        id: true,
-        phoneNumber: true,
-        fullName: true,
-        accountType: true,
-        createdAt: true,
-        balance: true,
-      },
-    })
+    const users = await (await appUsersCollection())
+      .find({}, { projection: { id: 1, phoneNumber: 1, fullName: 1, accountType: 1, createdAt: 1, balance: 1 } })
+      .sort({ createdAt: -1 })
+      .limit(10)
+      .toArray()
 
     return NextResponse.json({
       success: true,
@@ -27,7 +17,7 @@ export async function GET(request: NextRequest) {
         fullName: u.fullName,
         accountType: u.accountType,
         createdAt: u.createdAt,
-        balance: Number(u.balance ?? 0),
+        balance: toJsonInteger(u.balance),
       })),
     })
   } catch (error) {

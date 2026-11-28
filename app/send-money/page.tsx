@@ -53,6 +53,7 @@ function SendMoneyContent() {
   const [senderPhone, setSenderPhone] = useState("")
   const [recipientVerified, setRecipientVerified] = useState(false)
   const transferSubmittedRef = useRef(false)
+  const transferIdempotencyKeyRef = useRef<string | null>(null)
 
   const searchParams = useSearchParams()
   const recipient = searchParams.get("recipient")
@@ -65,7 +66,7 @@ function SendMoneyContent() {
     if (!currentPhone) return
 
     try {
-      // Fetch balance from Neon database
+      // Fetch balance through the MongoDB-backed API
       const response = await fetch('/api/user-profile', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -259,15 +260,16 @@ function SendMoneyContent() {
         return
       }
 
-      // Send money via Neon database API
-      console.log("[v0] Initiating transaction:", { senderPhone, phoneNumber, amount })
+      const idempotencyKey = transferIdempotencyKeyRef.current ?? crypto.randomUUID()
+      transferIdempotencyKeyRef.current = idempotencyKey
       const txnResponse = await fetch('/api/send-money', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idempotencyKey },
         body: JSON.stringify({
           senderPhone,
           receiverPhone: phoneNumber,
           amount: Number(amount),
+          pin,
         }),
       })
 
@@ -275,6 +277,7 @@ function SendMoneyContent() {
       console.log("[v0] Transaction result:", result)
 
       if (result.success) {
+        transferIdempotencyKeyRef.current = null
         const txnId = result.transaction?.reference || `TXN${Date.now()}`
         setTransactionId(txnId)
         // The transfer is already committed. Show success immediately; these

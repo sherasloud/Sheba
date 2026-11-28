@@ -19,6 +19,7 @@ export default function TransferMoney({ currentPhone, currentBalance, onSuccess 
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
   const [success, setSuccess] = useState("")
+  const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID())
 
   const handleTransfer = async () => {
     setError("")
@@ -44,7 +45,7 @@ export default function TransferMoney({ currentPhone, currentBalance, onSuccess 
     try {
       const response = await fetch("/api/transfer", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "Idempotency-Key": idempotencyKey },
         body: JSON.stringify({
           senderPhone: currentPhone,
           receiverPhone,
@@ -60,6 +61,7 @@ export default function TransferMoney({ currentPhone, currentBalance, onSuccess 
         setReceiverPhone("")
         setAmount("")
         setPin("")
+        setIdempotencyKey(crypto.randomUUID())
         onSuccess?.()
       } else {
         setError(result.message || "Transfer ব্যর্থ হয়েছে")

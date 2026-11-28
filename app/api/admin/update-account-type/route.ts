@@ -1,7 +1,5 @@
-import { db } from '@/lib/db'
-import { appUsers } from '@/lib/db/schema'
 import { isAdminPhone } from '@/lib/account-manager'
-import { eq } from 'drizzle-orm'
+import { appUsersCollection } from '@/lib/db/mongo-repositories'
 
 export async function POST(request: Request) {
   try {
@@ -15,19 +13,21 @@ export async function POST(request: Request) {
       )
     }
 
-    if (!userPhone || !newAccountType) {
+    const allowedAccountTypes = new Set(['personal', 'regular', 'state', 'business', 'institution', 'agent', 'admin'])
+    if (typeof userPhone !== 'string' || !allowedAccountTypes.has(newAccountType)) {
       return Response.json(
-        { success: false, error: 'Missing required fields' },
+        { success: false, error: 'Missing or invalid account type' },
         { status: 400 }
       )
     }
 
-    // Update user account type in Neon
-    await db
-      .update(appUsers)
-      .set({ accountType: newAccountType })
-      .where(eq(appUsers.phoneNumber, userPhone))
-      .execute()
+    const result = await (await appUsersCollection()).updateOne(
+      { phoneNumber: userPhone },
+      { $set: { accountType: newAccountType, updatedAt: new Date() } },
+    )
+    if (result.matchedCount !== 1) {
+      return Response.json({ success: false, error: 'User not found' }, { status: 404 })
+    }
 
     return Response.json({
       success: true,

@@ -1,89 +1,52 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
-import { appUsers } from '@/lib/db/schema'
-import { eq } from 'drizzle-orm'
+import { isAdminPhone } from '@/lib/account-manager'
+import { adjustUserBalance, appUsersCollection, toBigInt, toJsonInteger } from '@/lib/db/mongo-repositories'
 
 export async function POST(request: NextRequest) {
   try {
-    const { phone, amount: rawAmount } = await request.json()
+    const { adminPhone, phone, amount: rawAmount } = await request.json()
+    if (typeof adminPhone !== 'string' || !isAdminPhone(adminPhone)) {
+      return NextResponse.json({ success: false, error: 'Admin access required' }, { status: 403 })
+    }
+
     const amount = Number(rawAmount)
-
-    if (!phone || !Number.isSafeInteger(amount) || amount <= 0) {
-      return NextResponse.json(
-        { success: false, error: 'Phone and positive amount required' },
-        { status: 400 }
-      )
+    if (typeof phone !== 'string' || !phone.trim() || !Number.isSafeInteger(amount) || amount <= 0) {
+      return NextResponse.json({ success: false, error: 'Phone and positive amount required' }, { status: 400 })
     }
 
-    console.log('[v0] ADD-BALANCE: Adding', amount, 'টাকা to', phone)
-
-    // Try multiple phone formats
-    const phonesToTry = [
-      phone,
-      phone.replace(/^0/, '88'),
-      phone.replace(/^88/, '0'),
-    ]
-
-    let user = null
-    for (const phoneToTry of phonesToTry) {
-      if (!phoneToTry || phoneToTry.length < 10) continue
-      
-      console.log('[v0] ADD-BALANCE: Trying format:', phoneToTry)
-      user = await db.query.appUsers.findFirst({
-        where: eq(appUsers.phoneNumber, phoneToTry),
-      })
-      
-      if (user) {
-        console.log('[v0] ADD-BALANCE: Found user with format:', phoneToTry)
-        break
-      }
-    }
-
+    const originalPhone = phone.trim()
+    const phonesToTry = [...new Set([
+      originalPhone,
+      originalPhone.replace(/^0/, '88'),
+      originalPhone.replace(/^88/, '0'),
+    ].filter((candidate) => candidate.length >= 10))]
+    const users = await appUsersCollection()
+    const user = await users.findOne({ phoneNumber: { $in: phonesToTry } })
     if (!user) {
-      console.log('[v0] ADD-BALANCE: User not found')
-      return NextResponse.json(
-        { success: false, error: 'User not found', phone },
-        { status: 404 }
-      )
+      return NextResponse.json({ success: false, error: 'User not found' }, { status: 404 })
     }
 
-    const balanceBefore = Number(user.balance || 0)
-    const balanceAfter = balanceBefore + amount
+    const updated = await adjustUserBalance(user.phoneNumber, BigInt(amount))
+    if (!updated) {
+      return NextResponse.json({ success: false, error: 'User not found' }, { status: 404 })
+    }
 
-    console.log('[v0] ADD-BALANCE: Current balance:', balanceBefore, '-> New balance:', balanceAfter)
-
-    // Update balance
-    await db
-      .update(appUsers)
-      .set({
-        balance: balanceAfter,
-        updatedAt: new Date(),
-      })
-      .where(eq(appUsers.phoneNumber, user.phoneNumber))
-
-    // Verify update
-    const verifyUser = await db.query.appUsers.findFirst({
-      where: eq(appUsers.phoneNumber, user.phoneNumber),
-    })
-
-    const newBalance = Number(verifyUser?.balance || 0)
-    console.log('[v0] ADD-BALANCE: Verified - New balance in DB:', newBalance)
+    const updatedUser = await users.findOne({ _id: user._id })
+    if (!updatedUser) throw new Error('Updated account was not found')
+    const balanceAfter = toBigInt(updatedUser.balance)
 
     return NextResponse.json({
       success: true,
-      message: `Added ৳${amount} to ${user.fullName}`,
+      message: `Added ৳${amount} to ${user.fullName || 'User'}`,
       user: {
         phone: user.phoneNumber,
         name: user.fullName,
-        balanceBefore,
-        balanceAfter: newBalance,
-      }
+        balanceBefore: toJsonInteger(balanceAfter - BigInt(amount)),
+        balanceAfter: toJsonInteger(balanceAfter),
+      },
     })
   } catch (error) {
     console.error('[v0] ADD-BALANCE: Error:', error)
-    return NextResponse.json(
-      { success: false, error: error instanceof Error ? error.message : 'Failed to add balance' },
-      { status: 500 }
-    )
+    return NextResponse.json({ success: false, error: 'Failed to add balance' }, { status: 500 })
   }
 }
