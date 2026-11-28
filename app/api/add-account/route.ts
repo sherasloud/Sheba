@@ -1,85 +1,61 @@
+import { randomUUID } from 'node:crypto'
+import { Long } from 'mongodb'
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
-import { appUsers } from '@/lib/db/schema'
-import { eq } from 'drizzle-orm'
+import { isAdminPhone } from '@/lib/account-manager'
+import { appUsersCollection } from '@/lib/db/mongo-repositories'
 
 export async function POST(request: NextRequest) {
   try {
-    const { phone, name, accountType } = await request.json()
-    
-    // Normalize account type to lowercase for consistency
-    const normalizedAccountType = accountType?.toLowerCase() || 'personal'
-
-    console.log('[v0] /api/add-account - Received:', { phone, name, accountType, normalized: normalizedAccountType })
-
-    if (!phone || !name || !normalizedAccountType) {
-      console.error('[v0] Missing required fields:', { phone: !!phone, name: !!name, accountType: !!normalizedAccountType })
-      return NextResponse.json(
-        { error: 'Missing required fields' },
-        { status: 400 }
-      )
+    const { adminPhone, phone, name, accountType } = await request.json()
+    if (typeof adminPhone !== 'string' || !isAdminPhone(adminPhone)) {
+      return NextResponse.json({ error: 'Admin access required' }, { status: 403 })
     }
 
-    // Check if account exists
-    const existingUser = await db.query.appUsers.findFirst({
-      where: eq(appUsers.phoneNumber, phone),
-    })
+    const normalizedPhone = typeof phone === 'string' ? phone.replace(/\D/g, '') : ''
+    const normalizedName = typeof name === 'string' ? name.trim() : ''
+    const normalizedAccountType = typeof accountType === 'string' ? accountType.trim().toLowerCase() : ''
+    const allowedTypes = new Set(['personal', 'regular', 'state', 'business', 'institution'])
+    if (!/^01\d{9}$/.test(normalizedPhone) || !normalizedName || normalizedName.length > 120 || !allowedTypes.has(normalizedAccountType)) {
+      return NextResponse.json({ error: 'Invalid account details' }, { status: 400 })
+    }
 
-    console.log('[v0] Existing user check:', existingUser ? `Found: ${existingUser.phoneNumber} (type: ${existingUser.accountType})` : 'Not found')
-
+    const users = await appUsersCollection()
+    const existingUser = await users.findOne({ phoneNumber: normalizedPhone })
     if (existingUser) {
-      // Update existing account type with normalized value
-      console.log('[v0] Updating account type from', existingUser.accountType, 'to', normalizedAccountType)
-      
-      await db.update(appUsers)
-        .set({ 
-          accountType: normalizedAccountType,
-          fullName: name,
-          updatedAt: new Date(),
-        })
-        .where(eq(appUsers.phoneNumber, phone))
-
-      // Verify update
-      const updatedUser = await db.query.appUsers.findFirst({
-        where: eq(appUsers.phoneNumber, phone),
-      })
-
-      console.log('[v0] Account updated - Verification:', updatedUser?.accountType)
-
+      await users.updateOne(
+        { _id: existingUser._id },
+        { $set: { accountType: normalizedAccountType, fullName: normalizedName, updatedAt: new Date() } },
+      )
       return NextResponse.json({
         success: true,
         message: 'Account updated',
-        user: { phone, name, accountType: updatedUser?.accountType }
-      })
-    } else {
-      // Create new account with normalized account type
-      console.log('[v0] Creating new account with type:', normalizedAccountType)
-      
-      const newUser = {
-        id: `user_${phone}_${Date.now()}`,
-        phoneNumber: phone,
-        fullName: name,
-        pin: '123456',
-        balance: BigInt(0),
-        accountType: normalizedAccountType,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      }
-
-      await db.insert(appUsers).values(newUser)
-      console.log('[v0] New user account created:', { phone, accountType: normalizedAccountType })
-
-      return NextResponse.json({
-        success: true,
-        message: 'Account created successfully',
-        user: { phone, name, accountType: normalizedAccountType, balance: 0 }
+        user: { phone: normalizedPhone, name: normalizedName, accountType: normalizedAccountType },
       })
     }
+
+    const id = `user_${randomUUID()}`
+    await users.insertOne({
+      _id: id,
+      id,
+      phoneNumber: normalizedPhone,
+      fullName: normalizedName,
+      pin: '123456',
+      balance: Long.ZERO,
+      accountType: normalizedAccountType,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      diditVerified: false,
+      nidNumber: null,
+      nidVerified: false,
+    })
+
+    return NextResponse.json({
+      success: true,
+      message: 'Account created successfully',
+      user: { phone: normalizedPhone, name: normalizedName, accountType: normalizedAccountType, balance: 0 },
+    }, { status: 201 })
   } catch (error) {
     console.error('[v0] Error adding account:', error)
-    return NextResponse.json(
-      { error: 'Failed to add account', details: error instanceof Error ? error.message : String(error) },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: 'Failed to add account' }, { status: 500 })
   }
 }
