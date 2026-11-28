@@ -24,12 +24,20 @@ export default function OTPContent() {
 
   const handleInputChange = (index: number, value: string) => {
     if (!/^\d*$/.test(value)) return
-    const newOtp = [...otp]
-    newOtp[index] = value
-    setOtp(newOtp)
 
-    if (value && index < 5) {
-      inputRefs.current[index + 1]?.focus()
+    const digits = value.slice(0, 6)
+    const newOtp = [...otp]
+    if (digits.length > 1) {
+      const startIndex = digits.length === 6 ? 0 : index
+      digits.split("").forEach((digit, digitIndex) => {
+        if (startIndex + digitIndex < 6) newOtp[startIndex + digitIndex] = digit
+      })
+      setOtp(newOtp)
+      inputRefs.current[Math.min(startIndex + digits.length, 5)]?.focus()
+    } else {
+      newOtp[index] = digits
+      setOtp(newOtp)
+      if (digits && index < 5) inputRefs.current[index + 1]?.focus()
     }
 
     setError("")
@@ -149,9 +157,12 @@ export default function OTPContent() {
               <input
                 key={index}
                 ref={(el) => { inputRefs.current[index] = el }}
-                type="tel"
+                type="text"
                 inputMode="numeric"
-                maxLength={1}
+                autoComplete={index === 0 ? "one-time-code" : "off"}
+                maxLength={6}
+                pattern="[0-9]*"
+                aria-label={`OTP digit ${index + 1}`}
                 value={digit}
                 onChange={(e) => handleInputChange(index, e.target.value)}
                 onKeyDown={(e) => handleKeyDown(index, e)}
