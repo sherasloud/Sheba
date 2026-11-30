@@ -1,12 +1,17 @@
-import React from 'react';
-import { StatusBar } from 'expo-status-bar';
-import App from './App';
+import React from 'react'
+import { registerRootComponent } from 'expo'
+import { StatusBar } from 'expo-status-bar'
+import App from './App'
 
-export default function Index() {
+function Index() {
   return (
     <>
-      <StatusBar barStyle="light-content" backgroundColor="#1F2937" />
+      <StatusBar style="light" backgroundColor="#1F2937" />
       <App />
     </>
-  );
+  )
 }
+
+registerRootComponent(Index)
+
+export default Index

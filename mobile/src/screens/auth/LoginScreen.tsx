@@ -14,15 +14,12 @@ import { useNavigation } from '@react-navigation/native'
 import Ionicons from 'react-native-vector-icons/Ionicons'
 
 export default function LoginScreen() {
-  const navigation = useNavigation()
+  const navigation = useNavigation<any>()
   const [phoneNumber, setPhoneNumber] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
 
-  const validatePhoneNumber = (phone: string) => {
-    const banglaPhoneRegex = /^01[3-9]\d{8}$/
-    return banglaPhoneRegex.test(phone)
-  }
+  const validatePhoneNumber = (phone: string) => /^1[3-9]\d{8}$/.test(phone)
 
   const handleContinue = async () => {
     setError('')
@@ -39,14 +36,10 @@ export default function LoginScreen() {
 
     setIsLoading(true)
     try {
-      // Simulate API call
-      setTimeout(() => {
-        console.log('[v0] Phone number verified:', phoneNumber)
-        navigation.navigate('OTP', { phoneNumber })
-        setIsLoading(false)
-      }, 1500)
-    } catch (err) {
+      navigation.navigate('OTPVerification', { phoneNumber: `0${phoneNumber}` })
+    } catch {
       setError('Something went wrong. Please try again.')
+    } finally {
       setIsLoading(false)
     }
   }
