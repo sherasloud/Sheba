@@ -76,10 +76,11 @@ async function sendAutomasSMS(phoneNumber: string, message: string): Promise<SMS
 /**
  * Send an OTP to a phone number using Automas.
  */
-export async function sendOTP(phoneNumber: string, otp: string): Promise<SMSResult> {
+export async function sendOTP(phoneNumber: string, otp: string, originHostname?: string): Promise<SMSResult> {
   try {
-    // Message content
-    const message = `Sheba OTP: ${otp}. This code is valid for 5 minutes.`
+    const safeHostname = originHostname && /^[a-z0-9.-]+$/i.test(originHostname) ? originHostname : ""
+    const originBinding = safeHostname ? `\n\n@${safeHostname} #${otp}` : ""
+    const message = `Sheba OTP: ${otp}. This code is valid for 5 minutes.${originBinding}`
 
     return await sendAutomasSMS(phoneNumber, message)
   } catch (error: any) {

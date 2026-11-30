@@ -17,7 +17,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, message: generated.message }, { status: 429 })
     }
 
-    const sent = await sendOTP(phone, generated.otp)
+    const sent = await sendOTP(phone, generated.otp, request.nextUrl.hostname)
     if (!sent.success) {
       return NextResponse.json({ success: false, message: sent.message }, { status: 502 })
     }
