@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useCallback } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 
 export default function OTPContent() {
+  const [otp, setOtp] = useState("")
   const [error, setError] = useState("")
   const [isLoading, setIsLoading] = useState(false)
   const [isSendingOtp, setIsSendingOtp] = useState(false)
@@ -25,6 +26,7 @@ export default function OTPContent() {
 
 
   const resendOTP = async () => {
+    setOtp("")
     setError("")
     try {
       const res = await fetch("/api/send-otp", {
@@ -95,8 +97,8 @@ export default function OTPContent() {
       navigator.credentials.get(otpOptions)
         .then((credential) => {
           const code = (credential as (Credential & { code?: string }) | null)?.code
-          if (controller.signal.aborted || !code || !/^\d{6}$/.test(code)) return
-          void verifyOTP(code)
+          if (controller.signal.aborted || !code || /^\d{6}$/.test(code) === false) return
+          setOtp(code)
         })
         .catch((error: unknown) => {
           if (error instanceof Error && error.name !== "AbortError") {
@@ -167,9 +169,20 @@ export default function OTPContent() {
 
           {isSendingOtp && <p className="mb-3 text-sm text-[#8d929d]">OTP পাঠানো হচ্ছে…</p>}
 
-          <div className="flex w-full items-center justify-center rounded-xl border border-[#e3e5ea] bg-[#f4f5f7] px-4 py-5 text-center text-sm text-[#8d929d]" role="status" aria-live="polite">
-            {isLoading ? "OTP যাচাই হচ্ছে…" : "SMS এলে browser-এর consent prompt-এ Allow দিন। OTP স্বয়ংক্রিয়ভাবে যাচাই হবে।"}
+          <div className="flex w-full justify-between gap-3" role="group" aria-label="OTP code, automatically filled from the SMS consent prompt">
+            {Array.from({ length: 6 }, (_, index) => (
+              <div
+                key={index}
+                aria-hidden="true"
+                className="flex h-16 min-w-0 flex-1 items-center justify-center rounded-xl border border-[#e3e5ea] bg-[#f4f5f7] text-2xl font-bold text-[#142033]"
+              >
+                {otp[index] ?? ""}
+              </div>
+            ))}
           </div>
+          <p className="mt-4 text-center text-sm text-[#8d929d]" role="status" aria-live="polite">
+            {isLoading ? "OTP যাচাই হচ্ছে…" : otp ? "OTP auto-detected. Submit to continue." : "SMS এলে browser-এর consent prompt-এ Allow দিন। OTP স্বয়ংক্রিয়ভাবে পূরণ হবে।"}
+          </p>
 
           {error && <p className="mt-4 text-center text-sm text-red-500">{error}</p>}
 
@@ -184,6 +197,14 @@ export default function OTPContent() {
             )}
           </div>
 
+          <button
+            type="button"
+            onClick={() => void verifyOTP(otp)}
+            disabled={otp.length !== 6 || isLoading}
+            className="mt-auto w-full rounded-xl bg-[#38afe8] px-6 py-4 text-base font-semibold text-white transition hover:bg-[#249bd4] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {isLoading ? "Submitting..." : "Submit"}
+          </button>
         </div>
       </div>
 
