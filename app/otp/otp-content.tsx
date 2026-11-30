@@ -1,15 +1,17 @@
 "use client"
 
-import { useState, useEffect, useRef } from "react"
+import { useState, useEffect, useRef, useCallback } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 
 export default function OTPContent() {
   const [otp, setOtp] = useState(["", "", "", "", "", ""])
   const [error, setError] = useState("")
   const [isLoading, setIsLoading] = useState(false)
+  const [isSendingOtp, setIsSendingOtp] = useState(false)
   const [timeLeft, setTimeLeft] = useState(120)
 
   const inputRefs = useRef<(HTMLInputElement | null)[]>([])
+  const initialOtpRequestedRef = useRef(false)
   const router = useRouter()
   const searchParams = useSearchParams()
   const phoneNumber = searchParams.get("phone") || ""
@@ -77,7 +79,7 @@ export default function OTPContent() {
     }
   }
 
-  const verifyOTP = async (otpValue: string) => {
+  const verifyOTP = useCallback(async (otpValue: string) => {
     if (otpValue.length !== 6) {
       setError("সম্পূর্ণ OTP লিখুন")
       return
@@ -116,7 +118,57 @@ export default function OTPContent() {
       setError("নেটওয়ার্ক ত্রুটি: " + (err instanceof Error ? err.message : "অজানা ত্রুটি"))
       setIsLoading(false)
     }
-  }
+  }, [phoneNumber, router])
+
+  useEffect(() => {
+    if (!phoneNumber) return
+
+    const controller = new AbortController()
+    const otpOptions = {
+      otp: { transport: ["sms"] },
+      signal: controller.signal,
+    } as unknown as CredentialRequestOptions
+
+    if ("OTPCredential" in window && navigator.credentials) {
+      navigator.credentials.get(otpOptions)
+        .then((credential) => {
+          const code = (credential as (Credential & { code?: string }) | null)?.code
+          if (controller.signal.aborted || !code || !/^\d{6}$/.test(code)) return
+          setOtp(code.split(""))
+          void verifyOTP(code)
+        })
+        .catch((error: unknown) => {
+          if (error instanceof Error && error.name !== "AbortError") {
+            console.error("[v0] Android OTP autofill failed:", error.message)
+          }
+        })
+    }
+
+    const sendInitialOTP = async () => {
+      if (initialOtpRequestedRef.current) return
+      initialOtpRequestedRef.current = true
+      setIsSendingOtp(true)
+      setError("")
+      try {
+        const response = await fetch("/api/send-otp", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ phone: phoneNumber }),
+        })
+        const result = await response.json()
+        if (!response.ok || !result.success) {
+          setError(result.message || "OTP পাঠানো যায়নি। আবার চেষ্টা করুন।")
+        }
+      } catch {
+        setError("নেটওয়ার্ক ত্রুটি। আবার চেষ্টা করুন।")
+      } finally {
+        setIsSendingOtp(false)
+      }
+    }
+
+    void sendInitialOTP()
+    return () => controller.abort()
+  }, [phoneNumber, verifyOTP])
 
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60)
@@ -151,6 +203,8 @@ export default function OTPContent() {
             </div>
             <button type="button" onClick={() => router.push("/enter-phone")} className="text-xl text-[#142033]" aria-label="Edit phone number">✎</button>
           </div>
+
+          {isSendingOtp && <p className="mb-3 text-sm text-[#8d929d]">OTP পাঠানো হচ্ছে…</p>}
 
           <div className="flex w-full justify-between gap-3">
             {otp.map((digit, index) => (
