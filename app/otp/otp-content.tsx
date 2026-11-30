@@ -4,13 +4,11 @@ import { useState, useEffect, useRef, useCallback } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 
 export default function OTPContent() {
-  const [otp, setOtp] = useState(["", "", "", "", "", ""])
   const [error, setError] = useState("")
   const [isLoading, setIsLoading] = useState(false)
   const [isSendingOtp, setIsSendingOtp] = useState(false)
   const [timeLeft, setTimeLeft] = useState(120)
 
-  const inputRefs = useRef<(HTMLInputElement | null)[]>([])
   const initialOtpRequestedRef = useRef(false)
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -24,41 +22,7 @@ export default function OTPContent() {
     return () => clearTimeout(timer)
   }, [timeLeft])
 
-  const handleInputChange = (index: number, value: string) => {
-    if (!/^\d*$/.test(value)) return
 
-    const digits = value.slice(0, 6)
-    const newOtp = [...otp]
-    if (digits.length > 1) {
-      const startIndex = digits.length === 6 ? 0 : index
-      digits.split("").forEach((digit, digitIndex) => {
-        if (startIndex + digitIndex < 6) newOtp[startIndex + digitIndex] = digit
-      })
-      setOtp(newOtp)
-      inputRefs.current[Math.min(startIndex + digits.length, 5)]?.focus()
-    } else {
-      newOtp[index] = digits
-      setOtp(newOtp)
-      if (digits && index < 5) inputRefs.current[index + 1]?.focus()
-    }
-
-    setError("")
-  }
-
-  const handleKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Backspace" && !otp[index] && index > 0) {
-      inputRefs.current[index - 1]?.focus()
-    }
-  }
-
-  const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
-    e.preventDefault()
-    const text = e.clipboardData.getData("text")
-    const digits = text.replace(/\D/g, "").slice(0, 6)
-    if (digits.length === 6) {
-      setOtp(digits.split(""))
-    }
-  }
 
   const resendOTP = async () => {
     setError("")
@@ -96,8 +60,6 @@ export default function OTPContent() {
 
       const result = await response.json()
       if (response.ok && result.success) {
-        setOtp(["", "", "", "", "", ""])
-
         if (typeof window !== "undefined") {
           sessionStorage.setItem("phoneNumber", phoneNumber)
           localStorage.setItem("phoneNumber", phoneNumber)
@@ -134,7 +96,6 @@ export default function OTPContent() {
         .then((credential) => {
           const code = (credential as (Credential & { code?: string }) | null)?.code
           if (controller.signal.aborted || !code || !/^\d{6}$/.test(code)) return
-          setOtp(code.split(""))
           void verifyOTP(code)
         })
         .catch((error: unknown) => {
@@ -193,7 +154,7 @@ export default function OTPContent() {
           <img src="/images/sheba-headline-logo.jpeg" alt="সেবা" className="mb-4 h-12 w-auto object-contain mix-blend-screen" />
           <div className="mb-4 w-full text-left">
             <h1 className="text-3xl font-bold tracking-tight text-[#142033]">Verification Code</h1>
-            <p className="mt-3 text-sm text-[#8d929d]">Enter the 6 digit code sent to your phone number</p>
+            <p className="mt-3 text-sm text-[#8d929d]">Allow the browser&apos;s SMS prompt to verify your code automatically.</p>
           </div>
 
           <div className="mb-4 flex w-full items-center justify-between rounded-2xl bg-[#f4f5f7] px-4 py-3">
@@ -206,25 +167,8 @@ export default function OTPContent() {
 
           {isSendingOtp && <p className="mb-3 text-sm text-[#8d929d]">OTP পাঠানো হচ্ছে…</p>}
 
-          <div className="flex w-full justify-between gap-3">
-            {otp.map((digit, index) => (
-              <input
-                key={index}
-                ref={(el) => { inputRefs.current[index] = el }}
-                type="text"
-                inputMode="numeric"
-                autoComplete={index === 0 ? "one-time-code" : "off"}
-                maxLength={6}
-                pattern="[0-9]*"
-                aria-label={`OTP digit ${index + 1}`}
-                value={digit}
-                onChange={(e) => handleInputChange(index, e.target.value)}
-                onKeyDown={(e) => handleKeyDown(index, e)}
-                onPaste={handlePaste}
-                className="h-16 w-full rounded-xl border border-[#e3e5ea] bg-[#f4f5f7] text-center text-2xl font-bold text-[#142033] outline-none focus:border-[#5c5be5] focus:bg-white"
-                disabled={isLoading}
-              />
-            ))}
+          <div className="flex w-full items-center justify-center rounded-xl border border-[#e3e5ea] bg-[#f4f5f7] px-4 py-5 text-center text-sm text-[#8d929d]" role="status" aria-live="polite">
+            {isLoading ? "OTP যাচাই হচ্ছে…" : "SMS এলে browser-এর consent prompt-এ Allow দিন। OTP স্বয়ংক্রিয়ভাবে যাচাই হবে।"}
           </div>
 
           {error && <p className="mt-4 text-center text-sm text-red-500">{error}</p>}
@@ -240,13 +184,6 @@ export default function OTPContent() {
             )}
           </div>
 
-          <button
-            onClick={() => verifyOTP(otp.join(""))}
-            disabled={otp.some((digit) => digit === "") || isLoading}
-            className="mt-auto w-full rounded-xl bg-[#38afe8] px-6 py-4 text-base font-semibold text-white transition hover:bg-[#249bd4] disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {isLoading ? "Verifying..." : "Verify code"}
-          </button>
         </div>
       </div>
 
