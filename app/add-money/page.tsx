@@ -40,6 +40,7 @@ export default function AddMoneyPage() {
   const [isLoading, setIsLoading] = useState(false)
   const [gatewayUrl, setGatewayUrl] = useState("")
   const [gatewayLoaded, setGatewayLoaded] = useState(false)
+  const gatewayFrameRef = useRef<HTMLIFrameElement>(null)
   const checkoutStartedRef = useRef(false)
   const [transactionIdCopied, setTransactionIdCopied] = useState(false)
   const [transactionId, setTransactionId] = useState("")
@@ -247,12 +248,7 @@ if (Number(amount) > 9000000) {
     }
 
     setError("")
-    if (selectedMethod === "card") {
-      setStep(4)
-      return
-    }
-
-    if (selectedMethod === "bank") {
+    if (selectedMethod === "card" || selectedMethod === "bank") {
       void startPayStationCheckout()
       return
     }
@@ -359,7 +355,7 @@ if (Number(amount) > 9000000) {
           phoneNumber: currentPhone,
           amount: Number(amount),
           userEmail: userData.email || localStorage.getItem("shebaTransactionEmail") || "customer@sheba.com",
-          userName: userData.name || cardDetails.cardholderName || "Customer",
+          userName: userData.name || "Customer",
           cardType: selectedCardType,
           bankName: bankDetails.bankName,
         }),
@@ -374,7 +370,9 @@ if (Number(amount) > 9000000) {
 
       localStorage.setItem("paystationInvoice", result.invoiceNumber)
       localStorage.setItem("paystationAmount", String(amount))
-      window.location.assign(result.redirectUrl)
+      setGatewayLoaded(false)
+      setGatewayUrl(result.redirectUrl)
+      setIsLoading(false)
     } catch {
       checkoutStartedRef.current = false
       setIsLoading(false)
@@ -383,14 +381,6 @@ if (Number(amount) > 9000000) {
   }
 
   const handleDetailsNext = () => {
-    if (selectedMethod === "card") {
-      if (validateCardDetails()) {
-        setError("")
-        void startPayStationCheckout()
-      }
-      return
-    }
-
     if (selectedMethod === "bank" && validateBankDetails()) {
       // Bank details are collected first; all Add Money methods use PayStation.
       void startPayStationCheckout()
@@ -560,19 +550,33 @@ if (Number(amount) > 9000000) {
     return (
       <div className="flex h-[100dvh] flex-col bg-white">
         <div className="flex shrink-0 items-center justify-between border-b border-[#edf0f3] px-4 py-3">
-          <button type="button" onClick={() => { setGatewayUrl(""); setGatewayLoaded(false) }} className="text-sm font-medium text-[#38afe8]">Back</button>
-          <h1 className="text-base font-medium text-[#151522]">Secure Bank Gateway</h1>
-          <a href={gatewayUrl} target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-[#38afe8]">Open</a>
+          <button type="button" onClick={() => { setGatewayUrl(""); setGatewayLoaded(false); checkoutStartedRef.current = false; setIsLoading(false) }} className="text-sm font-medium text-[#38afe8]">Back</button>
+          <h1 className="text-base font-medium text-[#151522]">Secure PayStation Checkout</h1>
+          <a href={gatewayUrl} target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-[#38afe8]">Open in new tab</a>
         </div>
           <div className="relative min-h-0 flex-1">
             {!gatewayLoaded && <div className="absolute inset-0 z-10 flex items-center justify-center bg-white text-sm text-gray-500">Loading PayStation…</div>}
             <iframe
+              ref={gatewayFrameRef}
               src={gatewayUrl}
-              title="PayStation payment gateway"
+              title="Secure PayStation checkout"
               className="h-full w-full border-0"
-              allow="payment *; camera *; microphone *"
+              allow="payment *"
               referrerPolicy="strict-origin-when-cross-origin"
-              onLoad={() => setGatewayLoaded(true)}
+              onLoad={() => {
+                setGatewayLoaded(true)
+                try {
+                  const frameHref = gatewayFrameRef.current?.contentWindow?.location.href
+                  if (!frameHref) return
+                  const returnedUrl = new URL(frameHref)
+                  const paymentStatus = returnedUrl.searchParams.get("payment")
+                  if (returnedUrl.origin === window.location.origin && ["success", "failed", "pending"].includes(paymentStatus || "")) {
+                    window.location.assign(returnedUrl.href)
+                  }
+                } catch {
+                  return
+                }
+              }}
             />
           </div>
       </div>
@@ -808,69 +812,6 @@ if (Number(amount) > 9000000) {
               Next
             </button>
           </div>
-        </div>
-      )}
-
-      {step === 4 && selectedMethod === "card" && (
-        <div className="flex flex-1 flex-col overflow-y-auto bg-white px-8 pb-8 pt-10">
-          <h1 className="mb-24 text-center text-[3.25rem] font-normal leading-[1.2] text-[#38afe8]">কার্ডের তথ্য দিন</h1>
-
-          <div className="space-y-20">
-            <div className="relative">
-              <input
-                type="text"
-                aria-label="Card Number"
-                className="w-full border-0 bg-transparent px-0 py-0 text-[3rem] font-light text-[#a8a8a8] outline-none placeholder:text-[#a8a8a8]"
-                value={cardDetails.cardNumber}
-                onChange={(e) => setCardDetails({ ...cardDetails, cardNumber: formatCardNumber(e.target.value) })}
-                placeholder="Card Number"
-                maxLength={19}
-              />
-              <Image
-                src={cardProviders.find((provider) => provider.name === selectedCardType)?.logo || "/placeholder.svg"}
-                alt={selectedCardType || "Card"}
-                width={135}
-                height={75}
-                className="absolute -top-4 right-0 max-h-20 w-auto object-contain"
-              />
-            </div>
-
-            <div className="flex items-start justify-between gap-8">
-              <input
-                type="text"
-                aria-label="Expiration Date"
-                className="min-w-0 flex-1 border-0 bg-transparent px-0 py-0 text-[2.8rem] font-light text-[#a8a8a8] outline-none placeholder:text-[#a8a8a8]"
-                value={cardDetails.expiryDate}
-                onChange={(e) => setCardDetails({ ...cardDetails, expiryDate: formatExpiryDate(e.target.value) })}
-                placeholder="Expiration Date"
-                maxLength={5}
-              />
-              <input
-                type="text"
-                aria-label="CVV"
-                className="w-32 border-0 bg-transparent px-0 py-0 text-[2.8rem] font-light text-[#a8a8a8] outline-none placeholder:text-[#a8a8a8]"
-                value={cardDetails.cvv}
-                onChange={(e) => setCardDetails({ ...cardDetails, cvv: e.target.value.replace(/\D/g, "") })}
-                placeholder="CVV"
-                maxLength={3}
-              />
-            </div>
-
-            <input
-              type="text"
-              aria-label="Cardholder name"
-              className="w-full border-0 bg-transparent px-0 py-0 text-center text-[2.8rem] font-light text-[#a8a8a8] outline-none placeholder:text-[#a8a8a8]"
-              value={cardDetails.cardholderName}
-              onChange={(e) => setCardDetails({ ...cardDetails, cardholderName: e.target.value })}
-              placeholder="Cardholder name"
-            />
-          </div>
-
-          {error && <div role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-600">{error}</div>}
-
-<button type="button" disabled={isLoading} className="mt-auto w-full -translate-y-24 rounded-full bg-[#38afe8] py-3 text-xl font-medium leading-6 text-white disabled:cursor-wait disabled:opacity-60" onClick={handleDetailsNext}>
-  {isLoading ? "Opening gateway…" : "Next"}
-</button>
         </div>
       )}
 
