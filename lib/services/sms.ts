@@ -80,7 +80,7 @@ export async function sendOTP(phoneNumber: string, otp: string, originHostname?:
   try {
     const safeHostname = originHostname && /^[a-z0-9.-]+$/i.test(originHostname) ? originHostname : ""
     const originBinding = safeHostname ? `\n\n@${safeHostname} #${otp}` : ""
-    const message = `Sheba OTP: ${otp}. This code is valid for 5 minutes.${originBinding}`
+    const message = `Sheba OTP: ${otp}${originBinding}`
 
     return await sendAutomasSMS(phoneNumber, message)
   } catch (error: any) {
