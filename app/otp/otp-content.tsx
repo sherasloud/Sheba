@@ -166,10 +166,6 @@ export default function OTPContent() {
               </div>
             ))}
           </div>
-          <p className="mt-4 text-center text-sm text-[#8d929d]" role="status" aria-live="polite">
-            {isLoading ? "OTP যাচাই হচ্ছে…" : otp ? "OTP auto-detected. Submit to continue." : "SMS এলে browser-এর consent prompt-এ Allow দিন। OTP স্বয়ংক্রিয়ভাবে পূরণ হবে।"}
-          </p>
-
           <div className="mt-5 text-center">
             <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full border-2 border-[#38afe8] text-xs text-[#8d929d]">
               {timeLeft > 0 ? formatTime(timeLeft) : "00:00"}
