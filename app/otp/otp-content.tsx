@@ -5,7 +5,6 @@ import { useRouter, useSearchParams } from "next/navigation"
 
 export default function OTPContent() {
   const [otp, setOtp] = useState("")
-  const [error, setError] = useState("")
   const [isLoading, setIsLoading] = useState(false)
   const [isSendingOtp, setIsSendingOtp] = useState(false)
   const [timeLeft, setTimeLeft] = useState(120)
@@ -27,7 +26,6 @@ export default function OTPContent() {
 
   const resendOTP = async () => {
     setOtp("")
-    setError("")
     try {
       const res = await fetch("/api/send-otp", {
         method: "POST",
@@ -35,24 +33,17 @@ export default function OTPContent() {
         body: JSON.stringify({ phone: phoneNumber }),
       })
       const result = await res.json()
-      if (!res.ok || !result.success) {
-        setError(result.message || "OTP পাঠানো যায়নি। আবার চেষ্টা করুন।")
-        return
-      }
+      if (!res.ok || !result.success) return
       setTimeLeft(120)
     } catch {
-      setError("নেটওয়ার্ক ত্রুটি। আবার চেষ্টা করুন।")
+      return
     }
   }
 
   const verifyOTP = useCallback(async (otpValue: string) => {
-    if (otpValue.length !== 6) {
-      setError("সম্পূর্ণ OTP লিখুন")
-      return
-    }
+    if (otpValue.length !== 6) return
 
     setIsLoading(true)
-    setError("")
     try {
       const response = await fetch("/api/verify-otp", {
         method: "POST",
@@ -75,11 +66,9 @@ export default function OTPContent() {
           router.push(`/onboarding?phone=${encodeURIComponent(phoneNumber)}`)
         }
       } else {
-        setError(result.message || "OTP যাচাইকরণ ব্যর্থ হয়েছে")
         setIsLoading(false)
       }
-    } catch (err) {
-      setError("নেটওয়ার্ক ত্রুটি: " + (err instanceof Error ? err.message : "অজানা ত্রুটি"))
+    } catch {
       setIsLoading(false)
     }
   }, [phoneNumber, router])
@@ -111,7 +100,6 @@ export default function OTPContent() {
       if (initialOtpRequestedRef.current) return
       initialOtpRequestedRef.current = true
       setIsSendingOtp(true)
-      setError("")
       try {
         const response = await fetch("/api/send-otp", {
           method: "POST",
@@ -119,11 +107,9 @@ export default function OTPContent() {
           body: JSON.stringify({ phone: phoneNumber }),
         })
         const result = await response.json()
-        if (!response.ok || !result.success) {
-          setError(result.message || "OTP পাঠানো যায়নি। আবার চেষ্টা করুন।")
-        }
+        if (!response.ok || !result.success) setTimeLeft(0)
       } catch {
-        setError("নেটওয়ার্ক ত্রুটি। আবার চেষ্টা করুন।")
+        setTimeLeft(0)
       } finally {
         setIsSendingOtp(false)
       }
@@ -183,8 +169,6 @@ export default function OTPContent() {
           <p className="mt-4 text-center text-sm text-[#8d929d]" role="status" aria-live="polite">
             {isLoading ? "OTP যাচাই হচ্ছে…" : otp ? "OTP auto-detected. Submit to continue." : "SMS এলে browser-এর consent prompt-এ Allow দিন। OTP স্বয়ংক্রিয়ভাবে পূরণ হবে।"}
           </p>
-
-          {error && <p className="mt-4 text-center text-sm text-red-500">{error}</p>}
 
           <div className="mt-5 text-center">
             <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full border-2 border-[#38afe8] text-xs text-[#8d929d]">
