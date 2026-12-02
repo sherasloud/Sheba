@@ -24,7 +24,7 @@ export async function POST(request: Request) {
 
     const invoiceNumber = `SHEBA-${phoneNumber}-${Date.now()}-${cryptoRandomSuffix()}`
     const origin = new URL(request.url).origin
-    const callbackUrl = `${process.env.NEXT_PUBLIC_APP_URL || "https://shebabd.vercel.app"}/api/paystation/callback`
+    const callbackUrl = new URL("/api/paystation/callback", process.env.NEXT_PUBLIC_APP_URL || origin).toString()
     const form = new URLSearchParams({
       merchantId,
       store_id: storeId,
@@ -51,7 +51,7 @@ export async function POST(request: Request) {
     }
 
   const redirectUrl = result.payment_url || result.paymentUrl || result.redirect_url || result.redirectUrl || result.url || result.data?.payment_url || result.data?.paymentUrl || result.data?.redirect_url || result.data?.redirectUrl || result.data?.url
-  if (!redirectUrl || typeof redirectUrl !== "string" || !/^https?:\/\//i.test(redirectUrl)) {
+  if (!redirectUrl || typeof redirectUrl !== "string" || !/^https:\/\//i.test(redirectUrl)) {
       console.error("[v0] PayStation response did not contain a checkout URL")
       return NextResponse.json({ success: false, message: "PayStation did not return a checkout URL" }, { status: 502 })
     }
