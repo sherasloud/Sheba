@@ -38,9 +38,6 @@ export default function AddMoneyPage() {
   const [balance, setBalance] = useState(0)
   const [cardBalance, setCardBalance] = useState(0)
   const [isLoading, setIsLoading] = useState(false)
-  const [gatewayUrl, setGatewayUrl] = useState("")
-  const [gatewayLoaded, setGatewayLoaded] = useState(false)
-  const gatewayFrameRef = useRef<HTMLIFrameElement>(null)
   const checkoutStartedRef = useRef(false)
   const [transactionIdCopied, setTransactionIdCopied] = useState(false)
   const [transactionId, setTransactionId] = useState("")
@@ -370,9 +367,7 @@ if (Number(amount) > 9000000) {
 
       localStorage.setItem("paystationInvoice", result.invoiceNumber)
       localStorage.setItem("paystationAmount", String(amount))
-      setGatewayLoaded(false)
-      setGatewayUrl(result.redirectUrl)
-      setIsLoading(false)
+      window.location.assign(result.redirectUrl)
     } catch {
       checkoutStartedRef.current = false
       setIsLoading(false)
@@ -544,43 +539,6 @@ if (Number(amount) > 9000000) {
       setIsLoading(false)
       setError("Transaction failed. Please try again.")
     }
-  }
-
-  if (gatewayUrl) {
-    return (
-      <div className="flex h-[100dvh] flex-col bg-white">
-        <div className="flex shrink-0 items-center justify-between border-b border-[#edf0f3] px-4 py-3">
-          <button type="button" onClick={() => { setGatewayUrl(""); setGatewayLoaded(false); checkoutStartedRef.current = false; setIsLoading(false) }} className="text-sm font-medium text-[#38afe8]">Back</button>
-          <h1 className="text-base font-medium text-[#151522]">Secure PayStation Checkout</h1>
-          <a href={gatewayUrl} target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-[#38afe8]">Open in new tab</a>
-        </div>
-          <div className="relative min-h-0 flex-1">
-            {!gatewayLoaded && <div className="absolute inset-0 z-10 flex items-center justify-center bg-white text-sm text-gray-500">Loading PayStation…</div>}
-            <iframe
-              ref={gatewayFrameRef}
-              src={gatewayUrl}
-              title="Secure PayStation checkout"
-              className="h-full w-full border-0"
-              allow="payment *"
-              referrerPolicy="strict-origin-when-cross-origin"
-              onLoad={() => {
-                setGatewayLoaded(true)
-                try {
-                  const frameHref = gatewayFrameRef.current?.contentWindow?.location.href
-                  if (!frameHref) return
-                  const returnedUrl = new URL(frameHref)
-                  const paymentStatus = returnedUrl.searchParams.get("payment")
-                  if (returnedUrl.origin === window.location.origin && ["success", "failed", "pending"].includes(paymentStatus || "")) {
-                    window.location.assign(returnedUrl.href)
-                  }
-                } catch {
-                  return
-                }
-              }}
-            />
-          </div>
-      </div>
-    )
   }
 
   if (success) {
