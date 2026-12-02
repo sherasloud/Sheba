@@ -10,8 +10,8 @@ export async function POST(request: Request) {
     const userName = String(body.userName || "Customer").trim()
     const userEmail = String(body.userEmail || "customer@sheba.com").trim()
 
-    if (!Number.isFinite(amount) || amount < 10 || amount > 9000000 || !phoneNumber) {
-      return NextResponse.json({ success: false, message: "Invalid amount or phone number" }, { status: 400 })
+    if (!Number.isInteger(amount) || amount < 10 || amount > 9000000 || !phoneNumber) {
+      return NextResponse.json({ success: false, message: "Amount must be a whole number between 10 and 9,000,000, and phone number is required" }, { status: 400 })
     }
 
     const merchantId = process.env.PAYSTATION_MERCHANT_ID
@@ -29,13 +29,14 @@ export async function POST(request: Request) {
       headers: {
         Accept: "application/json",
         "Content-Type": "application/json",
-        merchantId,
-        password,
       },
       body: JSON.stringify({
+        merchantId,
+        password,
         invoice_number: invoiceNumber,
-        payment_amount: amount.toFixed(2),
+        payment_amount: amount,
         currency: "BDT",
+        pay_with_charge: 0,
         reference: `Sheba wallet top-up ${invoiceNumber}`,
         checkout_items: "Sheba wallet top-up",
         cust_name: userName,
