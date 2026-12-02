@@ -25,35 +25,76 @@ export async function POST(request: Request) {
     const invoiceNumber = `SHEBA-${phoneNumber}-${Date.now()}-${cryptoRandomSuffix()}`
     const origin = new URL(request.url).origin
     const callbackUrl = new URL("/api/paystation/callback", process.env.NEXT_PUBLIC_APP_URL || origin).toString()
-    const form = new URLSearchParams({
-      merchantId,
-      store_id: storeId,
-      password,
-      invoice_number: invoiceNumber,
-      payment_amount: amount.toFixed(2),
-      cust_name: userName,
-      cust_phone: phoneNumber,
-      cust_email: userEmail,
-      callback_url: callbackUrl,
-    })
-
     const response = await fetch(PAYSTATION_API_URL, {
       method: "POST",
-      headers: { Accept: "application/json", "Content-Type": "application/x-www-form-urlencoded" },
-      body: form.toString(),
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+        merchantId,
+      },
+      body: JSON.stringify({
+        merchantId,
+        store_id: storeId,
+        password,
+        invoice_number: invoiceNumber,
+        payment_amount: amount.toFixed(2),
+        currency: "BDT",
+        reference: `Sheba wallet top-up ${invoiceNumber}`,
+        checkout_items: "Sheba wallet top-up",
+        cust_name: userName,
+        cust_phone: phoneNumber,
+        cust_email: userEmail,
+        callback_url: callbackUrl,
+      }),
       cache: "no-store",
+      signal: AbortSignal.timeout(15_000),
     })
 
-    const result = await response.json().catch(() => null)
-    if (!response.ok || !result) {
-      console.error("[v0] PayStation initiate failed", response.status)
-      return NextResponse.json({ success: false, message: "Unable to start PayStation checkout" }, { status: 502 })
+    const rawResponse = await response.text()
+    let result: Record<string, unknown> | null = null
+    try {
+      const parsed: unknown = JSON.parse(rawResponse)
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        result = parsed as Record<string, unknown>
+      }
+    } catch {
+      result = null
     }
 
-  const redirectUrl = result.payment_url || result.paymentUrl || result.redirect_url || result.redirectUrl || result.url || result.data?.payment_url || result.data?.paymentUrl || result.data?.redirect_url || result.data?.redirectUrl || result.data?.url
-  if (!redirectUrl || typeof redirectUrl !== "string" || !/^https:\/\//i.test(redirectUrl)) {
-      console.error("[v0] PayStation response did not contain a checkout URL")
-      return NextResponse.json({ success: false, message: "PayStation did not return a checkout URL" }, { status: 502 })
+    if (!response.ok || !result) {
+      const providerMessage = typeof result?.message === "string" ? result.message : "Unable to start PayStation checkout"
+      console.error("[v0] PayStation initiate failed", { httpStatus: response.status, providerMessage })
+      return NextResponse.json({ success: false, message: providerMessage }, { status: 502 })
+    }
+
+    const nestedData = result.data && typeof result.data === "object"
+      ? result.data as Record<string, unknown>
+      : {}
+    const redirectUrl = [
+      result.payment_url,
+      result.paymentUrl,
+      result.checkout_url,
+      result.checkoutUrl,
+      result.redirect_url,
+      result.redirectUrl,
+      result.url,
+      nestedData.payment_url,
+      nestedData.paymentUrl,
+      nestedData.checkout_url,
+      nestedData.checkoutUrl,
+      nestedData.redirect_url,
+      nestedData.redirectUrl,
+      nestedData.url,
+    ].find((value): value is string => typeof value === "string" && /^https:\/\//i.test(value))
+
+    if (!redirectUrl) {
+      const providerMessage = typeof result.message === "string" ? result.message : "PayStation did not include a checkout URL"
+      console.error("[v0] PayStation checkout URL missing", {
+        statusCode: result.status_code,
+        status: result.status,
+        providerMessage,
+      })
+      return NextResponse.json({ success: false, message: providerMessage }, { status: 502 })
     }
 
     return NextResponse.json({ success: true, redirectUrl, invoiceNumber })
