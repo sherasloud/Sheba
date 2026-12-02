@@ -14,12 +14,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, message: "Invalid amount or phone number" }, { status: 400 })
     }
 
-    const merchantId = process.env.PAYSTATION_MERCHANT_ID || process.env.PAYSTATION_STORE_ID
+    const merchantId = process.env.PAYSTATION_MERCHANT_ID
     const password = process.env.PAYSTATION_PASSWORD
-    const storeId = process.env.PAYSTATION_STORE_ID || merchantId
-    if (!merchantId || !password || !storeId) {
-      console.error("[v0] PayStation credentials are not configured")
-      return NextResponse.json({ success: false, message: "PayStation is not configured" }, { status: 503 })
+    if (!merchantId || !password) {
+      console.error("[v0] PayStation merchant credentials are not configured")
+      return NextResponse.json({ success: false, message: "PayStation merchant credentials are not configured" }, { status: 503 })
     }
 
     const invoiceNumber = `SHEBA-${phoneNumber}-${Date.now()}-${cryptoRandomSuffix()}`
@@ -31,11 +30,9 @@ export async function POST(request: Request) {
         Accept: "application/json",
         "Content-Type": "application/json",
         merchantId,
+        password,
       },
       body: JSON.stringify({
-        merchantId,
-        store_id: storeId,
-        password,
         invoice_number: invoiceNumber,
         payment_amount: amount.toFixed(2),
         currency: "BDT",
