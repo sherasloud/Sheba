@@ -24,26 +24,27 @@ export async function POST(request: Request) {
     const invoiceNumber = `SHEBA-${phoneNumber}-${Date.now()}-${cryptoRandomSuffix()}`
     const origin = new URL(request.url).origin
     const callbackUrl = new URL("/api/paystation/callback", process.env.NEXT_PUBLIC_APP_URL || origin).toString()
+    const payload = new URLSearchParams({
+      merchantId,
+      password,
+      invoice_number: invoiceNumber,
+      payment_amount: String(amount),
+      currency: "BDT",
+      pay_with_charge: "0",
+      reference: `Sheba wallet top-up ${invoiceNumber}`,
+      checkout_items: "Sheba wallet top-up",
+      cust_name: userName,
+      cust_phone: phoneNumber,
+      cust_email: userEmail,
+      callback_url: callbackUrl,
+    })
     const response = await fetch(PAYSTATION_API_URL, {
       method: "POST",
       headers: {
         Accept: "application/json",
-        "Content-Type": "application/json",
+        "Content-Type": "application/x-www-form-urlencoded",
       },
-      body: JSON.stringify({
-        merchantId,
-        password,
-        invoice_number: invoiceNumber,
-        payment_amount: amount,
-        currency: "BDT",
-        pay_with_charge: 0,
-        reference: `Sheba wallet top-up ${invoiceNumber}`,
-        checkout_items: "Sheba wallet top-up",
-        cust_name: userName,
-        cust_phone: phoneNumber,
-        cust_email: userEmail,
-        callback_url: callbackUrl,
-      }),
+      body: payload.toString(),
       cache: "no-store",
       signal: AbortSignal.timeout(15_000),
     })
