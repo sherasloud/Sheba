@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto"
 import { NextResponse } from "next/server"
 
 const PAYSTATION_API_URL = "https://api.paystation.com.bd/initiate-payment"
@@ -6,11 +7,12 @@ export async function POST(request: Request) {
   try {
     const body = await request.json()
     const amount = Number(body.amount)
-    const phoneNumber = String(body.phoneNumber || "").trim()
+    const rawPhoneNumber = typeof body.phoneNumber === "string" ? body.phoneNumber.trim() : ""
+    const phoneNumber = rawPhoneNumber.replace(/[\s()-]/g, "")
     const userName = String(body.userName || "Customer").trim()
     const userEmail = String(body.userEmail || "customer@sheba.com").trim()
 
-    if (!Number.isInteger(amount) || amount < 10 || amount > 9000000 || !phoneNumber) {
+    if (!Number.isSafeInteger(amount) || amount < 10 || amount > 9000000 || !/^\+?\d{10,15}$/.test(phoneNumber)) {
       return NextResponse.json({ success: false, message: "Amount must be a whole number between 10 and 9,000,000, and phone number is required" }, { status: 400 })
     }
 
@@ -23,7 +25,7 @@ export async function POST(request: Request) {
 
     const invoiceNumber = `SHEBA-${phoneNumber}-${Date.now()}-${cryptoRandomSuffix()}`
     const origin = new URL(request.url).origin
-    const callbackUrl = new URL("/api/paystation/callback", process.env.NEXT_PUBLIC_APP_URL || origin).toString()
+    const callbackUrl = process.env.PAYSTATION_IPN_URL || new URL("/api/paystation/callback", origin).toString()
     const payload = new URLSearchParams({
       merchantId,
       password,
@@ -104,7 +106,7 @@ export async function POST(request: Request) {
 }
 
 function cryptoRandomSuffix() {
-  return Math.random().toString(36).slice(2, 8).toUpperCase()
+  return randomBytes(3).toString("hex").toUpperCase()
 }
 
 export const runtime = "nodejs"
