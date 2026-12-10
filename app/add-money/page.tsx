@@ -38,6 +38,7 @@ export default function AddMoneyPage() {
   const [balance, setBalance] = useState(0)
   const [cardBalance, setCardBalance] = useState(0)
   const [isLoading, setIsLoading] = useState(false)
+  const [checkoutUrl, setCheckoutUrl] = useState<string | null>(null)
   const checkoutStartedRef = useRef(false)
   const [transactionIdCopied, setTransactionIdCopied] = useState(false)
   const [transactionId, setTransactionId] = useState("")
@@ -367,7 +368,7 @@ if (Number(amount) > 9000000) {
 
       localStorage.setItem("paystationInvoice", result.invoiceNumber)
       localStorage.setItem("paystationAmount", String(amount))
-      window.location.assign(result.redirectUrl)
+      setCheckoutUrl(result.redirectUrl)
     } catch {
       checkoutStartedRef.current = false
       setIsLoading(false)
@@ -539,6 +540,40 @@ if (Number(amount) > 9000000) {
       setIsLoading(false)
       setError("Transaction failed. Please try again.")
     }
+  }
+
+  if (checkoutUrl) {
+    return (
+      <main className="flex h-[100dvh] flex-col bg-white text-[#142033]">
+        <header className="flex items-center justify-between border-b border-[#edf0f3] px-4 py-3">
+          <div>
+            <h1 className="text-base font-semibold">PayStation secure checkout</h1>
+            <p className="text-sm text-[#667085]">Complete your payment in the window below.</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setCheckoutUrl(null)
+              checkoutStartedRef.current = false
+              setIsLoading(false)
+            }}
+            className="rounded-lg border border-[#d8dee5] px-3 py-2 text-sm font-medium text-[#142033]"
+          >
+            Close checkout
+          </button>
+        </header>
+        <iframe
+          src={checkoutUrl}
+          title="PayStation payment checkout"
+          allow="payment"
+          referrerPolicy="strict-origin-when-cross-origin"
+          className="min-h-0 w-full flex-1 border-0"
+        />
+        <footer className="border-t border-[#edf0f3] px-4 py-3 text-center text-sm text-[#667085]">
+          If the checkout does not load, <a href={checkoutUrl} target="_blank" rel="noreferrer" className="font-medium text-[#1677a8] underline">open PayStation in a new tab</a>.
+        </footer>
+      </main>
+    )
   }
 
   if (success) {
