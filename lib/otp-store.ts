@@ -40,7 +40,7 @@ export type GenerateResult = { ok: true; otp: string } | { ok: false; message: s
 
 /**
  * Generate a 6-digit OTP, store it in Redis with a TTL, and enforce rate limits.
- * Returns the plain OTP for the SMS provider; payment gateway codes use a separate namespace.
+ * Returns the plain OTP so the caller can hand it to the WhatsApp sender.
  */
 export async function generateAndStoreOTP(phone: string, purpose?: OTPPurpose): Promise<GenerateResult> {
   // Cooldown: block rapid re-sends
@@ -58,7 +58,7 @@ export async function generateAndStoreOTP(phone: string, purpose?: OTPPurpose): 
     return { ok: false, message: "অনেকবার চেষ্টা করেছেন। ১ ঘণ্টা পর আবার চেষ্টা করুন।" }
   }
 
-  const otp = randomInt(100000, 1000000).toString()
+  const otp = randomInt(100000, 1_000_000).toString()
 
   await redis.set(otpKey(phone, purpose), otp, { ex: OTP_TTL_SECONDS })
   await redis.del(attemptsKey(phone, purpose))

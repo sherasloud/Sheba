@@ -1,15 +1,15 @@
 "use client"
 
-import { useState, useEffect, useRef } from "react"
+import { useState, useEffect, useRef, useCallback } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 
 export default function OTPContent() {
-  const [otp, setOtp] = useState(["", "", "", "", "", ""])
-  const [error, setError] = useState("")
+  const [otp, setOtp] = useState("")
   const [isLoading, setIsLoading] = useState(false)
+  const [isSendingOtp, setIsSendingOtp] = useState(false)
   const [timeLeft, setTimeLeft] = useState(120)
 
-  const inputRefs = useRef<(HTMLInputElement | null)[]>([])
+  const initialOtpRequestedRef = useRef(false)
   const router = useRouter()
   const searchParams = useSearchParams()
   const phoneNumber = searchParams.get("phone") || ""
@@ -22,36 +22,12 @@ export default function OTPContent() {
     return () => clearTimeout(timer)
   }, [timeLeft])
 
-  const handleInputChange = (index: number, value: string) => {
-    if (!/^\d*$/.test(value)) return
-    const newOtp = [...otp]
-    newOtp[index] = value
-    setOtp(newOtp)
-
-    if (value && index < 5) {
-      inputRefs.current[index + 1]?.focus()
-    }
-
-    setError("")
-  }
-
-  const handleKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Backspace" && !otp[index] && index > 0) {
-      inputRefs.current[index - 1]?.focus()
-    }
-  }
-
-  const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
-    e.preventDefault()
-    const text = e.clipboardData.getData("text")
-    const digits = text.replace(/\D/g, "").slice(0, 6)
-    if (digits.length === 6) {
-      setOtp(digits.split(""))
-    }
+  const handleOtpChange = (value: string) => {
+    setOtp(value.replace(/\D/g, "").slice(0, 6))
   }
 
   const resendOTP = async () => {
-    setError("")
+    setOtp("")
     try {
       const res = await fetch("/api/send-otp", {
         method: "POST",
@@ -59,24 +35,17 @@ export default function OTPContent() {
         body: JSON.stringify({ phone: phoneNumber }),
       })
       const result = await res.json()
-      if (!res.ok || !result.success) {
-        setError(result.message || "OTP পাঠানো যায়নি। আবার চেষ্টা করুন।")
-        return
-      }
+      if (!res.ok || !result.success) return
       setTimeLeft(120)
     } catch {
-      setError("নেটওয়ার্ক ত্রুটি। আবার চেষ্টা করুন।")
+      return
     }
   }
 
-  const verifyOTP = async (otpValue: string) => {
-    if (otpValue.length !== 6) {
-      setError("সম্পূর্ণ OTP লিখুন")
-      return
-    }
+  const verifyOTP = useCallback(async (otpValue: string) => {
+    if (otpValue.length !== 6) return
 
     setIsLoading(true)
-    setError("")
     try {
       const response = await fetch("/api/verify-otp", {
         method: "POST",
@@ -86,8 +55,6 @@ export default function OTPContent() {
 
       const result = await response.json()
       if (response.ok && result.success) {
-        setOtp(["", "", "", "", "", ""])
-
         if (typeof window !== "undefined") {
           sessionStorage.setItem("phoneNumber", phoneNumber)
           localStorage.setItem("phoneNumber", phoneNumber)
@@ -101,14 +68,58 @@ export default function OTPContent() {
           router.push(`/onboarding?phone=${encodeURIComponent(phoneNumber)}`)
         }
       } else {
-        setError(result.message || "OTP যাচাইকরণ ব্যর্থ হয়েছে")
         setIsLoading(false)
       }
-    } catch (err) {
-      setError("নেটওয়ার্ক ত্রুটি: " + (err instanceof Error ? err.message : "অজানা ত্রুটি"))
+    } catch {
       setIsLoading(false)
     }
-  }
+  }, [phoneNumber, router])
+
+  useEffect(() => {
+    if (!phoneNumber) return
+
+    const controller = new AbortController()
+    const otpOptions = {
+      otp: { transport: ["sms"] },
+      signal: controller.signal,
+    } as unknown as CredentialRequestOptions
+
+    if ("OTPCredential" in window && navigator.credentials) {
+      navigator.credentials.get(otpOptions)
+        .then((credential) => {
+          const code = (credential as (Credential & { code?: string }) | null)?.code
+          if (controller.signal.aborted || !code || /^\d{6}$/.test(code) === false) return
+          setOtp(code)
+        })
+        .catch((error: unknown) => {
+          if (error instanceof Error && error.name !== "AbortError") {
+            console.error("[v0] Android OTP autofill failed:", error.message)
+          }
+        })
+    }
+
+    const sendInitialOTP = async () => {
+      if (initialOtpRequestedRef.current) return
+      initialOtpRequestedRef.current = true
+      setIsSendingOtp(true)
+      try {
+        const response = await fetch("/api/send-otp", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ phone: phoneNumber }),
+        })
+        const result = await response.json()
+        if (!response.ok || !result.success) setTimeLeft(0)
+      } catch {
+        setTimeLeft(0)
+      } finally {
+        setIsSendingOtp(false)
+      }
+    }
+
+    void sendInitialOTP()
+    return () => controller.abort()
+  }, [phoneNumber, verifyOTP])
 
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60)
@@ -133,7 +144,7 @@ export default function OTPContent() {
           <img src="/images/sheba-headline-logo.jpeg" alt="সেবা" className="mb-4 h-12 w-auto object-contain mix-blend-screen" />
           <div className="mb-4 w-full text-left">
             <h1 className="text-3xl font-bold tracking-tight text-[#142033]">Verification Code</h1>
-            <p className="mt-3 text-sm text-[#8d929d]">Enter the 6 digit code sent to your phone number</p>
+            <p className="mt-3 text-sm text-[#8d929d]">Allow the browser&apos;s SMS prompt to verify your code automatically.</p>
           </div>
 
           <div className="mb-4 flex w-full items-center justify-between rounded-2xl bg-[#f4f5f7] px-4 py-3">
@@ -144,26 +155,35 @@ export default function OTPContent() {
             <button type="button" onClick={() => router.push("/enter-phone")} className="text-xl text-[#142033]" aria-label="Edit phone number">✎</button>
           </div>
 
-          <div className="flex w-full justify-between gap-3">
-            {otp.map((digit, index) => (
-              <input
+          {isSendingOtp && <p className="mb-3 text-sm text-[#8d929d]">OTP পাঠানো হচ্ছে…</p>}
+
+          <div className="relative w-full rounded-xl focus-within:ring-2 focus-within:ring-[#38afe8] focus-within:ring-offset-2">
+            <label htmlFor="otp-code" className="sr-only">Enter the six-digit verification code</label>
+            <input
+              id="otp-code"
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              pattern="[0-9]*"
+              maxLength={6}
+              value={otp}
+              onChange={(event) => handleOtpChange(event.target.value)}
+              disabled={isLoading}
+              aria-label="Six-digit verification code"
+              className="absolute inset-0 z-10 h-full w-full cursor-text opacity-0"
+            />
+            <div className="pointer-events-none flex w-full justify-between gap-3" aria-hidden="true">
+              {Array.from({ length: 6 }, (_, index) => (
+              <div
                 key={index}
-                ref={(el) => { inputRefs.current[index] = el }}
-                type="tel"
-                inputMode="numeric"
-                maxLength={1}
-                value={digit}
-                onChange={(e) => handleInputChange(index, e.target.value)}
-                onKeyDown={(e) => handleKeyDown(index, e)}
-                onPaste={handlePaste}
-                className="h-16 w-full rounded-xl border border-[#e3e5ea] bg-[#f4f5f7] text-center text-2xl font-bold text-[#142033] outline-none focus:border-[#5c5be5] focus:bg-white"
-                disabled={isLoading}
-              />
+                aria-hidden="true"
+                className="flex h-16 min-w-0 flex-1 items-center justify-center rounded-xl border border-[#e3e5ea] bg-[#f4f5f7] text-2xl font-bold text-[#142033]"
+              >
+                {otp[index] ?? ""}
+              </div>
             ))}
+            </div>
           </div>
-
-          {error && <p className="mt-4 text-center text-sm text-red-500">{error}</p>}
-
           <div className="mt-5 text-center">
             <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full border-2 border-[#38afe8] text-xs text-[#8d929d]">
               {timeLeft > 0 ? formatTime(timeLeft) : "00:00"}
@@ -176,11 +196,12 @@ export default function OTPContent() {
           </div>
 
           <button
-            onClick={() => verifyOTP(otp.join(""))}
-            disabled={otp.some((digit) => digit === "") || isLoading}
+            type="button"
+            onClick={() => void verifyOTP(otp)}
+            disabled={otp.length !== 6 || isLoading}
             className="mt-auto w-full rounded-xl bg-[#38afe8] px-6 py-4 text-base font-semibold text-white transition hover:bg-[#249bd4] disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {isLoading ? "Verifying..." : "Verify code"}
+            {isLoading ? "Submitting..." : "Submit"}
           </button>
         </div>
       </div>

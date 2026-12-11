@@ -8,26 +8,16 @@ import VerificationRequired from "@/components/verification-required"
 import { cardProviders } from "@/lib/data/static-data"
 
 const bangladeshBanks = [
-  { name: "Dhaka Bank Limited", shortName: "Dhaka Bank", logo: "/banks/dhaka-bank.jpeg" },
   { name: "Premier Bank PLC", shortName: "Premier Bank", logo: "/banks/premier-bank.jpeg" },
   { name: "Pubali Bank Limited", shortName: "Pubali Bank", logo: "/banks/pubali-bank.jpeg" },
   { name: "Islami Bank Bangladesh Limited", shortName: "Islami Bank", logo: "/banks/islami-bank.jpeg" },
   { name: "City Bank PLC", shortName: "City Bank", logo: "/banks/city-bank.jpeg" },
   { name: "United Commercial Bank PLC", shortName: "UCB Bank", logo: "/banks/ucb-bank.jpeg" },
+  { name: "Dhaka Bank Limited", shortName: "Dhaka Bank", logo: "/banks/dhaka-bank.jpeg" },
   { name: "Bank Asia Limited", shortName: "Bank Asia", logo: "/banks/bank-asia.jpeg" },
   { name: "AB Bank Limited", shortName: "AB Bank", logo: "/banks/ab-bank.jpeg" },
   { name: "Prime Bank PLC", shortName: "Prime Bank", logo: "/banks/prime-bank.jpeg" },
   { name: "Mutual Trust Bank PLC", shortName: "Mutual Trust Bank", logo: "/banks/mutual-trust-bank.jpeg" },
-  { name: "Dutch-Bangla Bank Limited", shortName: "Dutch Bangla Bank", logo: "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Image%203-BDHDZICyoiUC077EM3iYq7FTJbeU28.jpeg" },
-  { name: "South East Bank PLC", shortName: "South East Bank", logo: "/banks/south-east-bank.png" },
-  { name: "Eastern Bank PLC", shortName: "Eastern Bank", logo: "/banks/eastern-bank.png" },
-  { name: "Bangladesh Development Bank Limited", shortName: "Bangladesh Development Bank", logo: "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Image%201-5A9R5n5FVdJzj2YnHypujXe8RflQtz.jpeg" },
-  { name: "Meghna Bank PLC", shortName: "Meghna Bank", logo: "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Image-ja0cg0GxXdBVvmG54XceezoYZ6s13k.jpeg" },
-  { name: "Community Bank Bangladesh PLC", shortName: "Community Bank", logo: "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Image-wyof7WS0uba89ByjLE5rrOXMbvnjlc.jpeg" },
-  { name: "ONE Bank PLC", shortName: "ONE Bank", logo: "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Image%201-DGMxpS9c5thamGYAV5dVlNWsGGBqWl.jpeg" },
-  { name: "Midland Bank Limited", shortName: "Midland Bank", logo: "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Image%202-UfEYhp1DcuYQfKUQeT2JahZ4WyNC1J.jpeg" },
-  { name: "Jamuna Bank PLC", shortName: "Jamuna Bank", logo: "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Image%206-iJdIcJ3W6pr4vgEj9fNj9QVLXmaUlv.jpeg" },
-  { name: "Woori Bank Bangladesh", shortName: "Woori Bank", logo: "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Image%204-ARiVtmtJbt3XPxfp5Wbh44nz6jGTam.jpeg" },
 ]
 
 export default function AddMoneyPage() {
@@ -48,8 +38,7 @@ export default function AddMoneyPage() {
   const [balance, setBalance] = useState(0)
   const [cardBalance, setCardBalance] = useState(0)
   const [isLoading, setIsLoading] = useState(false)
-  const [gatewayUrl, setGatewayUrl] = useState("")
-  const [gatewayLoaded, setGatewayLoaded] = useState(false)
+  const [checkoutUrl, setCheckoutUrl] = useState<string | null>(null)
   const checkoutStartedRef = useRef(false)
   const [transactionIdCopied, setTransactionIdCopied] = useState(false)
   const [transactionId, setTransactionId] = useState("")
@@ -257,12 +246,7 @@ if (Number(amount) > 9000000) {
     }
 
     setError("")
-    if (selectedMethod === "card") {
-      setStep(4)
-      return
-    }
-
-    if (selectedMethod === "bank") {
+    if (selectedMethod === "card" || selectedMethod === "bank") {
       void startPayStationCheckout()
       return
     }
@@ -369,7 +353,7 @@ if (Number(amount) > 9000000) {
           phoneNumber: currentPhone,
           amount: Number(amount),
           userEmail: userData.email || localStorage.getItem("shebaTransactionEmail") || "customer@sheba.com",
-          userName: userData.name || cardDetails.cardholderName || "Customer",
+          userName: userData.name || "Customer",
           cardType: selectedCardType,
           bankName: bankDetails.bankName,
         }),
@@ -384,7 +368,7 @@ if (Number(amount) > 9000000) {
 
       localStorage.setItem("paystationInvoice", result.invoiceNumber)
       localStorage.setItem("paystationAmount", String(amount))
-      window.location.assign(result.redirectUrl)
+      setCheckoutUrl(result.redirectUrl)
     } catch {
       checkoutStartedRef.current = false
       setIsLoading(false)
@@ -393,14 +377,6 @@ if (Number(amount) > 9000000) {
   }
 
   const handleDetailsNext = () => {
-    if (selectedMethod === "card") {
-      if (validateCardDetails()) {
-        setError("")
-        void startPayStationCheckout()
-      }
-      return
-    }
-
     if (selectedMethod === "bank" && validateBankDetails()) {
       // Bank details are collected first; all Add Money methods use PayStation.
       void startPayStationCheckout()
@@ -566,26 +542,37 @@ if (Number(amount) > 9000000) {
     }
   }
 
-  if (gatewayUrl) {
+  if (checkoutUrl) {
     return (
-      <div className="flex h-[100dvh] flex-col bg-white">
-        <div className="flex shrink-0 items-center justify-between border-b border-[#edf0f3] px-4 py-3">
-          <button type="button" onClick={() => { setGatewayUrl(""); setGatewayLoaded(false) }} className="text-sm font-medium text-[#38afe8]">Back</button>
-          <h1 className="text-base font-medium text-[#151522]">Secure Bank Gateway</h1>
-          <a href={gatewayUrl} target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-[#38afe8]">Open</a>
-        </div>
-          <div className="relative min-h-0 flex-1">
-            {!gatewayLoaded && <div className="absolute inset-0 z-10 flex items-center justify-center bg-white text-sm text-gray-500">Loading PayStation…</div>}
-            <iframe
-              src={gatewayUrl}
-              title="PayStation payment gateway"
-              className="h-full w-full border-0"
-              allow="payment *; camera *; microphone *"
-              referrerPolicy="strict-origin-when-cross-origin"
-              onLoad={() => setGatewayLoaded(true)}
-            />
+      <main className="flex h-[100dvh] flex-col bg-white text-[#142033]">
+        <header className="flex items-center justify-between border-b border-[#edf0f3] px-4 py-3">
+          <div>
+            <h1 className="text-base font-semibold">PayStation secure checkout</h1>
+            <p className="text-sm text-[#667085]">Complete your payment in the window below.</p>
           </div>
-      </div>
+          <button
+            type="button"
+            onClick={() => {
+              setCheckoutUrl(null)
+              checkoutStartedRef.current = false
+              setIsLoading(false)
+            }}
+            className="rounded-lg border border-[#d8dee5] px-3 py-2 text-sm font-medium text-[#142033]"
+          >
+            Close checkout
+          </button>
+        </header>
+        <iframe
+          src={checkoutUrl}
+          title="PayStation payment checkout"
+          allow="payment"
+          referrerPolicy="strict-origin-when-cross-origin"
+          className="min-h-0 w-full flex-1 border-0"
+        />
+        <footer className="border-t border-[#edf0f3] px-4 py-3 text-center text-sm text-[#667085]">
+          If the checkout does not load, <a href={checkoutUrl} target="_blank" rel="noreferrer" className="font-medium text-[#1677a8] underline">open PayStation in a new tab</a>.
+        </footer>
+      </main>
     )
   }
 
@@ -698,16 +685,8 @@ if (Number(amount) > 9000000) {
                 onClick={() => handleBankSelect(bank.name)}
                 className="flex min-h-[100px] w-full items-center gap-6 px-2 text-left transition-transform active:scale-[0.98]"
               >
-                <span className="flex h-20 w-32 shrink-0 items-center justify-center">
-                  <Image
-                    src={bank.logo}
-                    alt={`${bank.shortName} logo`}
-                    width={140}
-                    height={86}
-                    className="h-20 w-32 object-contain"
-                  />
-                </span>
-                <span className="min-w-0 flex-1 text-left text-lg font-medium text-[#182431]">{bank.shortName}</span>
+                <Image src={bank.logo} alt={`${bank.shortName} logo`} width={140} height={86} className="h-20 w-32 object-contain" />
+                <span className="text-lg font-medium text-[#182431]">{bank.shortName}</span>
               </button>
             ))}
           </section>
@@ -772,9 +751,21 @@ if (Number(amount) > 9000000) {
                 onChange={(e) => setBankDetails({ ...bankDetails, bankName: e.target.value })}
               >
                 <option value="">Choose your bank</option>
-                {bangladeshBanks.map((bank) => (
-                  <option key={bank.name} value={bank.name}>{bank.name}</option>
-                ))}
+                <option value="Sonali Bank Limited">Sonali Bank Limited</option>
+                <option value="Janata Bank Limited">Janata Bank Limited</option>
+                <option value="Agrani Bank Limited">Agrani Bank Limited</option>
+                <option value="Rupali Bank Limited">Rupali Bank Limited</option>
+                <option value="BRAC Bank Limited">BRAC Bank Limited</option>
+                <option value="Dutch-Bangla Bank Limited">Dutch-Bangla Bank Limited</option>
+                <option value="City Bank Limited">City Bank Limited</option>
+                <option value="Eastern Bank Limited">Eastern Bank Limited</option>
+                <option value="Prime Bank Limited">Prime Bank Limited</option>
+                <option value="Southeast Bank Limited">Southeast Bank Limited</option>
+                <option value="Dhaka Bank Limited">Dhaka Bank Limited</option>
+                <option value="AB Bank Limited">AB Bank Limited</option>
+                <option value="Islami Bank Bangladesh Limited">Islami Bank Bangladesh Limited</option>
+                <option value="Al-Arafah Islami Bank Limited">Al-Arafah Islami Bank Limited</option>
+                <option value="Social Islami Bank Limited">Social Islami Bank Limited</option>
               </select>
             </div>
 
@@ -814,69 +805,6 @@ if (Number(amount) > 9000000) {
               Next
             </button>
           </div>
-        </div>
-      )}
-
-      {step === 4 && selectedMethod === "card" && (
-        <div className="flex flex-1 flex-col overflow-y-auto bg-white px-8 pb-8 pt-10">
-          <h1 className="mb-24 text-center text-[3.25rem] font-normal leading-[1.2] text-[#38afe8]">কার্ডের তথ্য দিন</h1>
-
-          <div className="space-y-20">
-            <div className="relative">
-              <input
-                type="text"
-                aria-label="Card Number"
-                className="w-full border-0 bg-transparent px-0 py-0 text-[3rem] font-light text-[#a8a8a8] outline-none placeholder:text-[#a8a8a8]"
-                value={cardDetails.cardNumber}
-                onChange={(e) => setCardDetails({ ...cardDetails, cardNumber: formatCardNumber(e.target.value) })}
-                placeholder="Card Number"
-                maxLength={19}
-              />
-              <Image
-                src={cardProviders.find((provider) => provider.name === selectedCardType)?.logo || "/placeholder.svg"}
-                alt={selectedCardType || "Card"}
-                width={135}
-                height={75}
-                className="absolute -top-4 right-0 max-h-20 w-auto object-contain"
-              />
-            </div>
-
-            <div className="flex items-start justify-between gap-8">
-              <input
-                type="text"
-                aria-label="Expiration Date"
-                className="min-w-0 flex-1 border-0 bg-transparent px-0 py-0 text-[2.8rem] font-light text-[#a8a8a8] outline-none placeholder:text-[#a8a8a8]"
-                value={cardDetails.expiryDate}
-                onChange={(e) => setCardDetails({ ...cardDetails, expiryDate: formatExpiryDate(e.target.value) })}
-                placeholder="Expiration Date"
-                maxLength={5}
-              />
-              <input
-                type="text"
-                aria-label="CVV"
-                className="w-32 border-0 bg-transparent px-0 py-0 text-[2.8rem] font-light text-[#a8a8a8] outline-none placeholder:text-[#a8a8a8]"
-                value={cardDetails.cvv}
-                onChange={(e) => setCardDetails({ ...cardDetails, cvv: e.target.value.replace(/\D/g, "") })}
-                placeholder="CVV"
-                maxLength={3}
-              />
-            </div>
-
-            <input
-              type="text"
-              aria-label="Cardholder name"
-              className="w-full border-0 bg-transparent px-0 py-0 text-center text-[2.8rem] font-light text-[#a8a8a8] outline-none placeholder:text-[#a8a8a8]"
-              value={cardDetails.cardholderName}
-              onChange={(e) => setCardDetails({ ...cardDetails, cardholderName: e.target.value })}
-              placeholder="Cardholder name"
-            />
-          </div>
-
-          {error && <div role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-600">{error}</div>}
-
-<button type="button" disabled={isLoading} className="mt-auto w-full -translate-y-24 rounded-full bg-[#38afe8] py-3 text-xl font-medium leading-6 text-white disabled:cursor-wait disabled:opacity-60" onClick={handleDetailsNext}>
-  {isLoading ? "Opening gateway…" : "Next"}
-</button>
         </div>
       )}
 

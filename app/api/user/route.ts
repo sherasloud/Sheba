@@ -1,38 +1,26 @@
-import { db } from "@/lib/db"
-import { appUsers } from "@/lib/db/schema"
-import { eq } from "drizzle-orm"
+import { appUsersCollection, toJsonInteger } from '@/lib/db/mongo-repositories'
 
 export async function POST(request: Request) {
   try {
     const { phone } = await request.json()
 
-    if (!phone) {
-      return Response.json({ error: "Phone number required" }, { status: 400 })
+    if (typeof phone !== 'string' || !phone.trim()) {
+      return Response.json({ error: 'Phone number required' }, { status: 400 })
     }
 
-    const user = await db
-      .select({
-        phoneNumber: appUsers.phoneNumber,
-        fullName: appUsers.fullName,
-        balance: appUsers.balance,
-      })
-      .from(appUsers)
-      .where(eq(appUsers.phoneNumber, phone))
-      .limit(1)
+    const users = await appUsersCollection()
+    const user = await users.findOne({ phoneNumber: phone.trim() })
 
-    if (!user || user.length === 0) {
-      return Response.json({ fullName: "User", balance: 0 }, { status: 200 })
+    if (!user) {
+      return Response.json({ fullName: 'User', balance: 0 }, { status: 200 })
     }
 
-    return Response.json(
-      {
-        fullName: user[0].fullName || "User",
-        balance: user[0].balance || 0,
-      },
-      { status: 200 }
-    )
-  } catch (err) {
-    console.error("[v0] Error fetching user data:", err)
-    return Response.json({ fullName: "User", balance: 0 }, { status: 200 })
+    return Response.json({
+      fullName: user.fullName || 'User',
+      balance: toJsonInteger(user.balance),
+    }, { status: 200 })
+  } catch (error) {
+    console.error('[v0] Error fetching user data:', error)
+    return Response.json({ fullName: 'User', balance: 0 }, { status: 200 })
   }
 }

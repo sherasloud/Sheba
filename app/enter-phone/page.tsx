@@ -40,20 +40,6 @@ export default function EnterPhonePage() {
       sessionStorage.setItem("phoneNumber", phoneNumber)
       localStorage.setItem("phoneNumber", phoneNumber)
 
-      // Request an OTP over WhatsApp
-      const res = await fetch("/api/send-otp", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone: phoneNumber }),
-      })
-      const result = await res.json()
-
-      if (!res.ok || !result.success) {
-        setError(result.message || "Failed to send OTP. Please try again")
-        setIsChecking(false)
-        return
-      }
-
       router.push(`/otp?phone=${encodeURIComponent(phoneNumber)}`)
     } catch (err) {
       console.error("[v0] Error in handleNext:", err)

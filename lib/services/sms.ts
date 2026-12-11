@@ -1,5 +1,5 @@
 /**
- * AutoMas SMS service for Sheba OTPs and transaction notifications.
+ * SMS delivery through the Automas JSON API.
  */
 
 interface SMSResult {
@@ -9,7 +9,8 @@ interface SMSResult {
   data?: unknown
 }
 
-const AUTOMAS_URL = "https://api.automas.com.bd/smsapiv3"
+const AUTOMAS_URL = "https://api.automas.com.bd/smsapiv4"
+const AUTOMAS_MASKING_NAME = "Sheba"
 
 function localPhone(phoneNumber: string) {
   const digits = phoneNumber.replace(/\D/g, "")
@@ -18,17 +19,10 @@ function localPhone(phoneNumber: string) {
   return digits
 }
 
-function internationalPhone(phoneNumber: string) {
-  const digits = phoneNumber.replace(/\D/g, "")
-  if (digits.startsWith("880")) return digits
-  if (digits.startsWith("0")) return `88${digits}`
-  return `880${digits}`
-}
-
 async function sendAutomasSMS(phoneNumber: string, message: string): Promise<SMSResult> {
-  const apiKey = process.env.AUTOMAS_API_KEY || process.env.api_key || process.env.API_KEY
-  const senderId = process.env.AUTOMAS_SENDER_ID || "Sheba"
-  if (!apiKey || !senderId) return { success: false, message: "AutoMas SMS is not configured" }
+  const apiKey = process.env.AUTOMAS_API_KEY || process.env.Automas_API || process.env.api_key || process.env.API_KEY
+  const senderId = process.env.AUTOMAS_SENDER_ID || process.env.Automas_Sender_ID || AUTOMAS_MASKING_NAME
+  if (!apiKey) return { success: false, message: "Automas SMS is not configured" }
 
   const controller = new AbortController()
   const timeout = setTimeout(() => controller.abort(), 15_000)
@@ -42,6 +36,7 @@ async function sendAutomasSMS(phoneNumber: string, message: string): Promise<SMS
       body: JSON.stringify({
         api_key: apiKey,
         senderid: senderId,
+        Masking: AUTOMAS_MASKING_NAME,
         type: "text",
         scheduledDateTime: "",
         msg: message,
@@ -56,45 +51,51 @@ async function sendAutomasSMS(phoneNumber: string, message: string): Promise<SMS
       data = JSON.parse(raw)
     } catch {}
 
-    const result = typeof data === "object" && data !== null
-      ? data as { status?: unknown; id?: unknown }
+    const responseData = Array.isArray(data) ? data[0] : data
+    const result = typeof responseData === "object" && responseData !== null
+      ? responseData as { status?: unknown; Status?: unknown; code?: unknown; success?: unknown; error?: unknown; message?: unknown; id?: unknown }
       : null
-    const status = String(result?.status ?? "").trim().toUpperCase()
-    if (response.ok && status === "SUCCESS") {
-      return {
-        success: true,
-        message: "SMS accepted by AutoMas",
-        messageId: typeof result?.id === "string" ? result.id : undefined,
-        data,
-      }
+    const status = String(result?.status ?? result?.Status ?? result?.code ?? "").trim().toLowerCase()
+    const failedStatus = ["false", "failed", "error"].includes(status) || (/^-?\d+$/.test(status) && Number(status) !== 0)
+    const explicitSuccess = result?.success === true || ["0", "200", "success", "true"].includes(status)
+    const confirmedSuccess = explicitSuccess || (!result && /^(?:0|success|sent|queued|accepted)$/i.test(raw.trim()))
+
+    if (!response.ok || result?.success === false || failedStatus || !confirmedSuccess) {
+      const providerMessage = result?.error || result?.message || raw || `HTTP ${response.status}`
+      return { success: false, message: `Automas SMS failed: ${String(providerMessage)}`, data }
     }
 
-    const reason = status ? `provider status ${status}` : `HTTP ${response.status}`
-    return { success: false, message: `AutoMas did not accept the SMS (${reason})` }
+    return {
+      success: true,
+      message: "SMS sent successfully",
+      messageId: typeof result?.id === "string" ? result.id : undefined,
+      data,
+    }
   } catch (error: unknown) {
-    const timedOut = error instanceof Error && error.name === "AbortError"
-    return { success: false, message: timedOut ? "AutoMas SMS timed out" : "Could not reach AutoMas SMS" }
+    return {
+      success: false,
+      message: error instanceof Error && error.name === "AbortError" ? "Automas SMS timed out" : "Could not reach AutoMas SMS",
+    }
   } finally {
     clearTimeout(timeout)
   }
 }
 
 /**
- * Send a Sheba-branded OTP, optionally bound to this app's origin for WebOTP autofill.
+ * Send an OTP to a phone number using Automas.
  */
-export async function sendOTP(phoneNumber: string, otp: string, originHost?: string): Promise<SMSResult> {
+export async function sendOTP(phoneNumber: string, otp: string, originHostname?: string): Promise<SMSResult> {
   try {
-    const host = originHost?.trim().toLowerCase()
-    const canBindToOrigin = Boolean(host && (host === "localhost" || (/^[a-z0-9.-]+$/.test(host) && host.includes("."))))
-    const originBinding = canBindToOrigin ? `\n@${host} #${otp}` : ""
-    const message = `Sheba verification code: ${otp}. It expires in 5 minutes.${originBinding}`
+    const safeHostname = originHostname && /^[a-z0-9.-]+$/i.test(originHostname) ? originHostname : ""
+    const originBinding = safeHostname ? `\n\n@${safeHostname} #${otp}` : ""
+    const message = `Sheba OTP: ${otp}${originBinding}`
 
     return await sendAutomasSMS(phoneNumber, message)
-  } catch (error: unknown) {
-    console.error("[v0] Error sending OTP:", error instanceof Error ? error.message : "Unknown error")
+  } catch (error: any) {
+    console.error('[v0] Error sending OTP:', error.message)
     return {
       success: false,
-      message: "Failed to send OTP",
+      message: error.message || 'Failed to send OTP',
     }
   }
 }
