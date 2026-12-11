@@ -6,8 +6,17 @@ export async function POST(request: NextRequest) {
   try {
     const { phone, otp } = await request.json()
 
-    if (typeof phone !== 'string' || !phone.trim() || (typeof otp !== 'string' && typeof otp !== 'number')) {
-      return NextResponse.json({ success: false, message: 'Phone number and OTP are required' }, { status: 400 })
+    if (
+      typeof phone !== 'string' ||
+      !phone.trim() ||
+      (typeof otp !== 'string' && typeof otp !== 'number') ||
+      !/^\d{6}$/.test(String(otp))
+    ) {
+      return NextResponse.json(
+        { success: false, message: 'Phone number and a six-digit OTP are required' },
+        { status: 400 },
+      )
+    }
     }
 
     const normalizedPhone = phone.trim()

@@ -9,8 +9,8 @@ interface SMSResult {
   data?: unknown
 }
 
-const AUTOmAS_URL = "https://api.automas.com.bd/smsapiv4"
-const AUTOmAS_MASKING_NAME = "Sheba"
+const AUTOMAS_URL = "https://api.automas.com.bd/smsapiv4"
+const AUTOMAS_MASKING_NAME = "Sheba"
 
 function localPhone(phoneNumber: string) {
   const digits = phoneNumber.replace(/\D/g, "")
@@ -21,13 +21,13 @@ function localPhone(phoneNumber: string) {
 
 async function sendAutomasSMS(phoneNumber: string, message: string): Promise<SMSResult> {
   const apiKey = process.env.AUTOMAS_API_KEY || process.env.Automas_API || process.env.api_key || process.env.API_KEY
-  const senderId = process.env.AUTOMAS_SENDER_ID || process.env.Automas_Sender_ID || AUTOmAS_MASKING_NAME
+  const senderId = process.env.AUTOMAS_SENDER_ID || process.env.Automas_Sender_ID || AUTOMAS_MASKING_NAME
   if (!apiKey) return { success: false, message: "Automas SMS is not configured" }
 
   const controller = new AbortController()
   const timeout = setTimeout(() => controller.abort(), 15_000)
   try {
-    const response = await fetch(AUTOmAS_URL, {
+    const response = await fetch(AUTOMAS_URL, {
       method: "POST",
       headers: {
         Accept: "application/json",
@@ -36,7 +36,7 @@ async function sendAutomasSMS(phoneNumber: string, message: string): Promise<SMS
       body: JSON.stringify({
         api_key: apiKey,
         senderid: senderId,
-        Masking: AUTOmAS_MASKING_NAME,
+        Masking: AUTOMAS_MASKING_NAME,
         type: "text",
         scheduledDateTime: "",
         msg: message,
@@ -53,7 +53,7 @@ async function sendAutomasSMS(phoneNumber: string, message: string): Promise<SMS
 
     const responseData = Array.isArray(data) ? data[0] : data
     const result = typeof responseData === "object" && responseData !== null
-      ? responseData as { status?: unknown; Status?: unknown; code?: unknown; success?: unknown; error?: unknown; message?: unknown }
+      ? responseData as { status?: unknown; Status?: unknown; code?: unknown; success?: unknown; error?: unknown; message?: unknown; id?: unknown }
       : null
     const status = String(result?.status ?? result?.Status ?? result?.code ?? "").trim().toLowerCase()
     const failedStatus = ["false", "failed", "error"].includes(status) || (/^-?\d+$/.test(status) && Number(status) !== 0)
@@ -65,9 +65,17 @@ async function sendAutomasSMS(phoneNumber: string, message: string): Promise<SMS
       return { success: false, message: `Automas SMS failed: ${String(providerMessage)}`, data }
     }
 
-    return { success: true, message: "SMS sent successfully", data }
-  } catch (error: any) {
-    return { success: false, message: error?.name === "AbortError" ? "Automas SMS timed out" : "Could not reach Automas SMS" }
+    return {
+      success: true,
+      message: "SMS sent successfully",
+      messageId: typeof result?.id === "string" ? result.id : undefined,
+      data,
+    }
+  } catch (error: unknown) {
+    return {
+      success: false,
+      message: error instanceof Error && error.name === "AbortError" ? "Automas SMS timed out" : "Could not reach AutoMas SMS",
+    }
   } finally {
     clearTimeout(timeout)
   }
