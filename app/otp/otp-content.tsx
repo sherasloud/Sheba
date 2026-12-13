@@ -22,7 +22,9 @@ export default function OTPContent() {
     return () => clearTimeout(timer)
   }, [timeLeft])
 
-
+  const handleOtpChange = (value: string) => {
+    setOtp(value.replace(/\D/g, "").slice(0, 6))
+  }
 
   const resendOTP = async () => {
     setOtp("")
@@ -155,8 +157,23 @@ export default function OTPContent() {
 
           {isSendingOtp && <p className="mb-3 text-sm text-[#8d929d]">OTP পাঠানো হচ্ছে…</p>}
 
-          <div className="flex w-full justify-between gap-3" role="group" aria-label="OTP code, automatically filled from the SMS consent prompt">
-            {Array.from({ length: 6 }, (_, index) => (
+          <div className="relative w-full rounded-xl focus-within:ring-2 focus-within:ring-[#38afe8] focus-within:ring-offset-2">
+            <label htmlFor="otp-code" className="sr-only">Enter the six-digit verification code</label>
+            <input
+              id="otp-code"
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              pattern="[0-9]*"
+              maxLength={6}
+              value={otp}
+              onChange={(event) => handleOtpChange(event.target.value)}
+              disabled={isLoading}
+              aria-label="Six-digit verification code"
+              className="absolute inset-0 z-10 h-full w-full cursor-text opacity-0"
+            />
+            <div className="pointer-events-none flex w-full justify-between gap-3" aria-hidden="true">
+              {Array.from({ length: 6 }, (_, index) => (
               <div
                 key={index}
                 aria-hidden="true"
@@ -165,6 +182,7 @@ export default function OTPContent() {
                 {otp[index] ?? ""}
               </div>
             ))}
+            </div>
           </div>
           <div className="mt-5 text-center">
             <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full border-2 border-[#38afe8] text-xs text-[#8d929d]">
