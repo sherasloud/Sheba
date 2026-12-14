@@ -18,22 +18,13 @@ export default function SavingsGoalsPage() {
 
   useEffect(() => {
     const savedGoals = localStorage.getItem("savingsGoals")
-    if (savedGoals) {
-      setGoals(JSON.parse(savedGoals))
-    } else {
-      // Default goal
-      const defaultGoals = [
-        {
-          id: 1,
-          name: "Emergency Fund",
-          targetAmount: 20000,
-          currentAmount: 5000,
-          deadline: "2024-12-31",
-          created: new Date().toISOString(),
-        },
-      ]
-      setGoals(defaultGoals)
-      localStorage.setItem("savingsGoals", JSON.stringify(defaultGoals))
+    if (!savedGoals) return
+
+    try {
+      const parsedGoals = JSON.parse(savedGoals)
+      setGoals(Array.isArray(parsedGoals) ? parsedGoals : [])
+    } catch {
+      setGoals([])
     }
   }, [])
 
