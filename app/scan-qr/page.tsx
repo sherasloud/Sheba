@@ -7,6 +7,7 @@ import QRCode from "qrcode"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import VerificationRequired from "@/components/verification-required"
+import { isAdminPhone } from "@/lib/account-manager"
 
 export default function ScanQRPage() {
   const [isVerified, setIsVerified] = useState(false)
@@ -46,10 +47,9 @@ export default function ScanQRPage() {
       name = storedName
     }
 
-    // Special check for admin user - ALWAYS verified
-    if (phone === "01930314459") {
+    // Admin QR access is separate from the user's identity-verification record.
+    if (isAdminPhone(phone)) {
       verified = true
-      localStorage.setItem("isVerified", "true")
     }
 
     setIsVerified(verified)
@@ -405,43 +405,38 @@ function QRScanner({ onBack }: { onBack: () => void }) {
     stopCamera()
 
     try {
-      const parsedData = JSON.parse(data)
-      setDetectedType(parsedData.service || "Unknown")
-
-      // Route to different pages based on QR type
-      if (parsedData.type?.startsWith("sheba_")) {
-        const serviceType = parsedData.type.replace("sheba_", "")
-        const params = new URLSearchParams({
-          recipient: parsedData.phone,
-          name: parsedData.name,
-          from: "qr_scan",
-          step: "2",
-        })
-
-        let targetUrl = ""
-        switch (serviceType) {
-          case "send_money":
-            targetUrl = `/send-money?${params.toString()}`
-            break
-          case "cashout":
-            targetUrl = `/cashout?${params.toString()}`
-            break
-          case "payment":
-            targetUrl = `/payment?${params.toString()}`
-            break
-          case "add_money":
-            targetUrl = `/add-money?${params.toString()}`
-            break
-          default:
-            targetUrl = `/send-money?${params.toString()}`
-        }
-
-        window.location.href = targetUrl
-      } else {
-        alert("Invalid QR code. Please scan a valid Sheba QR code.")
-        setIsProcessing(false)
-        startCamera()
+      const parsedData = JSON.parse(data) as {
+        type?: unknown
+        phone?: unknown
+        name?: unknown
+        service?: unknown
       }
+      const qrType = typeof parsedData.type === "string" ? parsedData.type : ""
+      const phone = typeof parsedData.phone === "string" ? parsedData.phone : ""
+      const name = typeof parsedData.name === "string" ? parsedData.name.trim().slice(0, 80) : ""
+      const serviceType = qrType.startsWith("sheba_") ? qrType.slice("sheba_".length) : ""
+      const routes: Record<string, string> = {
+        receive_money: "/send-money",
+        send_money: "/send-money",
+        cashout: "/cashout",
+        payment: "/payment",
+        add_money: "/add-money",
+      }
+      const route = routes[serviceType]
+
+      if (!route || !/^01\d{9}$/.test(phone)) {
+        throw new Error("Unsupported Sheba QR code")
+      }
+
+      setDetectedType(typeof parsedData.service === "string" ? parsedData.service : serviceType)
+      const params = new URLSearchParams({
+        recipient: phone,
+        name: name || `প্রাপক ${phone.slice(-4)}`,
+        from: "qr_scan",
+        step: "2",
+      })
+
+      window.location.href = `${route}?${params.toString()}`
     } catch (error) {
       alert("Invalid QR code format. Please try again.")
       setIsProcessing(false)

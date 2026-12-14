@@ -1,11 +1,11 @@
 import type React from "react"
 import "./globals.css"
 import type { Metadata, Viewport } from "next"
-import { Inter } from "next/font/google"
+import { Noto_Sans_Bengali } from "next/font/google"
 import { OrientationLock } from "@/components/orientation-lock"
 
-const inter = Inter({
-  subsets: ["latin"],
+const notoSansBengali = Noto_Sans_Bengali({
+  subsets: ["bengali", "latin"],
   display: "swap",
   preload: true,
 })
@@ -59,7 +59,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   // Main layout component for Sheba mobile app
   return (
     <html lang="en" className="bg-white text-gray-900">
-      <body className={`${inter.className} antialiased bg-white min-h-screen`}>
+      <body className={`${notoSansBengali.className} antialiased bg-white min-h-screen`}>
         <OrientationLock />
         <main className="app-shell flex-1">{children}</main>
       </body>
