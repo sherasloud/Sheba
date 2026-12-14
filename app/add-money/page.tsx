@@ -8,16 +8,16 @@ import VerificationRequired from "@/components/verification-required"
 import { cardProviders } from "@/lib/data/static-data"
 
 const bangladeshBanks = [
-  { name: "Premier Bank PLC", shortName: "Premier Bank", logo: "/banks/premier-bank.jpeg" },
+  { name: "Dhaka Bank Limited", shortName: "Dhaka Bank", logo: "/banks/dhaka-bank.jpeg" },
+  { name: "Bank Asia Limited", shortName: "Bank Asia", logo: "/banks/bank-asia.jpeg" },
   { name: "Pubali Bank Limited", shortName: "Pubali Bank", logo: "/banks/pubali-bank.jpeg" },
   { name: "Islami Bank Bangladesh Limited", shortName: "Islami Bank", logo: "/banks/islami-bank.jpeg" },
   { name: "City Bank PLC", shortName: "City Bank", logo: "/banks/city-bank.jpeg" },
   { name: "United Commercial Bank PLC", shortName: "UCB Bank", logo: "/banks/ucb-bank.jpeg" },
-  { name: "Dhaka Bank Limited", shortName: "Dhaka Bank", logo: "/banks/dhaka-bank.jpeg" },
-  { name: "Bank Asia Limited", shortName: "Bank Asia", logo: "/banks/bank-asia.jpeg" },
-  { name: "AB Bank Limited", shortName: "AB Bank", logo: "/banks/ab-bank.jpeg" },
-  { name: "Prime Bank PLC", shortName: "Prime Bank", logo: "/banks/prime-bank.jpeg" },
   { name: "Mutual Trust Bank PLC", shortName: "Mutual Trust Bank", logo: "/banks/mutual-trust-bank.jpeg" },
+  { name: "Prime Bank PLC", shortName: "Prime Bank", logo: "/banks/prime-bank.jpeg" },
+  { name: "Premier Bank PLC", shortName: "Premier Bank", logo: "/banks/premier-bank.jpeg" },
+  { name: "AB Bank Limited", shortName: "AB Bank", logo: "/banks/ab-bank.jpeg" },
 ]
 
 export default function AddMoneyPage() {
@@ -716,21 +716,16 @@ if (Number(amount) > 9000000) {
                 onChange={(e) => setBankDetails({ ...bankDetails, bankName: e.target.value })}
               >
                 <option value="">Choose your bank</option>
-                <option value="Sonali Bank Limited">Sonali Bank Limited</option>
-                <option value="Janata Bank Limited">Janata Bank Limited</option>
-                <option value="Agrani Bank Limited">Agrani Bank Limited</option>
-                <option value="Rupali Bank Limited">Rupali Bank Limited</option>
-                <option value="BRAC Bank Limited">BRAC Bank Limited</option>
-                <option value="Dutch-Bangla Bank Limited">Dutch-Bangla Bank Limited</option>
-                <option value="City Bank Limited">City Bank Limited</option>
-                <option value="Eastern Bank Limited">Eastern Bank Limited</option>
-                <option value="Prime Bank Limited">Prime Bank Limited</option>
-                <option value="Southeast Bank Limited">Southeast Bank Limited</option>
-                <option value="Dhaka Bank Limited">Dhaka Bank Limited</option>
-                <option value="AB Bank Limited">AB Bank Limited</option>
-                <option value="Islami Bank Bangladesh Limited">Islami Bank Bangladesh Limited</option>
-                <option value="Al-Arafah Islami Bank Limited">Al-Arafah Islami Bank Limited</option>
-                <option value="Social Islami Bank Limited">Social Islami Bank Limited</option>
+                <option value="Dhaka Bank Limited">Dhaka Bank</option>
+                <option value="Bank Asia Limited">Bank Asia</option>
+                <option value="Pubali Bank Limited">Pubali Bank</option>
+                <option value="Islami Bank Bangladesh Limited">Islami Bank</option>
+                <option value="City Bank PLC">City Bank</option>
+                <option value="United Commercial Bank PLC">UCB Bank</option>
+                <option value="Mutual Trust Bank PLC">Mutual Trust Bank</option>
+                <option value="Prime Bank PLC">Prime Bank</option>
+                <option value="Premier Bank PLC">Premier Bank</option>
+                <option value="AB Bank Limited">AB Bank</option>
               </select>
             </div>
 
