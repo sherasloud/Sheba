@@ -227,18 +227,18 @@ export default function PinPage() {
   }
 
   return (
-    <main className="flex min-h-screen min-h-[100dvh] w-full flex-col overflow-x-hidden overflow-y-auto overscroll-contain bg-white text-[#10141c]">
-      <div className="h-8 shrink-0" aria-hidden="true" />
+    <main id="pin-page" className="flex h-[100dvh] min-h-0 w-full flex-col overflow-hidden bg-white text-[#10141c]">
+      <div className="h-[max(env(safe-area-inset-top),0.5rem)] shrink-0" aria-hidden="true" />
 
-      <div className="flex flex-col items-center pt-4 pb-3">
-        <img src="/images/sheba-headline-logo.jpeg" alt="সেবা" className="h-14 w-auto object-contain sm:h-16" />
+      <div className="flex shrink-0 flex-col items-center py-1">
+        <img src="/images/sheba-headline-logo.jpeg" alt="সেবা" className="h-12 w-auto object-contain sm:h-14" />
       </div>
 
-      <section className="flex flex-1 flex-col items-center justify-center px-6 py-8">
-        <div className="mb-8">
-          <h1 className="mb-1 text-center text-3xl font-bold text-[#10141c]">পিন দিন</h1>
+      <section className="flex min-h-0 flex-1 flex-col items-center justify-center px-6 py-2">
+        <div className="mb-4">
+          <h1 className="mb-1 text-center text-2xl font-bold text-[#10141c]">পিন দিন</h1>
           <p className="text-center text-base text-[#6b7280]">অ্যাকাউন্টে প্রবেশ করতে পিন লিখুন</p>
-          <div className="mt-7 flex justify-center gap-5">
+          <div className="mt-4 flex justify-center gap-5">
             {[0, 1, 2, 3, 4, 5].map((index) => (
               <div
                 key={index}
@@ -260,14 +260,14 @@ export default function PinPage() {
         </button>
       </section>
 
-      <div className="mt-auto px-4 pb-3 sm:px-6 sm:pb-6">
-        <div className="mx-auto grid w-full max-w-sm grid-cols-3 justify-items-center gap-y-3 px-3 sm:gap-y-4 sm:px-8">
+      <div className="mt-auto shrink-0 px-4 pb-[max(env(safe-area-inset-bottom),0.75rem)] sm:px-6 sm:pb-6">
+        <div className="mx-auto grid w-full max-w-sm grid-cols-3 justify-items-center gap-y-1 px-3 sm:gap-y-3 sm:px-8">
           {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((number) => (
             <button
               key={number}
               onClick={() => handlePinInput(number.toString())}
               type="button"
-              className="flex h-14 w-14 touch-manipulation select-none items-center justify-center text-3xl font-semibold text-[#10141c] transition-colors hover:text-[#38afe8] active:scale-95 sm:h-16 sm:w-16"
+              className="flex h-12 w-12 touch-manipulation select-none items-center justify-center text-3xl font-semibold text-[#10141c] transition-colors hover:text-[#38afe8] active:scale-95 sm:h-16 sm:w-16"
               disabled={isLoading}
             >
               {number}
@@ -280,7 +280,7 @@ export default function PinPage() {
             type="button"
             aria-label="0"
             onClick={() => handlePinInput("0")}
-            className="flex h-14 w-14 touch-manipulation select-none items-center justify-center text-3xl font-semibold text-[#10141c] transition-colors hover:text-[#38afe8] active:scale-95 sm:h-16 sm:w-16"
+            className="flex h-12 w-12 touch-manipulation select-none items-center justify-center text-3xl font-semibold text-[#10141c] transition-colors hover:text-[#38afe8] active:scale-95 sm:h-16 sm:w-16"
             disabled={isLoading}
           >
             0
@@ -290,7 +290,7 @@ export default function PinPage() {
             type="button"
             aria-label="Delete last PIN digit"
             onClick={handleDelete}
-            className="flex h-14 w-14 touch-manipulation items-center justify-center text-[#9ca3af] transition-colors hover:text-[#38afe8] active:scale-95 sm:h-16 sm:w-16"
+            className="flex h-12 w-12 touch-manipulation items-center justify-center text-[#9ca3af] transition-colors hover:text-[#38afe8] active:scale-95 sm:h-16 sm:w-16"
             disabled={isLoading}
           >
             <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
