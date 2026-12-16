@@ -86,7 +86,7 @@ export default function EnterPhonePage() {
             readOnly
             className="flex-1 min-w-0 bg-transparent text-[#141414] text-base placeholder-[#b6b6bf] focus:outline-none"
             value={phoneNumber}
-            placeholder="171 234 5678"
+            placeholder="মোবাইল নম্বর লিখুন"
           />
         </div>
         {error && <p className="text-red-600 text-sm mt-3">{error}</p>}
