@@ -25,12 +25,12 @@ export default function LoginScreen() {
     setError('')
 
     if (!phoneNumber.trim()) {
-      setError('Phone number is required')
+      setError('ফোন নম্বর দিন')
       return
     }
 
     if (!validatePhoneNumber(phoneNumber)) {
-      setError('Please enter a valid Bangladeshi phone number')
+      setError('সঠিক ১০ সংখ্যার বাংলাদেশি মোবাইল নম্বর দিন')
       return
     }
 
@@ -38,7 +38,7 @@ export default function LoginScreen() {
     try {
       navigation.navigate('OTPVerification', { phoneNumber: `0${phoneNumber}` })
     } catch {
-      setError('Something went wrong. Please try again.')
+      setError('কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করুন।')
     } finally {
       setIsLoading(false)
     }
@@ -87,7 +87,7 @@ export default function LoginScreen() {
 
           {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
-          <Text style={styles.hint}>Enter your 10-digit mobile number</Text>
+          <Text style={styles.hint}>১০ সংখ্যার মোবাইল নম্বর লিখুন (শুরু হবে 1 দিয়ে)</Text>
 
           <TouchableOpacity
             style={[styles.button, isLoading && styles.buttonDisabled]}
