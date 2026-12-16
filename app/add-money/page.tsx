@@ -175,7 +175,8 @@ if (Number(amount) > 9000000) {
 
     setError("")
     if (selectedMethod === "card") {
-      setStep(4) // Card details step, then Pay Station checkout
+      // Card details are entered on the bank's card gateway page, not in the app.
+      void startPayStationCheckout()
       return
     }
     if (selectedMethod === "bank") {
@@ -638,75 +639,6 @@ if (Number(amount) > 9000000) {
               <div className="flex justify-center"><button className="mobile-button w-full max-w-sm rounded-full py-5 text-5xl font-normal" onClick={handleAmountNext}>Next</button></div>
             </>
           )}
-        </div>
-      )}
-
-      {step === 4 && selectedMethod === "card" && (
-        <div className="flex flex-1 flex-col overflow-hidden bg-white px-6 pb-6 pt-6 text-[#10141c]">
-          <div className="mb-6 flex justify-center">
-            <Image src="/images/sheba-headline-logo.jpeg" alt="সেবা" width={160} height={56} className="h-14 w-auto object-contain" />
-          </div>
-          <div className="mb-6 flex justify-end">
-            <Image src={cardProviders.find((provider) => provider.name === selectedCardType)?.logo || "/placeholder.svg"} alt={selectedCardType} width={160} height={56} className="h-14 w-auto object-contain" />
-          </div>
-          <div className="space-y-6">
-            <input
-              type="text"
-              inputMode="numeric"
-              aria-label="Card number"
-              placeholder="Card"
-              value={cardDetails.cardNumber}
-              onChange={(e) => setCardDetails({ ...cardDetails, cardNumber: e.target.value.replace(/\D/g, "").slice(0, 16).replace(/(\d{4})(?=\d)/g, "$1 ") })}
-              className="w-full border-0 bg-transparent p-0 text-3xl outline-none placeholder:text-[#5b5b5b]"
-            />
-            <div className="flex gap-6">
-              <input
-                type="password"
-                inputMode="numeric"
-                aria-label="CVV"
-                placeholder="CVV"
-                value={cardDetails.cvv}
-                onChange={(e) => setCardDetails({ ...cardDetails, cvv: e.target.value.replace(/\D/g, "").slice(0, 4) })}
-                className="w-full min-w-0 border-0 bg-transparent p-0 text-3xl outline-none placeholder:text-[#5b5b5b]"
-              />
-              <input
-                type="text"
-                inputMode="numeric"
-                aria-label="Expiry date"
-                placeholder="MM/YY"
-                value={cardDetails.expiryDate}
-                onChange={(e) => {
-                  const digits = e.target.value.replace(/\D/g, "").slice(0, 4)
-                  setCardDetails({ ...cardDetails, expiryDate: digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits })
-                }}
-                className="w-full min-w-0 border-0 bg-transparent p-0 text-3xl outline-none placeholder:text-[#5b5b5b]"
-              />
-            </div>
-            <input
-              type="text"
-              aria-label="Cardholder"
-              placeholder="Cardholder"
-              value={cardDetails.cardholderName}
-              onChange={(e) => setCardDetails({ ...cardDetails, cardholderName: e.target.value })}
-              className="w-full border-0 bg-transparent p-0 text-center text-3xl outline-none placeholder:text-[#5b5b5b]"
-            />
-          </div>
-
-          {error && <div className="mt-4 text-center text-red-500">{error}</div>}
-
-          <div className="mt-auto flex justify-center pt-6">
-            <button
-              type="button"
-              className="mobile-button w-full max-w-sm rounded-full py-3 text-xl font-normal"
-              onClick={() => {
-                if (!validateCardDetails()) return
-                void startPayStationCheckout()
-              }}
-              disabled={isLoading}
-            >
-              {isLoading ? "Processing..." : "Next"}
-            </button>
-          </div>
         </div>
       )}
 
