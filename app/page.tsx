@@ -5,7 +5,6 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { CheckCircle, ArrowLeft, Bot, Bell } from "lucide-react"
 import { useEffect, useState, useCallback, useRef } from "react"
-import { getUserBalance } from "@/lib/data/static-data"
 import { getCurrentUserAccount, getCurrentUser } from "@/lib/account-manager"
 import { VerifiedBadge } from "@/components/verified-badge"
 import BottomNavigation from "@/components/bottom-navigation"
@@ -25,6 +24,7 @@ export default function AppPage() {
   const [shebaTransactions, setShebaTransactions] = useState<any[]>([])
   const [hasError, setHasError] = useState(false)
   const [profilePic, setProfilePic] = useState<string | null>(null)
+  const [balanceError, setBalanceError] = useState("")
 
   const allBanners = [
     {
@@ -135,7 +135,7 @@ export default function AppPage() {
   const getLatestBalance = useCallback(async () => {
     try {
       const currentPhone = localStorage.getItem("phoneNumber")
-      if (!currentPhone) return 0
+      if (!currentPhone) return null
 
       // Fetch from Neon database via API - no caching
       const response = await fetch('/api/user-profile', {
@@ -149,20 +149,15 @@ export default function AppPage() {
       })
 
       if (!response.ok) throw new Error('Failed to fetch profile')
-      
+
       const data = await response.json()
       if (data.success && data.user) {
-        console.log(`[v0] Balance from Neon for ${currentPhone}: ${data.user.balance}`)
-        return data.user.balance
+        return Number(data.user.balance) || 0
       }
-
-      // Fallback to localStorage
-      const balance = getUserBalance(currentPhone)
-      console.log(`[v0] Fallback balance from localStorage for ${currentPhone}: ${balance}`)
-      return balance
+      return null
     } catch (err) {
       console.error("[v0] Error getting balance:", err)
-      return 0
+      return null
     }
   }, [])
 
@@ -185,7 +180,7 @@ export default function AppPage() {
     // Then load balance
     if (userData && storedPhone) {
       const currentBalance = await getLatestBalance()
-      setBalance(currentBalance)
+      if (currentBalance !== null) setBalance(currentBalance)
       
       // Fetch verification status from API instead of localStorage
       try {
@@ -248,7 +243,7 @@ export default function AppPage() {
         console.log("[v0] Home page authentication check starting")
 
         // This ensures PIN expires when app/browser is closed
-        const phone = sessionStorage.getItem("phoneNumber") || localStorage.getItem("phoneNumber")
+        let phone = sessionStorage.getItem("phoneNumber") || localStorage.getItem("phoneNumber")
         const pinVerified = sessionStorage.getItem("appPinVerified")
         const pinVerifiedTime = sessionStorage.getItem("pinVerifiedTime")
 
@@ -276,6 +271,8 @@ export default function AppPage() {
             router.replace(`/pin?phone=${encodeURIComponent(phone)}`)
             return
           }
+          // Use the phone the server session confirmed, not whatever is stored in the browser.
+          phone = sessionData.phone
         } catch {
           router.replace(`/pin?phone=${encodeURIComponent(phone)}`)
           return
@@ -299,21 +296,18 @@ export default function AppPage() {
         // Check if we have a valid user response
         if (data.success && data.user) {
           currentBalance = Number(data.user.balance) || 0
-          console.log(`[v0] Balance fetched from Neon for ${phone}: ${currentBalance}`)
         } else {
-          // Fallback to localStorage
-          currentBalance = getUserBalance(phone)
-          console.log(`[v0] No Neon user found, using localStorage balance: ${currentBalance}`)
+          setBalanceError("ব্যালেন্স পাওয়া যায়নি")
         }
       } catch (err) {
-        console.warn("[v0] Error fetching balance from Neon (non-blocking):", err)
-        currentBalance = getUserBalance(phone)
+        console.warn("[v0] Error fetching balance:", err)
+        setBalanceError("ব্যালেন্স আনা যায়নি। আবার চেষ্টা করুন।")
       }
 
       const userData = {
         phoneNumber: phone,
         balance: currentBalance,
-        accountNumber: phone === "01709783145" ? "ADMIN001" : phone === "01930314459" ? "ADMIN002" : `USER${Date.now()}`,
+        accountNumber: `USER${Date.now()}`,
         createdAt: new Date().toISOString(),
         fullName: localStorage.getItem(`userName_${phone}`) || "User",
       }
@@ -427,7 +421,7 @@ export default function AppPage() {
     if (isVerified) {
       router.push("/scan-qr?mode=share")
     } else {
-      alert("Please verify your account to access this feature")
+      alert("এই সুবিধা পেতে আগে আপনার অ্যাকাউন্ট যাচাই করুন")
     }
   }
 
@@ -440,7 +434,7 @@ export default function AppPage() {
     return (
       <div className="mobile-page items-center justify-center bg-red-50">
         <div className="text-center">
-          <p className="text-red-600 font-semibold">Something went wrong</p>
+          <p className="text-red-600 font-semibold">কিছু একটা সমস্যা হয়েছে</p>
           <button
             onClick={() => {
               setHasError(false)
@@ -448,7 +442,7 @@ export default function AppPage() {
             }}
             className="mt-4 px-4 py-2 bg-red-600 text-white rounded"
           >
-            Reload
+            আবার লোড করুন
           </button>
         </div>
       </div>
@@ -459,7 +453,7 @@ export default function AppPage() {
     return (
       <div className="mobile-page items-center justify-center bg-[#3498DB]">
         <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-white"></div>
-        <p className="mt-4 text-white text-sm">Loading Sheba...</p>
+        <p className="mt-4 text-white text-sm">সেবা লোড হচ্ছে...</p>
       </div>
     )
   }
@@ -530,6 +524,7 @@ export default function AppPage() {
   </button>
   </div>
   </div>
+      {balanceError && <p className="px-5 pb-4 text-center text-sm text-red-600">{balanceError}</p>}
       </header>
 
       <main className="flex-1 overflow-y-auto bg-white px-4 pb-40 pt-8">
@@ -548,12 +543,12 @@ export default function AppPage() {
         {isShebaProvider && (
           <div className="mb-4 bg-blue-50 rounded-lg p-4">
             <div className="flex justify-between items-center mb-3">
-              <h3 className="text-sm font-bold text-gray-900">Recent Transactions</h3>
+              <h3 className="text-sm font-bold text-gray-900">সাম্প্রতিক লেনদেন</h3>
               <button
                 onClick={() => router.push('/sheba/withdraw')}
                 className="text-xs bg-green-600 text-white px-3 py-1 rounded-full hover:bg-green-700 transition"
               >
-                Withdraw
+                উত্তোলন
               </button>
             </div>
             {shebaTransactions.length > 0 ? (
@@ -571,7 +566,7 @@ export default function AppPage() {
                 ))}
               </div>
             ) : (
-              <p className="text-xs text-gray-500 text-center py-4">No transactions yet</p>
+              <p className="text-xs text-gray-500 text-center py-4">এখনো কোনো লেনদেন নেই</p>
             )}
           </div>
         )}
@@ -795,7 +790,7 @@ export function InitialLoader() {
   return (
     <div className="mobile-page items-center justify-center bg-[#3498DB]">
       <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-white"></div>
-      <p className="mt-4 text-white text-sm">Loading Sheba...</p>
+      <p className="mt-4 text-white text-sm">সেবা লোড হচ্ছে...</p>
     </div>
   )
 }
