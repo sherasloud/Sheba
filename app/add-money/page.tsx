@@ -78,7 +78,7 @@ export default function AddMoneyPage() {
       localStorage.removeItem("paystationInvoice")
       window.history.replaceState({}, "", "/add-money")
     } else if (paymentStatus === "failed") {
-      setError("PayStation payment failed. Please try again.")
+      setError("পেমেন্ট সম্পন্ন হয়নি। আবার চেষ্টা করুন।")
     } else if (paymentStatus === "pending") {
       setError("Payment received. Wallet credit is being verified.")
     }
@@ -290,9 +290,9 @@ if (Number(amount) > 9000000) {
           bankName: bankDetails.bankName,
         }),
       })
-      const result = await response.json().catch(() => ({ success: false, message: "Invalid response from PayStation" }))
+      const result = await response.json().catch(() => ({ success: false, message: "পেমেন্ট শুরু করা যাচ্ছে না। আবার চেষ্টা করুন।" }))
       if (!response.ok || !result.success || !result.redirectUrl) {
-        setError(result.message || "Unable to start PayStation checkout")
+        setError(result.message || "পেমেন্ট শুরু করা যাচ্ছে না। আবার চেষ্টা করুন।")
         checkoutStartedRef.current = false
         setIsLoading(false)
         return
@@ -304,7 +304,7 @@ if (Number(amount) > 9000000) {
     } catch {
       checkoutStartedRef.current = false
       setIsLoading(false)
-      setError("Unable to connect to PayStation. Please try again.")
+      setError("সংযোগ করা যাচ্ছে না। আবার চেষ্টা করুন।")
     }
   }
 
@@ -698,7 +698,10 @@ if (Number(amount) > 9000000) {
             <button
               type="button"
               className="mobile-button w-full max-w-sm rounded-full py-3 text-xl font-normal"
-              onClick={() => void startPayStationCheckout()}
+              onClick={() => {
+                if (!validateCardDetails()) return
+                void startPayStationCheckout()
+              }}
               disabled={isLoading}
             >
               {isLoading ? "Processing..." : "Next"}
