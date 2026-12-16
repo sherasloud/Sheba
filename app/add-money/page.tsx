@@ -29,6 +29,7 @@ export default function AddMoneyPage() {
   const [balance, setBalance] = useState(0)
   const [cardBalance, setCardBalance] = useState(0)
   const [isLoading, setIsLoading] = useState(false)
+  const [redirecting, setRedirecting] = useState(false)
   const checkoutStartedRef = useRef(false)
   const [transactionIdCopied, setTransactionIdCopied] = useState(false)
   const [transactionId, setTransactionId] = useState("")
@@ -275,6 +276,7 @@ if (Number(amount) > 9000000) {
 
     checkoutStartedRef.current = true
     setIsLoading(true)
+    setRedirecting(true)
     setError("")
 
     try {
@@ -296,6 +298,7 @@ if (Number(amount) > 9000000) {
         setError(result.message || "পেমেন্ট শুরু করা যাচ্ছে না। আবার চেষ্টা করুন।")
         checkoutStartedRef.current = false
         setIsLoading(false)
+        setRedirecting(false)
         return
       }
 
@@ -305,6 +308,7 @@ if (Number(amount) > 9000000) {
     } catch {
       checkoutStartedRef.current = false
       setIsLoading(false)
+      setRedirecting(false)
       setError("সংযোগ করা যাচ্ছে না। আবার চেষ্টা করুন।")
     }
   }
@@ -501,6 +505,14 @@ if (Number(amount) > 9000000) {
 
   return (
     <div className="flex h-[100dvh] flex-col overflow-hidden bg-white text-[#38afe8]">
+      {redirecting && (
+        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-white px-6 text-center">
+          <Image src="/images/sheba-headline-logo.jpeg" alt="Sheba" width={160} height={48} className="h-12 w-auto object-contain" priority />
+          <div className="h-10 w-10 animate-spin rounded-full border-4 border-[#38afe8]/20 border-t-[#38afe8]" aria-hidden="true" />
+          <p className="text-xl font-semibold text-[#38afe8]">পেমেন্ট পেজে যাচ্ছি...</p>
+          <p className="text-sm text-[#6b7280]">অনুগ্রহ করে অপেক্ষা করুন, পেজ বন্ধ করবেন না।</p>
+        </div>
+      )}
       <div className="flex items-center bg-white px-5 py-5">
         <button onClick={() => router.push("/")} className="text-[#38afe8]" aria-label="Back">
           <ArrowLeft size={24} />
