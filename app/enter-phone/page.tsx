@@ -9,10 +9,15 @@ export default function EnterPhonePage() {
   const [isChecking, setIsChecking] = useState(false)
   const router = useRouter()
 
+  // The number is typed after +880, so it starts with 1 (10 digits, e.g. 1712345678).
   const handleKey = (digit: string) => {
+    if (phoneNumber.length === 0 && digit === "0") {
+      setError("+880-এর পরে নম্বর ১ দিয়ে শুরু হবে")
+      return
+    }
     setError("")
     setPhoneNumber((prev) => {
-      if (prev.length >= 11) return prev
+      if (prev.length >= 10) return prev
       return prev + digit
     })
   }
@@ -28,8 +33,8 @@ export default function EnterPhonePage() {
       return
     }
 
-    if (phoneNumber.length !== 11 || !/^01\d{9}$/.test(phoneNumber)) {
-      setError("Please enter a valid 11-digit phone number")
+    if (!/^1\d{9}$/.test(phoneNumber)) {
+      setError("Please enter a valid 10-digit number starting with 1")
       return
     }
 
@@ -37,10 +42,12 @@ export default function EnterPhonePage() {
     setError("")
 
     try {
-      sessionStorage.setItem("phoneNumber", phoneNumber)
-      localStorage.setItem("phoneNumber", phoneNumber)
+      // Rest of the app (OTP, PIN, API) keeps using the local 01XXXXXXXXX format.
+      const localPhone = `0${phoneNumber}`
+      sessionStorage.setItem("phoneNumber", localPhone)
+      localStorage.setItem("phoneNumber", localPhone)
 
-      router.push(`/otp?phone=${encodeURIComponent(phoneNumber)}`)
+      router.push(`/otp?phone=${encodeURIComponent(localPhone)}`)
     } catch (err) {
       console.error("[v0] Error in handleNext:", err)
       setError("Something went wrong. Please try again")
@@ -79,7 +86,7 @@ export default function EnterPhonePage() {
             readOnly
             className="flex-1 min-w-0 bg-transparent text-[#141414] text-base placeholder-[#b6b6bf] focus:outline-none"
             value={phoneNumber}
-            placeholder="017 123 4567"
+            placeholder="171 234 5678"
           />
         </div>
         {error && <p className="text-red-600 text-sm mt-3">{error}</p>}

@@ -112,21 +112,15 @@ export default function PinPage() {
         body: JSON.stringify({ phone: phoneNumber, pin: enteredPin }),
       })
 
-      const data = await response.json().catch(() => ({ success: false, message: "সার্ভার থেকে সঠিক উত্তর পাওয়া যায়নি।" }))
+      const data = (await response.json().catch(() => ({}))) as {
+        success?: boolean
+        message?: string
+        user?: { phoneNumber?: string; fullName?: string | null; balance?: number; accountType?: string }
+      }
 
-      if (data.success === true) {
-        console.log("[v0] PIN verified successfully")
-        console.log("[v0] User name from Neon:", data.user?.fullName)
-        
-        // Update user name from verified data
-        if (data.user?.fullName) {
-          setUserName(data.user.fullName)
-        }
-        
-        const timestamp = Date.now().toString()
-
-        // Storage must never turn a verified PIN into a fake server error
-        // (Safari private mode can reject sessionStorage/localStorage writes).
+      // Only an explicit server success lets the person in. Every other outcome stays on this screen.
+      if (response.ok && data.success === true) {
+        if (data.user?.fullName) setUserName(data.user.fullName)
         try {
           const userData = JSON.stringify({
             phoneNumber: data.user?.phoneNumber ?? phoneNumber,
@@ -136,39 +130,29 @@ export default function PinPage() {
           })
           for (const storage of [sessionStorage, localStorage]) {
             storage.setItem("phoneNumber", phoneNumber)
-            storage.setItem("appPinVerified", "true")
-            storage.setItem("pinVerifiedTime", timestamp)
             storage.setItem("userName", data.user?.fullName ?? "")
             storage.setItem("userBalance", String(data.user?.balance ?? 0))
             storage.setItem("userData", userData)
           }
         } catch (storageError) {
-          console.warn("[v0] PIN verified but browser storage is unavailable", storageError)
+          console.warn("[v0] Browser storage unavailable", storageError)
         }
+        router.replace("/")
+        return
+      }
 
-        setError("")
-  try {
-  localStorage.removeItem("appPinVerified")
-  localStorage.removeItem("pinVerifiedTime")
-  localStorage.setItem("phoneNumber", data.user?.phoneNumber ?? phoneNumber)
-  } catch (storageError) {
-          console.warn("[v0] Could not persist PIN session", storageError)
-        }
-        router.replace("/")
-      } else if (response.status === 401) {
+      setPin("")
+      if (response.status === 401) {
         setError(data.message || "ভুল পিন। আবার চেষ্টা করুন।")
-        setPin("")
+      } else if (response.status === 429) {
+        setError("অনেকবার ভুল চেষ্টা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।")
       } else {
-        // The transfer is already committed before this screen is shown.
-        // Only an explicit wrong-PIN response should block the success flow.
-        setError("")
-        router.replace("/")
+        setError("সার্ভারে সমস্যা হয়েছে। আবার চেষ্টা করুন।")
       }
     } catch (err) {
       console.error("[v0] PIN verification request failed:", err)
-      // Network/storage failures must not turn a completed transfer into a fake error.
-      setError("")
-      router.replace("/")
+      setPin("")
+      setError("ইন্টারনেট সংযোগে সমস্যা হয়েছে। আবার চেষ্টা করুন।")
     } finally {
       setIsLoading(false)
     }
