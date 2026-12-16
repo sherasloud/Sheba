@@ -17,11 +17,6 @@ const bangladeshBanks: Array<{ name: string; shortName: string; logo?: string; i
 ]
 
 export default function AddMoneyPage() {
-  // SSLCommerz Payment Gateway Information
-  const SSLCOMMERZ_STORE_ID = process.env.NEXT_PUBLIC_SSLCOMMERZ_STORE_ID || "shusto0live"
-  const SSLCOMMERZ_SANDBOX_URL = "https://sandbox.sslcommerz.com/EasyCheckOut"
-  const SSLCOMMERZ_LIVE_URL = "https://securepay.sslcommerz.com/EasyCheckOut"
-
   const router = useRouter()
   const [isVerified, setIsVerified] = useState(false)
   const [selectedMethod, setSelectedMethod] = useState("")
@@ -160,68 +155,6 @@ export default function AddMoneyPage() {
     setError("")
     setAmount("")
     setStep(3)
-  }
-
-  const handleCardPayment = (userAmountNum: number) => {
-    // Calculate total amount with commission (2% SSLCommerz fee)
-    const commissionRate = 0.02
-    const commission = Math.round(userAmountNum * commissionRate * 100) / 100
-    const totalAmount = userAmountNum + commission
-    
-    const transactionRef = `SHEBA_${Date.now()}_${Math.random().toString(36).substr(2, 9).toUpperCase()}`
-    localStorage.setItem("transactionRef", transactionRef)
-    localStorage.setItem("addMoneyAmount", String(userAmountNum))
-    localStorage.setItem("commissionAmount", String(commission))
-    
-    // Create and submit form to SSLCommerz
-    const form = document.createElement("form")
-    form.method = "POST"
-    form.action = "https://pay.sslcommerz.com/gwprocess/v4/api.php"
-    form.style.display = "none"
-    
-    const fields: Record<string, string> = {
-      store_id: SSLCOMMERZ_STORE_ID,
-      store_passwd: "6A0D6039B299110857",
-      total_amount: String(totalAmount), // Send total (user amount + commission)
-      currency: "BDT",
-      tran_id: transactionRef,
-      success_url: `${typeof window !== 'undefined' ? window.location.origin : ''}/api/sslcommerz/success`,
-      fail_url: `${typeof window !== 'undefined' ? window.location.origin : ''}/api/sslcommerz/fail`,
-      cancel_url: `${typeof window !== 'undefined' ? window.location.origin : ''}/add-money`,
-      cus_name: "Customer",
-      cus_email: "customer@sheba.com",
-      cus_phone: "01700000000",
-      cus_add1: "Dhaka",
-      ship_name: "Customer",
-      ship_add1: "Dhaka",
-      shipping_method: "NO",
-      product_name: "Add Money to Sheba",
-      product_category: "Wallet Top-up",
-      product_profile: "general"
-    }
-    
-    console.log("[v0] Form fields:", fields)
-    
-    Object.entries(fields).forEach(([key, value]) => {
-      const input = document.createElement("input")
-      input.type = "hidden"
-      input.name = key
-      input.value = value
-      form.appendChild(input)
-    })
-    
-    document.body.appendChild(form)
-    console.log("[v0] Form appended to body, submitting...")
-    console.log("[v0] Form action:", form.action)
-    console.log("[v0] Form method:", form.method)
-    
-    // Try to submit
-    try {
-      form.submit()
-      console.log("[v0] Form submitted successfully")
-    } catch (err) {
-      console.log("[v0] Form submission error:", err)
-    }
   }
 
   const handleAmountNext = () => {
