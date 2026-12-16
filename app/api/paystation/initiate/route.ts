@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server"
 
-const PAYSTATION_API_URL = "https://api.paystation.com.bd/initiate-payment"
+// Set PAYSTATION_BASE_URL=https://sandbox.paystation.com.bd for test runs; defaults to live.
+const PAYSTATION_BASE_URL = (process.env.PAYSTATION_BASE_URL || "https://api.paystation.com.bd").replace(/\/$/, "")
+const PAYSTATION_API_URL = `${PAYSTATION_BASE_URL}/initiate-payment`
 
 export async function POST(request: Request) {
   try {

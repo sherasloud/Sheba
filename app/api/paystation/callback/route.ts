@@ -3,6 +3,9 @@ import { db } from "@/lib/db"
 import { appUsers, transactions } from "@/lib/db/schema"
 import { eq } from "drizzle-orm"
 
+// Set PAYSTATION_BASE_URL=https://sandbox.paystation.com.bd for test runs; defaults to live.
+const PAYSTATION_BASE_URL = (process.env.PAYSTATION_BASE_URL || "https://api.paystation.com.bd").replace(/\/$/, "")
+
 async function handleCallback(request: Request, callbackData: Record<string, unknown> = {}) {
   const url = new URL(request.url)
   const getValue = (...keys: string[]) => {
@@ -31,13 +34,13 @@ async function handleCallback(request: Request, callbackData: Record<string, unk
 
   const verificationRequests = transactionId
     ? [
-        fetch("https://api.paystation.com.bd/v2/transaction-status", {
+        fetch(`${PAYSTATION_BASE_URL}/v2/transaction-status`, {
           method: "POST",
           headers: { Accept: "application/json", "Content-Type": "application/json", merchantId, password },
           body: JSON.stringify({ merchantId, password, trxId: transactionId }),
           cache: "no-store",
         }),
-        fetch("https://api.paystation.com.bd/transaction-status", {
+        fetch(`${PAYSTATION_BASE_URL}/transaction-status`, {
           method: "POST",
           headers: { Accept: "application/json", "Content-Type": "application/json", merchantId, password },
           body: JSON.stringify({ merchantId, password, invoice_number: invoiceNumber }),
@@ -45,7 +48,7 @@ async function handleCallback(request: Request, callbackData: Record<string, unk
         }),
       ]
     : [
-        fetch("https://api.paystation.com.bd/transaction-status", {
+        fetch(`${PAYSTATION_BASE_URL}/transaction-status`, {
           method: "POST",
           headers: { Accept: "application/json", "Content-Type": "application/json", merchantId, password },
           body: JSON.stringify({ merchantId, password, invoice_number: invoiceNumber }),
