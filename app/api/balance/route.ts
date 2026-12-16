@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { getUserBalance as getSupabaseBalance, updateUserBalance } from "@/lib/api/supabase-balance-service"
-import { isSessionFor, SESSION_COOKIE } from "@/lib/auth/session"
+import { isSessionFor, tokenFromRequest } from "@/lib/auth/session"
 
 export async function GET(request: NextRequest) {
   try {
@@ -9,7 +9,7 @@ export async function GET(request: NextRequest) {
     if (!phoneNumber) {
       return NextResponse.json({ error: "Phone number is required" }, { status: 400 })
     }
-    if (!isSessionFor(request.cookies.get(SESSION_COOKIE)?.value, phoneNumber)) {
+    if (!isSessionFor(tokenFromRequest(request), phoneNumber)) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
 
@@ -28,7 +28,7 @@ export async function POST(request: NextRequest) {
     if (!phoneNumber || balance === undefined) {
       return NextResponse.json({ error: "Phone number and balance are required" }, { status: 400 })
     }
-    if (!isSessionFor(request.cookies.get(SESSION_COOKIE)?.value, String(phoneNumber))) {
+    if (!isSessionFor(tokenFromRequest(request), String(phoneNumber))) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
 

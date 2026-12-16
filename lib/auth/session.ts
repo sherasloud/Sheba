@@ -57,6 +57,18 @@ export function readSession(token: string | undefined): { phone: string } | null
   }
 }
 
+type RequestLike = {
+  headers: { get(name: string): string | null }
+  cookies: { get(name: string): { value: string } | undefined }
+}
+
+/** Web sends the httpOnly cookie; the Expo app sends "Authorization: Bearer <token>". */
+export function tokenFromRequest(request: RequestLike): string | undefined {
+  const auth = request.headers.get("authorization")
+  if (auth && auth.startsWith("Bearer ")) return auth.slice(7).trim()
+  return request.cookies.get(SESSION_COOKIE)?.value
+}
+
 export function isSessionFor(token: string | undefined, phone: string): boolean {
   const session = readSession(token)
   return session !== null && session.phone === normalizePhone(phone)

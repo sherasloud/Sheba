@@ -35,10 +35,15 @@ export async function POST(request: NextRequest) {
     // and the request fails instead of returning a success without a session.
     const token = createSessionToken(normalizePhone(user.phoneNumber))
 
+    // Native app opts in with this header and stores the token in SecureStore.
+    // Web never sends it, so the httpOnly cookie is its only copy.
+    const isNative = request.headers.get('x-sheba-client') === 'native'
+
     const response = NextResponse.json({
       success: true,
       verified: true,
       message: 'PIN verified successfully',
+      ...(isNative ? { sessionToken: token } : {}),
       user: {
         phoneNumber: user.phoneNumber,
         fullName: user.fullName,
