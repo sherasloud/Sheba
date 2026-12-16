@@ -307,7 +307,7 @@ export default function AppPage() {
       const userData = {
         phoneNumber: phone,
         balance: currentBalance,
-        accountNumber: phone === "01709783145" ? "ADMIN001" : phone === "01930314459" ? "ADMIN002" : `USER${Date.now()}`,
+        accountNumber: `USER${Date.now()}`,
         createdAt: new Date().toISOString(),
         fullName: localStorage.getItem(`userName_${phone}`) || "User",
       }
@@ -421,7 +421,7 @@ export default function AppPage() {
     if (isVerified) {
       router.push("/scan-qr?mode=share")
     } else {
-      alert("Please verify your account to access this feature")
+      alert("এই সুবিধা পেতে আগে আপনার অ্যাকাউন্ট যাচাই করুন")
     }
   }
 
@@ -434,7 +434,7 @@ export default function AppPage() {
     return (
       <div className="mobile-page items-center justify-center bg-red-50">
         <div className="text-center">
-          <p className="text-red-600 font-semibold">Something went wrong</p>
+          <p className="text-red-600 font-semibold">কিছু একটা সমস্যা হয়েছে</p>
           <button
             onClick={() => {
               setHasError(false)
@@ -442,7 +442,7 @@ export default function AppPage() {
             }}
             className="mt-4 px-4 py-2 bg-red-600 text-white rounded"
           >
-            Reload
+            আবার লোড করুন
           </button>
         </div>
       </div>
@@ -453,7 +453,7 @@ export default function AppPage() {
     return (
       <div className="mobile-page items-center justify-center bg-[#3498DB]">
         <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-white"></div>
-        <p className="mt-4 text-white text-sm">Loading Sheba...</p>
+        <p className="mt-4 text-white text-sm">সেবা লোড হচ্ছে...</p>
       </div>
     )
   }
@@ -543,12 +543,12 @@ export default function AppPage() {
         {isShebaProvider && (
           <div className="mb-4 bg-blue-50 rounded-lg p-4">
             <div className="flex justify-between items-center mb-3">
-              <h3 className="text-sm font-bold text-gray-900">Recent Transactions</h3>
+              <h3 className="text-sm font-bold text-gray-900">সাম্প্রতিক লেনদেন</h3>
               <button
                 onClick={() => router.push('/sheba/withdraw')}
                 className="text-xs bg-green-600 text-white px-3 py-1 rounded-full hover:bg-green-700 transition"
               >
-                Withdraw
+                উত্তোলন
               </button>
             </div>
             {shebaTransactions.length > 0 ? (
@@ -566,7 +566,7 @@ export default function AppPage() {
                 ))}
               </div>
             ) : (
-              <p className="text-xs text-gray-500 text-center py-4">No transactions yet</p>
+              <p className="text-xs text-gray-500 text-center py-4">এখনো কোনো লেনদেন নেই</p>
             )}
           </div>
         )}
@@ -790,7 +790,7 @@ export function InitialLoader() {
   return (
     <div className="mobile-page items-center justify-center bg-[#3498DB]">
       <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-white"></div>
-      <p className="mt-4 text-white text-sm">Loading Sheba...</p>
+      <p className="mt-4 text-white text-sm">সেবা লোড হচ্ছে...</p>
     </div>
   )
 }
