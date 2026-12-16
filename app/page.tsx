@@ -268,6 +268,19 @@ export default function AppPage() {
           return
         }
 
+        // Server-side check: the signed PIN session cookie must exist, not just the browser flag.
+        try {
+          const sessionRes = await fetch("/api/session", { cache: "no-store" })
+          const sessionData = await sessionRes.json().catch(() => ({ authenticated: false }))
+          if (!sessionRes.ok || sessionData.authenticated !== true) {
+            router.replace(`/pin?phone=${encodeURIComponent(phone)}`)
+            return
+          }
+        } catch {
+          router.replace(`/pin?phone=${encodeURIComponent(phone)}`)
+          return
+        }
+
         console.log("[v0] Authentication passed, loading home page")
 
       // Fetch balance from Neon database - no caching

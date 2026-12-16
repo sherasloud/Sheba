@@ -1,5 +1,6 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { type NextRequest, NextResponse } from 'next/server'
 import { appUsersCollection, toJsonInteger } from '@/lib/db/mongo-repositories'
+import { isSessionFor, normalizePhone, SESSION_COOKIE } from '@/lib/auth/session'
 
 export async function POST(request: NextRequest) {
   try {
@@ -19,6 +20,13 @@ export async function POST(request: NextRequest) {
 
     if (!user) {
       return NextResponse.json({ success: false, error: 'User not found' }, { status: 404 })
+    }
+
+    // Balance and account details are only for the owner of a PIN session.
+    // Anyone else gets just the name, which the PIN screen uses to check the account exists.
+    const isOwner = isSessionFor(request.cookies.get(SESSION_COOKIE)?.value, normalizePhone(user.phoneNumber))
+    if (!isOwner) {
+      return NextResponse.json({ success: true, user: { fullName: user.fullName ?? null } }, { status: 200 })
     }
 
     return NextResponse.json({
