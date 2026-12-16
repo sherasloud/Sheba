@@ -7,17 +7,13 @@ import Image from "next/image"
 import VerificationRequired from "@/components/verification-required"
 import { cardProviders } from "@/lib/data/static-data"
 
-const bangladeshBanks = [
-  { name: "Dhaka Bank Limited", shortName: "Dhaka Bank", logo: "/banks/dhaka-bank.jpeg" },
-  { name: "Bank Asia Limited", shortName: "Bank Asia", logo: "/banks/bank-asia.jpeg" },
-  { name: "Pubali Bank Limited", shortName: "Pubali Bank", logo: "/banks/pubali-bank.jpeg" },
-  { name: "Islami Bank Bangladesh Limited", shortName: "Islami Bank", logo: "/banks/islami-bank.jpeg" },
-  { name: "City Bank PLC", shortName: "City Bank", logo: "/banks/city-bank.jpeg" },
-  { name: "United Commercial Bank PLC", shortName: "UCB Bank", logo: "/banks/ucb-bank.jpeg" },
-  { name: "Mutual Trust Bank PLC", shortName: "Mutual Trust Bank", logo: "/banks/mutual-trust-bank.jpeg" },
-  { name: "Prime Bank PLC", shortName: "Prime Bank", logo: "/banks/prime-bank.jpeg" },
-  { name: "Premier Bank PLC", shortName: "Premier Bank", logo: "/banks/premier-bank.jpeg" },
-  { name: "AB Bank Limited", shortName: "AB Bank", logo: "/banks/ab-bank.jpeg" },
+const bangladeshBanks: Array<{ name: string; shortName: string; logo?: string; initials?: string }> = [
+  { name: "Woori Bank Bangladesh Limited", shortName: "Woori Bank", logo: "/banks/woori-bank.jpeg" },
+  { name: "Midland Bank PLC", shortName: "Midland Bank", logo: "/banks/midland-bank.jpeg" },
+  { name: "ONE Bank PLC", shortName: "ONE Bank", logo: "/banks/one-bank.jpeg" },
+  { name: "Community Bank Bangladesh PLC", shortName: "Community Bank", logo: "/banks/community-bank.jpeg" },
+  { name: "Bangladesh Development Bank PLC", shortName: "Bangladesh Development Bank", logo: "/banks/bdbl-bank.jpeg" },
+  { name: "Dutch-Bangla Bank PLC", shortName: "Dutch-Bangla Bank", initials: "DBBL" },
 ]
 
 export default function AddMoneyPage() {
@@ -650,7 +646,13 @@ if (Number(amount) > 9000000) {
                 onClick={() => handleBankSelect(bank.name)}
                 className="flex min-h-[100px] w-full items-center gap-6 px-2 text-left transition-transform active:scale-[0.98]"
               >
-                <Image src={bank.logo} alt={`${bank.shortName} logo`} width={140} height={86} className="h-20 w-32 object-contain" />
+                {bank.logo ? (
+                  <Image src={bank.logo} alt={`${bank.shortName} logo`} width={140} height={86} className="h-20 w-32 object-contain" />
+                ) : (
+                  <span aria-hidden="true" className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-sky-50 text-sm font-bold text-sky-700">
+                    {bank.initials ?? bank.shortName.split(" ").map((word) => word[0]).join("").slice(0, 3)}
+                  </span>
+                )}
                 <span className="text-lg font-medium text-[#182431]">{bank.shortName}</span>
               </button>
             ))}
@@ -716,16 +718,9 @@ if (Number(amount) > 9000000) {
                 onChange={(e) => setBankDetails({ ...bankDetails, bankName: e.target.value })}
               >
                 <option value="">Choose your bank</option>
-                <option value="Dhaka Bank Limited">Dhaka Bank</option>
-                <option value="Bank Asia Limited">Bank Asia</option>
-                <option value="Pubali Bank Limited">Pubali Bank</option>
-                <option value="Islami Bank Bangladesh Limited">Islami Bank</option>
-                <option value="City Bank PLC">City Bank</option>
-                <option value="United Commercial Bank PLC">UCB Bank</option>
-                <option value="Mutual Trust Bank PLC">Mutual Trust Bank</option>
-                <option value="Prime Bank PLC">Prime Bank</option>
-                <option value="Premier Bank PLC">Premier Bank</option>
-                <option value="AB Bank Limited">AB Bank</option>
+                {bangladeshBanks.map((bank) => (
+                  <option key={bank.name} value={bank.name}>{bank.shortName}</option>
+                ))}
               </select>
             </div>
 
