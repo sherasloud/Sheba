@@ -11,6 +11,8 @@ import {
 } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import Ionicons from 'react-native-vector-icons/Ionicons'
+import * as SecureStore from 'expo-secure-store'
+import { getProfile } from '../../services/api'
 
 const { width, height } = Dimensions.get('window')
 
@@ -24,7 +26,9 @@ interface Transaction {
 
 export default function HomeScreen() {
   const navigation = useNavigation()
-  const [balance, setBalance] = useState(5250)
+  // null until the real balance arrives from the server.
+  const [balance, setBalance] = useState<number | null>(null)
+  const [balanceError, setBalanceError] = useState('')
   const [bannerIndex, setBannerIndex] = useState(0)
   const [transactions, setTransactions] = useState<Transaction[]>([
     {
@@ -70,6 +74,24 @@ export default function HomeScreen() {
       color: '#F59E0B',
     },
   ]
+
+  useEffect(() => {
+    let cancelled = false
+    ;(async () => {
+      try {
+        const phone = await SecureStore.getItemAsync('userPhone')
+        if (!phone) throw new Error('ফোন নম্বর পাওয়া যায়নি। আবার লগইন করুন।')
+        const profile = await getProfile(phone)
+        if (profile.balance === undefined) throw new Error('ব্যালেন্স পাওয়া যায়নি')
+        if (!cancelled) setBalance(Number(profile.balance) || 0)
+      } catch (err) {
+        if (!cancelled) setBalanceError(err instanceof Error ? err.message : 'ব্যালেন্স আনা যায়নি')
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -147,7 +169,10 @@ export default function HomeScreen() {
         {/* Balance Card */}
         <View style={styles.balanceCard}>
           <Text style={styles.balanceLabel}>Total Balance</Text>
-          <Text style={styles.balanceAmount}>৳{balance.toLocaleString()}</Text>
+          <Text style={styles.balanceAmount}>
+            {balance === null ? '...' : `৳${balance.toLocaleString()}`}
+          </Text>
+          {balanceError !== '' && <Text style={styles.balanceFooterText}>{balanceError}</Text>}
           <View style={styles.balanceFooter}>
             <Text style={styles.balanceFooterText}>Last updated: Just now</Text>
             <TouchableOpacity>
