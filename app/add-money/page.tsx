@@ -13,7 +13,7 @@ const bangladeshBanks: Array<{ name: string; shortName: string; logo?: string; i
   { name: "ONE Bank PLC", shortName: "ONE Bank", logo: "/banks/one-bank.jpeg" },
   { name: "Community Bank Bangladesh PLC", shortName: "Community Bank", logo: "/banks/community-bank.jpeg" },
   { name: "Bangladesh Development Bank PLC", shortName: "Bangladesh Development Bank", logo: "/banks/bdbl-bank.jpeg" },
-  { name: "Dutch-Bangla Bank PLC", shortName: "Dutch-Bangla Bank", initials: "DBBL" },
+  { name: "Dutch-Bangla Bank PLC", shortName: "Dutch-Bangla Bank", logo: "/banks/dutch-bangla-bank.jpeg" },
 ]
 
 export default function AddMoneyPage() {
