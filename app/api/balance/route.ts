@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { getUserBalance as getSupabaseBalance, updateUserBalance } from "@/lib/api/supabase-balance-service"
+import { isSessionFor, tokenFromRequest } from "@/lib/auth/session"
 
 export async function GET(request: NextRequest) {
   try {
@@ -8,17 +9,12 @@ export async function GET(request: NextRequest) {
     if (!phoneNumber) {
       return NextResponse.json({ error: "Phone number is required" }, { status: 400 })
     }
-
-    console.log(`[v0] BALANCE API GET: Fetching balance for ${phoneNumber}`)
+    if (!isSessionFor(tokenFromRequest(request), phoneNumber)) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    }
 
     const balance = await getSupabaseBalance(phoneNumber)
-    console.log(`[v0] BALANCE API GET: Found balance ${balance} for ${phoneNumber}`)
-
-    return NextResponse.json({
-      balance,
-      phone: phoneNumber,
-      timestamp: Date.now(),
-    })
+    return NextResponse.json({ balance, timestamp: Date.now() })
   } catch (error) {
     console.error("[v0] BALANCE API GET Error:", error)
     return NextResponse.json({ error: "Failed to get balance" }, { status: 500 })
@@ -32,8 +28,9 @@ export async function POST(request: NextRequest) {
     if (!phoneNumber || balance === undefined) {
       return NextResponse.json({ error: "Phone number and balance are required" }, { status: 400 })
     }
-
-    console.log(`[v0] BALANCE API POST: Updating balance for ${phoneNumber} to ${balance}`)
+    if (!isSessionFor(tokenFromRequest(request), String(phoneNumber))) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    }
 
     const success = await updateUserBalance(phoneNumber, balance)
 
@@ -41,14 +38,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Failed to update balance" }, { status: 500 })
     }
 
-    console.log(`[v0] BALANCE API POST: Successfully updated balance for ${phoneNumber}`)
-
-    return NextResponse.json({
-      success: true,
-      balance,
-      phone: phoneNumber,
-      timestamp: Date.now(),
-    })
+    return NextResponse.json({ success: true, timestamp: Date.now() })
   } catch (error) {
     console.error("[v0] BALANCE API POST Error:", error)
     return NextResponse.json({ error: "Failed to update balance" }, { status: 500 })

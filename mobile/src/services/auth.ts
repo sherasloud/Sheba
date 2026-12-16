@@ -1,5 +1,7 @@
 import * as SecureStore from 'expo-secure-store';
 
+// Every key the app stores about the signed-in user. Logout clears all of them.
+
 const API_BASE_URL = 'https://shebaorg.vercel.app';
 
 async function postAuthRequest(path: string, body: Record<string, string>) {
@@ -39,6 +41,8 @@ export const authService = {
     await SecureStore.deleteItemAsync('authToken');
     await SecureStore.deleteItemAsync('userPhone');
     await SecureStore.deleteItemAsync('pinSet');
+    await SecureStore.deleteItemAsync('userPin');
+    await SecureStore.deleteItemAsync('sessionToken');
   },
 
   async getAuthToken() {

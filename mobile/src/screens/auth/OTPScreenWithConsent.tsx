@@ -38,7 +38,12 @@ export default function OTPScreenWithConsent({ route, onAuthenticated }: OtpScre
     setError('')
 
     try {
-      await authService.verifyOTP(phoneNumber, code)
+      const result = await authService.verifyOTP(phoneNumber, code)
+      if (!result.exists) {
+        // Accounts are opened on the web. Clear the half-login so nothing is left behind.
+        await authService.logout()
+        throw new Error('এই নম্বরে Sheba অ্যাকাউন্ট পাওয়া যায়নি। ওয়েবসাইট থেকে অ্যাকাউন্ট খুলুন।')
+      }
       listenerRef.current?.remove()
       onAuthenticated()
     } catch (verifyError) {
