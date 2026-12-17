@@ -487,7 +487,7 @@ export default function AppPage() {
         {...linkProps}
       >
         <div
-          className="mb-3 flex items-center justify-center transition-transform duration-200 active:scale-95 [&>img]:h-11 [&>img]:w-11 [&>img]:object-contain [&>img]:mix-blend-multiply [&>svg]:h-9 [&>svg]:w-9"
+          className="mb-2 flex items-center justify-center transition-transform duration-200 active:scale-95 [&>img]:h-11 [&>img]:w-11 [&>img]:object-contain [&>img]:mix-blend-multiply [&>svg]:h-9 [&>svg]:w-9"
         >
           {icon}
         </div>
@@ -528,7 +528,7 @@ export default function AppPage() {
       </header>
 
       <main className="flex-1 overflow-y-auto bg-white px-4 pb-40 pt-8">
-        <div className="relative mb-9 overflow-hidden rounded-[22px] shadow-[0_8px_22px_rgba(30,64,88,0.12)] select-none" onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
+        <div className="relative overflow-hidden rounded-[22px] shadow-[0_8px_22px_rgba(30,64,88,0.12)] select-none" onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
           <Link href={allBanners[currentBannerIndex].link} className="block">
             <img
               key={allBanners[currentBannerIndex].id}
@@ -571,7 +571,7 @@ export default function AppPage() {
           </div>
         )}
 
-        <div className="grid grid-cols-3 gap-x-2 gap-y-12 px-4 pb-4">
+        <div className="grid grid-cols-3 gap-x-2 gap-y-[18px] px-4 pb-3 pt-[26px]">
           <FeatureButton
             href="/send-money"
             icon={
