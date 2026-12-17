@@ -6,7 +6,7 @@ Your irechargebd.com API integration is **COMPLETE** and ready to process real r
 
 ### ✅ What's Configured:
 
-1. **API Integration**: irechargebd.com API with your key `15CYXKXZCIJC6QAL5UOOB39J2FM380EV53BUQNSEJ18US6OKFZ10`
+1. **API Integration**: Success TopUp API (`https://api.successtopup.com/api`). Credentials are set as server-only env vars; never commit them.
 2. **Balance System**: Admin users have massive balance (৳99,979,997,979,999), regular users start at ৳0
 3. **Access Control**: ANY user with sufficient balance can perform real recharges (not just admin)
 4. **Recharge Page**: Fully functional with operator selection, package selection, and payment processing
@@ -47,13 +47,14 @@ Your irechargebd.com API integration is **COMPLETE** and ready to process real r
 ### 🔧 API Configuration:
 
 \`\`\`env
-RECHARGE_API_KEY=15CYXKXZCIJC6QAL5UOOB39J2FM380EV53BUQNSEJ18US6OKFZ10
-NEXT_PUBLIC_RECHARGE_API_URL=https://irechargebd.com
+SUCCESSTOPUP_KEY=your-public-key
+SUCCESSTOPUP_SECRET=your-secret-key
+# optional: SUCCESSTOPUP_SANDBOX=true  (test mode, no real recharge)
 \`\`\`
 
 ### ✅ Features Working:
 
-- ✅ Real recharge via irechargebd.com API
+- ✅ Real recharge via Success TopUp API
 - ✅ Balance deduction from user account
 - ✅ Transaction logging with unique IDs
 - ✅ SMS notifications (via Sheba SMS service)
