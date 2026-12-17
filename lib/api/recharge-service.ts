@@ -1,23 +1,19 @@
-const API_BASE_URL = "https://api.successtopup.com/api"
-const SUCCESS_TOP_UP_KEY = process.env.SUCCESS_TOP_UP_API || ""
-const SUCCESS_TOP_UP_SECRET = process.env.SUCCESS_TOP_UP_SECRET || ""
-// Operator code mapping
-const OPERATOR_CODE_MAP: Record<string, string> = {
-  Grameenphone: "GP",
-  Robi: "RB",
-  Banglalink: "BL",
-  Airtel: "AT",
-  Teletalk: "TT",
-  Skitto: "GP", // Skitto uses GP network
-}
+import "server-only"
 
-// Types
+import {
+  getDrives,
+  getTransactionStatus,
+  mobileRecharge,
+  SUCCESSTOPUP_OPERATOR_CODES,
+} from "@/lib/api/successtopup"
+
 export type RechargeRequest = {
   operator: string
   phoneNumber: string
   amount: number
-  type: string // 'prepaid' or 'postpaid'
-  reference: string // Unique internal transaction ID
+  type: string
+  packageId?: string
+  reference?: string
 }
 
 export type RechargeResponse = {
@@ -29,150 +25,101 @@ export type RechargeResponse = {
   operatorReference?: string
 }
 
-/**
- * Process mobile airtime recharge with Success TopUp.
- */
+const BD_MOBILE_REGEX = /^01[3-9]\d{8}$/
+
+function failure(message: string, status: string): RechargeResponse {
+  return { success: false, message, status, timestamp: new Date().toISOString() }
+}
+
 export async function processRecharge(data: RechargeRequest): Promise<RechargeResponse> {
-  const timestamp = new Date().toISOString()
-  const fail = (message: string, status: string): RechargeResponse => ({
-    success: false,
-    message,
-    status,
-    timestamp,
-  })
-
-  if (!SUCCESS_TOP_UP_KEY || !SUCCESS_TOP_UP_SECRET) {
-    return fail("Recharge provider is not configured. Please contact support.", "configuration_error")
-  }
-
-  const phoneNumber = data.phoneNumber.replace(/[\s-]/g, "")
-  if (!/^01[3-9]\d{8}$/.test(phoneNumber)) {
-    return fail("Enter a valid 11-digit Bangladesh mobile number.", "invalid_phone")
-  }
-  if (!Number.isSafeInteger(data.amount) || data.amount < 10 || data.amount > 5000) {
-    return fail("Recharge amount must be between Tk10 and Tk5000.", "invalid_amount")
-  }
-
-  const operatorCode = OPERATOR_CODE_MAP[data.operator.trim()]
-  if (!operatorCode || !["GP", "RB", "BL", "AT", "TT"].includes(operatorCode)) {
-    return fail("Select a supported mobile operator.", "invalid_operator")
-  }
-
-  const normalizedType = data.type.trim().toLowerCase()
-  if (normalizedType !== "prepaid" && normalizedType !== "postpaid") {
-    return fail("Success TopUp currently supports prepaid and postpaid airtime recharges only.", "unsupported_type")
-  }
-
-  if (!data.reference || !/^[a-zA-Z0-9_-]{8,100}$/.test(data.reference)) {
-    return fail("A valid transaction reference is required.", "invalid_reference")
-  }
-
-  const controller = new AbortController()
-  const timeoutId = setTimeout(() => controller.abort(), 30000)
-
   try {
-    const response = await fetch(`${API_BASE_URL}/recharge`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        number: phoneNumber,
-        type: normalizedType,
-        operator: operatorCode,
-        amount: data.amount,
-        trxid: data.reference,
-        successtopup_key: SUCCESS_TOP_UP_KEY,
-        successtopup_secret: SUCCESS_TOP_UP_SECRET,
-      }),
-      signal: controller.signal,
-      cache: "no-store",
+    const phone = typeof data.phoneNumber === "string" ? data.phoneNumber.trim() : ""
+    if (!BD_MOBILE_REGEX.test(phone)) {
+      return failure("Enter a valid 11-digit mobile number starting with 01.", "invalid_number")
+    }
+
+    const amount = Number(data.amount)
+    if (!Number.isSafeInteger(amount) || amount < 10 || amount > 5000) {
+      return failure("Recharge amount must be between Tk10 and Tk5000.", "invalid_amount")
+    }
+
+    const operator = typeof data.operator === "string" ? data.operator.trim() : ""
+    const operatorCode = SUCCESSTOPUP_OPERATOR_CODES[operator]
+    if (!operatorCode) return failure("Select a supported mobile operator.", "invalid_operator")
+
+    const requestedType = typeof data.type === "string" ? data.type.trim().toLowerCase() : ""
+    if (requestedType !== "prepaid" && requestedType !== "postpaid") {
+      return failure("Only prepaid and postpaid airtime recharges are available.", "unsupported_type")
+    }
+    if (!data.reference || !/^[a-zA-Z0-9_-]{8,100}$/.test(data.reference)) {
+      return failure("A valid transaction reference is required.", "invalid_reference")
+    }
+
+    const type: "prepaid" | "postpaid" = operatorCode === "SK" ? "prepaid" : requestedType
+    const { ok, status, data: body } = await mobileRecharge({
+      number: phone,
+      operatorCode,
+      amount,
+      type,
+      trxid: data.reference,
+      packageId: data.packageId,
     })
 
-    const responseData = await response.json().catch(() => null)
-    const responseStatus = String(responseData?.status ?? responseData?.data?.status ?? "").toLowerCase()
-    const message = typeof responseData?.message === "string" ? responseData.message : ""
+    if (status === 429) return failure("Too many requests. Please wait a few minutes and try again.", "rate_limited")
+    if (status === 401 || status === 403) return failure("Recharge service authentication failed. Please contact support.", "auth_error")
 
-    if (responseStatus === "success" || responseStatus === "completed") {
+    if (ok && body?.result === true) {
+      const providerStatus = String(body.status || "").toLowerCase()
+      const pending = providerStatus === "processing" || providerStatus === "pending"
       return {
         success: true,
         transactionId: data.reference,
-        message: message || "Recharge successful.",
-        status: "completed",
+        message: body.message || (pending ? "Recharge is still processing. Do not retry this transaction yet." : "Recharge successful."),
+        status: pending ? "pending" : "completed",
         timestamp: new Date().toISOString(),
-        operatorReference: responseData?.operatorReference ?? responseData?.data?.operatorReference,
       }
     }
-
-    if (responseStatus === "cancel" || responseStatus === "cancelled" || responseStatus === "failed") {
-      return fail(message || "Recharge was declined by the provider.", "failed")
-    }
-
-    if (response.status >= 400 && response.status < 500) {
-      return fail(message || "The provider rejected the recharge request.", "failed")
-    }
-
-    return {
-      success: true,
-      transactionId: data.reference,
-      message: message || "Recharge is still processing. Do not retry this transaction yet.",
-      status: "pending",
-      timestamp: new Date().toISOString(),
-    }
+    return failure(body?.message || "Recharge failed. Please try again.", "failed")
   } catch (error) {
-    return {
-      success: true,
-      transactionId: data.reference,
-      message: error instanceof Error && error.name === "AbortError"
-        ? "Provider response timed out. Recharge status is pending; do not retry this transaction yet."
-        : "Provider response could not be confirmed. Recharge status is pending; do not retry this transaction yet.",
-      status: "pending",
-      timestamp: new Date().toISOString(),
+    if (error instanceof Error && error.name === "AbortError") {
+      return failure("Request timeout. Please check the transaction status before retrying.", "timeout")
     }
-  } finally {
-    clearTimeout(timeoutId)
+    console.error("[recharge] processRecharge error:", error)
+    return failure("Recharge service is unavailable. Please try again.", "error")
   }
 }
 
-/**
- * Check recharge status
- */
+export async function getOperatorPackages(operator: string, type = "internet"): Promise<any[]> {
+  try {
+    const operatorCode = SUCCESSTOPUP_OPERATOR_CODES[(operator || "").trim()]
+    if (!operatorCode) return []
+    const { ok, data } = await getDrives(operatorCode, type === "internet" ? "regular" : "drive")
+    if (!ok || data?.result !== true || !Array.isArray(data.drives)) return []
+    return data.drives
+  } catch (error) {
+    console.error("[recharge] getOperatorPackages error:", error)
+    return []
+  }
+}
+
 export async function checkRechargeStatus(transactionId: string): Promise<RechargeResponse> {
   try {
-    if (!SUCCESS_TOP_UP_KEY || !SUCCESS_TOP_UP_SECRET) {
-      return {
-        success: false,
-        transactionId,
-        message: "Recharge provider is not configured.",
-        status: "configuration_error",
-        timestamp: new Date().toISOString(),
-      }
+    const { ok, data } = await getTransactionStatus(transactionId)
+    if (!ok || data?.result !== true) {
+      return failure(data?.message || "Could not check recharge status.", "unknown")
     }
-
-    const response = await fetch(`${API_BASE_URL}/status`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        trxid: transactionId,
-        successtopup_key: SUCCESS_TOP_UP_KEY,
-        successtopup_secret: SUCCESS_TOP_UP_SECRET,
-      }),
-      cache: "no-store",
-    })
-
-    if (!response.ok) {
-      throw new Error("Failed to check recharge status")
-    }
-
-    const responseData = await response.json()
-    const status = String(responseData?.status ?? responseData?.data?.status ?? "processing").toLowerCase()
+    const providerStatus = String(data.status || "").toLowerCase()
+    const isSuccess = providerStatus === "success" || providerStatus === "completed"
+    const isPending = providerStatus === "processing" || providerStatus === "pending"
     return {
-      success: status === "success" || status === "completed",
+      success: isSuccess,
       transactionId,
-      message: responseData?.message || `Recharge status: ${status}`,
-      status: ["cancel", "cancelled", "failed"].includes(status) ? "failed" : status,
+      message: isSuccess ? "Recharge completed." : isPending ? "Recharge is still processing." : "Recharge not completed.",
+      status: isSuccess ? "completed" : isPending ? "pending" : ["cancel", "cancelled", "failed"].includes(providerStatus) ? "failed" : providerStatus || "unknown",
       timestamp: new Date().toISOString(),
     }
   } catch (error) {
-    console.error("Error checking recharge status:", error)
+    console.error("[recharge] checkRechargeStatus error:", error)
     throw error
   }
 }

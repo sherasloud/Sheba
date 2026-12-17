@@ -15,9 +15,13 @@ import VerificationScreen from './src/screens/verification/VerificationScreen'
 import AddMoneyScreen from './src/screens/money/AddMoneyScreen'
 import SendMoneyScreen from './src/screens/money/SendMoneyScreen'
 import ScanQRScreen from './src/screens/money/ScanQRScreen'
+import { authService } from './src/services/auth'
 
 const Stack = createStackNavigator()
 const Tab = createBottomTabNavigator()
+
+// Phases: loading -> auth (OTP) -> lock (PIN) -> app. The app is never shown without a PIN unlock.
+type Phase = 'loading' | 'auth' | 'lock' | 'app'
 
 function AuthStack({ onAuthenticated }: { onAuthenticated: () => void }) {
   return (
@@ -30,11 +34,12 @@ function AuthStack({ onAuthenticated }: { onAuthenticated: () => void }) {
   )
 }
 
-function PINStack() {
+function LockStack({ onUnlocked, onLogout }: { onUnlocked: () => void; onLogout: () => void }) {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="PINLock" component={PINLockScreen} />
-      <Stack.Screen name="Home" component={AppTabs} />
+      <Stack.Screen name="PINLock">
+        {() => <PINLockScreen onUnlocked={onUnlocked} onLogout={onLogout} />}
+      </Stack.Screen>
     </Stack.Navigator>
   )
 }
@@ -72,29 +77,33 @@ function AppTabs() {
 }
 
 export default function App() {
-  const [isLoggedIn, setIsLoggedIn] = useState(false)
-  const [isPINSet, setIsPINSet] = useState(false)
-  const [isLoading, setIsLoading] = useState(true)
+  const [phase, setPhase] = useState<Phase>('loading')
 
   useEffect(() => {
     void (async () => {
       try {
         await ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP)
-        const [token, pinSet] = await Promise.all([
-          SecureStore.getItemAsync('authToken'),
-          SecureStore.getItemAsync('pinSet'),
-        ])
-        setIsLoggedIn(Boolean(token))
-        setIsPINSet(Boolean(pinSet))
       } catch {
-        setIsLoggedIn(false)
-      } finally {
-        setIsLoading(false)
+        // Orientation lock is optional on some devices.
+      }
+      try {
+        const token = await SecureStore.getItemAsync('authToken')
+        // Always ask for the PIN on launch. A stored session alone does not open the app.
+        setPhase(token ? 'lock' : 'auth')
+      } catch {
+        setPhase('auth')
       }
     })()
   }, [])
 
-  if (isLoading) {
+  const handleAuthenticated = () => setPhase('lock')
+  const handleUnlocked = () => setPhase('app')
+  const handleLogout = async () => {
+    await authService.logout()
+    setPhase('auth')
+  }
+
+  if (phase === 'loading') {
     return (
       <View style={{ alignItems: 'center', backgroundColor: '#08111f', flex: 1, justifyContent: 'center' }}>
         <ActivityIndicator color="#38bdf8" size="large" />
@@ -104,11 +113,9 @@ export default function App() {
 
   return (
     <NavigationContainer>
-      {isLoggedIn ? (
-        isPINSet ? <PINStack /> : <AppTabs />
-      ) : (
-        <AuthStack onAuthenticated={() => setIsLoggedIn(true)} />
-      )}
+      {phase === 'auth' && <AuthStack onAuthenticated={handleAuthenticated} />}
+      {phase === 'lock' && <LockStack onUnlocked={handleUnlocked} onLogout={handleLogout} />}
+      {phase === 'app' && <AppTabs />}
     </NavigationContainer>
   )
 }

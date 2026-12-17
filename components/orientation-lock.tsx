@@ -4,12 +4,15 @@ import { useEffect } from "react"
 
 export function OrientationLock() {
   useEffect(() => {
-    const orientation = screen.orientation
-    if (!orientation?.lock) return
+    try {
+      const orientation = typeof screen !== "undefined" ? screen.orientation : undefined
+      if (!orientation || typeof orientation.lock !== "function") return
 
-    orientation.lock("portrait-primary").catch(() => {
-      // Browsers only allow orientation locking in supported standalone/fullscreen contexts.
-    })
+      // Some browsers throw immediately instead of rejecting; either way must never crash the app.
+      Promise.resolve(orientation.lock("portrait-primary")).catch(() => {})
+    } catch {
+      // Orientation lock is optional and only works in some standalone/fullscreen contexts.
+    }
   }, [])
 
   return null

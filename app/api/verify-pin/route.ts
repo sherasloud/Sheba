@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { appUsersCollection, toJsonInteger } from '@/lib/db/mongo-repositories'
+import { createSessionToken, normalizePhone, SESSION_COOKIE, sessionCookieOptions } from '@/lib/auth/session'
 
 export async function POST(request: NextRequest) {
   try {
@@ -30,10 +31,19 @@ export async function POST(request: NextRequest) {
       }, { status: 401 })
     }
 
-    return NextResponse.json({
+    // Only a correct PIN gets a session. If the secret is not configured this throws,
+    // and the request fails instead of returning a success without a session.
+    const token = createSessionToken(normalizePhone(user.phoneNumber))
+
+    // Native app opts in with this header and stores the token in SecureStore.
+    // Web never sends it, so the httpOnly cookie is its only copy.
+    const isNative = request.headers.get('x-sheba-client') === 'native'
+
+    const response = NextResponse.json({
       success: true,
       verified: true,
       message: 'PIN verified successfully',
+      ...(isNative ? { sessionToken: token } : {}),
       user: {
         phoneNumber: user.phoneNumber,
         fullName: user.fullName,
@@ -41,6 +51,8 @@ export async function POST(request: NextRequest) {
         accountType: user.accountType,
       },
     }, { status: 200 })
+    response.cookies.set(SESSION_COOKIE, token, sessionCookieOptions)
+    return response
   } catch (error) {
     console.error('[v0] Error verifying PIN:', error)
     return NextResponse.json({ success: false, message: 'Error verifying PIN' }, { status: 500 })

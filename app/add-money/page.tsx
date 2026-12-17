@@ -17,11 +17,6 @@ const bangladeshBanks: Array<{ name: string; shortName: string; logo?: string; i
 ]
 
 export default function AddMoneyPage() {
-  // SSLCommerz Payment Gateway Information
-  const SSLCOMMERZ_STORE_ID = process.env.NEXT_PUBLIC_SSLCOMMERZ_STORE_ID || "shusto0live"
-  const SSLCOMMERZ_SANDBOX_URL = "https://sandbox.sslcommerz.com/EasyCheckOut"
-  const SSLCOMMERZ_LIVE_URL = "https://securepay.sslcommerz.com/EasyCheckOut"
-
   const router = useRouter()
   const [isVerified, setIsVerified] = useState(false)
   const [selectedMethod, setSelectedMethod] = useState("")
@@ -34,6 +29,8 @@ export default function AddMoneyPage() {
   const [balance, setBalance] = useState(0)
   const [cardBalance, setCardBalance] = useState(0)
   const [isLoading, setIsLoading] = useState(false)
+  const [redirecting, setRedirecting] = useState(false)
+  const [confirmPayment, setConfirmPayment] = useState(false)
   const checkoutStartedRef = useRef(false)
   const [transactionIdCopied, setTransactionIdCopied] = useState(false)
   const [transactionId, setTransactionId] = useState("")
@@ -83,7 +80,7 @@ export default function AddMoneyPage() {
       localStorage.removeItem("paystationInvoice")
       window.history.replaceState({}, "", "/add-money")
     } else if (paymentStatus === "failed") {
-      setError("PayStation payment failed. Please try again.")
+      setError("পেমেন্ট সম্পন্ন হয়নি। আবার চেষ্টা করুন।")
     } else if (paymentStatus === "pending") {
       setError("Payment received. Wallet credit is being verified.")
     }
@@ -162,68 +159,6 @@ export default function AddMoneyPage() {
     setStep(3)
   }
 
-  const handleCardPayment = (userAmountNum: number) => {
-    // Calculate total amount with commission (2% SSLCommerz fee)
-    const commissionRate = 0.02
-    const commission = Math.round(userAmountNum * commissionRate * 100) / 100
-    const totalAmount = userAmountNum + commission
-    
-    const transactionRef = `SHEBA_${Date.now()}_${Math.random().toString(36).substr(2, 9).toUpperCase()}`
-    localStorage.setItem("transactionRef", transactionRef)
-    localStorage.setItem("addMoneyAmount", String(userAmountNum))
-    localStorage.setItem("commissionAmount", String(commission))
-    
-    // Create and submit form to SSLCommerz
-    const form = document.createElement("form")
-    form.method = "POST"
-    form.action = "https://pay.sslcommerz.com/gwprocess/v4/api.php"
-    form.style.display = "none"
-    
-    const fields: Record<string, string> = {
-      store_id: SSLCOMMERZ_STORE_ID,
-      store_passwd: "6A0D6039B299110857",
-      total_amount: String(totalAmount), // Send total (user amount + commission)
-      currency: "BDT",
-      tran_id: transactionRef,
-      success_url: `${typeof window !== 'undefined' ? window.location.origin : ''}/api/sslcommerz/success`,
-      fail_url: `${typeof window !== 'undefined' ? window.location.origin : ''}/api/sslcommerz/fail`,
-      cancel_url: `${typeof window !== 'undefined' ? window.location.origin : ''}/add-money`,
-      cus_name: "Customer",
-      cus_email: "customer@sheba.com",
-      cus_phone: "01700000000",
-      cus_add1: "Dhaka",
-      ship_name: "Customer",
-      ship_add1: "Dhaka",
-      shipping_method: "NO",
-      product_name: "Add Money to Sheba",
-      product_category: "Wallet Top-up",
-      product_profile: "general"
-    }
-    
-    console.log("[v0] Form fields:", fields)
-    
-    Object.entries(fields).forEach(([key, value]) => {
-      const input = document.createElement("input")
-      input.type = "hidden"
-      input.name = key
-      input.value = value
-      form.appendChild(input)
-    })
-    
-    document.body.appendChild(form)
-    console.log("[v0] Form appended to body, submitting...")
-    console.log("[v0] Form action:", form.action)
-    console.log("[v0] Form method:", form.method)
-    
-    // Try to submit
-    try {
-      form.submit()
-      console.log("[v0] Form submitted successfully")
-    } catch (err) {
-      console.log("[v0] Form submission error:", err)
-    }
-  }
-
   const handleAmountNext = () => {
     if (!amount || isNaN(Number(amount)) || Number(amount) <= 0) {
       setError("Please enter a valid amount")
@@ -241,7 +176,12 @@ if (Number(amount) > 9000000) {
     }
 
     setError("")
-    if (selectedMethod === "card" || selectedMethod === "bank") {
+    if (selectedMethod === "card") {
+      // Sheba summary first; card details are entered on the payment gateway page.
+      setConfirmPayment(true)
+      return
+    }
+    if (selectedMethod === "bank") {
       void startPayStationCheckout()
       return
     }
@@ -337,6 +277,7 @@ if (Number(amount) > 9000000) {
 
     checkoutStartedRef.current = true
     setIsLoading(true)
+    setRedirecting(true)
     setError("")
 
     try {
@@ -353,11 +294,12 @@ if (Number(amount) > 9000000) {
           bankName: bankDetails.bankName,
         }),
       })
-      const result = await response.json().catch(() => ({ success: false, message: "Invalid response from PayStation" }))
+      const result = await response.json().catch(() => ({ success: false, message: "পেমেন্ট শুরু করা যাচ্ছে না। আবার চেষ্টা করুন।" }))
       if (!response.ok || !result.success || !result.redirectUrl) {
-        setError(result.message || "Unable to start PayStation checkout")
+        setError(result.message || "পেমেন্ট শুরু করা যাচ্ছে না। আবার চেষ্টা করুন।")
         checkoutStartedRef.current = false
         setIsLoading(false)
+        setRedirecting(false)
         return
       }
 
@@ -367,7 +309,8 @@ if (Number(amount) > 9000000) {
     } catch {
       checkoutStartedRef.current = false
       setIsLoading(false)
-      setError("Unable to connect to PayStation. Please try again.")
+      setRedirecting(false)
+      setError("সংযোগ করা যাচ্ছে না। আবার চেষ্টা করুন।")
     }
   }
 
@@ -563,6 +506,38 @@ if (Number(amount) > 9000000) {
 
   return (
     <div className="flex h-[100dvh] flex-col overflow-hidden bg-white text-[#38afe8]">
+      {confirmPayment && !redirecting && (
+        <div className="fixed inset-0 z-40 flex flex-col bg-white text-[#10141c]">
+          <div className="flex items-center bg-[#29a9eb] px-4 py-4 text-white">
+            <button onClick={() => setConfirmPayment(false)} className="text-2xl text-white" aria-label="Back">←</button>
+            <span className="ml-4 text-lg font-medium">পেমেন্ট নিশ্চিত করুন</span>
+          </div>
+          <div className="flex flex-1 flex-col items-center justify-center gap-6 px-6 text-center">
+            <div className="text-lg text-[#6b7280]">Sheba Wallet-এ যোগ হবে</div>
+            <div className="text-5xl font-bold text-[#0ea5e9]">৳ {amount}</div>
+            <div className="text-base text-[#374151]">পদ্ধতি: {selectedCardType || "ব্যাংক কার্ড"}</div>
+            <p className="max-w-xs text-sm text-[#6b7280]">পরের পেজে কার্ডের তথ্য দিয়ে পেমেন্ট সম্পন্ন করতে হবে।</p>
+          </div>
+          <div className="px-6 pb-8">
+            <button
+              onClick={() => void startPayStationCheckout()}
+              disabled={isLoading}
+              className="w-full rounded-full bg-[#1FBFFF] py-4 text-lg font-semibold text-white disabled:opacity-50"
+            >
+              পেমেন্ট করুন
+            </button>
+          </div>
+        </div>
+      )}
+
+      {redirecting && (
+        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-white px-6 text-center">
+          <Image src="/images/sheba-headline-logo.jpeg" alt="Sheba" width={160} height={48} className="h-12 w-auto object-contain" priority />
+          <div className="h-10 w-10 animate-spin rounded-full border-4 border-[#38afe8]/20 border-t-[#38afe8]" aria-hidden="true" />
+          <p className="text-xl font-semibold text-[#38afe8]">পেমেন্ট পেজে যাচ্ছি...</p>
+          <p className="text-sm text-[#6b7280]">অনুগ্রহ করে অপেক্ষা করুন, পেজ বন্ধ করবেন না।</p>
+        </div>
+      )}
       <div className="flex items-center bg-white px-5 py-5">
         <button onClick={() => router.push("/")} className="text-[#38afe8]" aria-label="Back">
           <ArrowLeft size={24} />
