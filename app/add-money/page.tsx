@@ -40,6 +40,7 @@ const bangladeshBanks: Array<{ name: string; shortName: string; logo?: string; i
   { name: "ICB Islamic Bank Limited", shortName: "ICB Islamic Bank", logo: "/banks/icb-islamic-bank.jpeg" },
   { name: "Bangladesh Commerce Bank Limited", shortName: "Bangladesh Commerce Bank", logo: "/banks/bangladesh-commerce-bank.png" },
   { name: "First Security Islami Bank PLC", shortName: "First Security Islami Bank", logo: "/banks/first-security-islami-bank.png" },
+  { name: "Bengal Commercial Bank Limited", shortName: "Bengal Commercial Bank", logo: "/banks/bengal-commercial-bank.jpeg" },
   { name: "Padma Bank PLC", shortName: "Padma Bank", logo: "/banks/padma-bank.png" },
   { name: "EXIM Bank PLC", shortName: "EXIM Bank", logo: "/banks/exim-bank.png" },
   { name: "NRB Bank PLC", shortName: "NRB Bank", logo: "/banks/nrb-bank.png" },
