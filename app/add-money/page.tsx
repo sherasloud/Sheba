@@ -27,6 +27,9 @@ const bangladeshBanks: Array<{ name: string; shortName: string; logo?: string; i
   { name: "Sonali Bank Limited", shortName: "Sonali Bank", logo: "/banks/sonali-bank.png" },
   { name: "IFIC Bank PLC", shortName: "IFIC Bank", logo: "/banks/ific-bank.png" },
   { name: "Sammilto Islamic Bank", shortName: "Sammilto Islamic Bank", logo: "/banks/shammilito-islami-bank.jpeg" },
+  { name: "Rupali Bank PLC", shortName: "Rupali Bank", logo: "/banks/rupali-bank.jpeg" },
+  { name: "Janata Bank Limited", shortName: "Janata Bank", logo: "/banks/janata-bank.jpeg" },
+  { name: "Probashi Kallyan Bank", shortName: "Probashi Kallyan Bank", logo: "/banks/probashi-kallyan-bank.png" },
   { name: "Southeast Bank PLC", shortName: "Southeast Bank", logo: "/banks/southeast-bank.png" },
 ]
 
