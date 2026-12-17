@@ -3,6 +3,7 @@
 import { rechargeService } from "@/lib/api/recharge-service"
 import { db } from "@/lib/db"
 import { appUsers, transactions } from "@/lib/db/schema"
+import { appUsersCollection } from "@/lib/db/mongo-repositories"
 import { eq, sql } from "drizzle-orm"
 
 export async function processRechargeAction(formData: {
@@ -20,6 +21,17 @@ export async function processRechargeAction(formData: {
     }
 
     const phoneNumber = formData.userId.trim()
+
+    // Verify the PIN before touching any balance. Same lookup and rule as /api/verify-pin.
+    const rawPhone = phoneNumber.replace(/\D/g, "")
+    const localPhone = rawPhone.startsWith("880") ? `0${rawPhone.slice(3)}` : rawPhone
+    const intlPhone = localPhone.startsWith("0") ? `88${localPhone}` : localPhone
+    const users = await appUsersCollection()
+    const pinUser = await users.findOne({ phoneNumber: { $in: [localPhone, intlPhone] } })
+    if (!pinUser || String(pinUser.pin) !== String(formData.pin)) {
+      return { success: false, error: "ভুল পিন। আবার চেষ্টা করুন।" }
+    }
+
     const walletDebit = await db.transaction(async (tx) => {
       const updated = await tx
         .update(appUsers)
