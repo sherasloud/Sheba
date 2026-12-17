@@ -70,7 +70,8 @@ const operators = [
   },
 ]
 
-const rechargeTypes = ["Prepaid", "Postpaid", "Internet Packs", "Offers"]
+  const rechargeTypes = ["Prepaid", "Postpaid"]
+
 
 // REAL operator packages and offers with ACTUAL current prices (2024)
 const operatorPackages = {
@@ -338,6 +339,7 @@ export default function RechargePage() {
         amount: rechargeAmount,
         pin: pin,
         userId: userPhone,
+        reference: txnId,
       })
 
       console.log("[v0] [Recharge] Server action result:", result)
@@ -348,7 +350,7 @@ export default function RechargePage() {
         return
       }
 
-      const newBalance = userBalance - rechargeAmount
+      const newBalance = typeof result.data?.balance === "number" ? result.data.balance : userBalance - rechargeAmount
       if (typeof window !== "undefined") {
         localStorage.setItem(`userBalance_${userPhone}`, newBalance.toString())
 
@@ -359,7 +361,7 @@ export default function RechargePage() {
           operator: selectedOperator,
           phoneNumber: phoneNumber,
           amount: rechargeAmount,
-          status: "completed",
+          status: result.data?.status === "pending" ? "pending" : "completed",
           timestamp: new Date().toISOString(),
           operatorReference: result.data?.operatorReference,
         }
@@ -373,9 +375,17 @@ export default function RechargePage() {
 
       console.log("[v0] [Recharge] Recharge successful, redirecting to success page...")
 
-      const operatorCode = selectedOperator.substring(0, 2).toUpperCase()
-      const packName = selectedPack ? selectedPack.name.replace(/[^\w\s-]/g, "").replace(/\s+/g, "-") : ""
-      const successUrl = `/recharge/success?operator=${operatorCode}&amount=${rechargeAmount}&phone=${phoneNumber}&txnId=${result.data?.transactionId || txnId}&type=${selectedType}${packName ? `&pack=${packName}` : ""}&newBalance=${newBalance}`
+      const successParams = new URLSearchParams({
+        operator: selectedOperator,
+        amount: String(rechargeAmount),
+        phone: phoneNumber,
+        txnId: result.data?.transactionId || txnId,
+        type: selectedType,
+        status: result.data?.status || "completed",
+        newBalance: String(newBalance),
+      })
+      if (selectedPack) successParams.set("pack", selectedPack.name.replace(/[^\w\s-]/g, "").replace(/\s+/g, "-"))
+      const successUrl = `/recharge/success?${successParams.toString()}`
 
       setTimeout(() => {
         window.location.href = successUrl
@@ -469,7 +479,8 @@ export default function RechargePage() {
       {step === 2 && (
         <div className="p-6 flex flex-col flex-1">
           <div className="text-2xl font-bold mb-2">Select Type</div>
-          <div className="text-gray-600 mb-6">Operator: {selectedOperator}</div>
+          <div className="text-gray-600 mb-2">Operator: {selectedOperator}</div>
+          <p className="mb-6 text-sm text-gray-500">Success TopUp supports prepaid and postpaid airtime. Bundles and offers aren&apos;t available through this provider.</p>
 
           <div className="space-y-4">
             {rechargeTypes.map((type) => (

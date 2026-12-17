@@ -1,22 +1,29 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { CheckCircle, ArrowLeft, Home, Share2 } from "lucide-react"
+import { CheckCircle, Clock3, XCircle, ArrowLeft, Home, Share2 } from "lucide-react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import { realNotificationSystem } from "@/lib/real-notification-system"
-import { updateUserBalance, getUserBalance } from "@/lib/data/static-data"
+import { checkRechargeStatusAction } from "@/app/actions/recharge"
 
 export default function RechargeSuccessPage() {
   const searchParams = useSearchParams()
   const [transactionData, setTransactionData] = useState<any>(null)
+  const [accountPhone, setAccountPhone] = useState("")
+  const [statusPin, setStatusPin] = useState("")
+  const [statusError, setStatusError] = useState("")
+  const [statusMessage, setStatusMessage] = useState("")
+  const [checkingStatus, setCheckingStatus] = useState(false)
 
   useEffect(() => {
     // Get transaction data from URL params
     const amount = searchParams.get("amount")
     const operator = searchParams.get("operator")
     const phoneNumber = searchParams.get("phone")
-    const transactionId = searchParams.get("transactionId") || `RECH${Date.now()}`
+    const transactionId = searchParams.get("txnId") || `RECH${Date.now()}`
+    const statusParam = searchParams.get("status")
+    const status = statusParam === "pending" || statusParam === "failed" ? statusParam : "completed"
 
     if (amount && operator && phoneNumber) {
       const data = {
@@ -26,40 +33,29 @@ export default function RechargeSuccessPage() {
         transactionId,
         date: new Date().toLocaleDateString(),
         time: new Date().toLocaleTimeString(),
+        status,
       }
       setTransactionData(data)
 
       const userPhoneNumber = localStorage.getItem("phoneNumber")
       if (!userPhoneNumber) {
-        console.error("[v0] No user phone number found")
+        setStatusError("Sign in with the account that made this recharge to check its status.")
         return
       }
+      setAccountPhone(userPhoneNumber)
 
-      const currentBalance = getUserBalance(userPhoneNumber)
       const rechargeAmount = Number.parseInt(amount)
-      const newBalance = currentBalance - rechargeAmount
+      const newBalance = Number(searchParams.get("newBalance"))
 
-      console.log("[v0] Deducting balance:", {
-        userPhoneNumber,
-        currentBalance,
-        rechargeAmount,
-        newBalance,
-      })
+      if (status === "completed") {
+        realNotificationSystem.triggerRechargeNotification(rechargeAmount, operator)
+      }
 
-      updateUserBalance(userPhoneNumber, newBalance)
-
-      localStorage.setItem("userBalance", newBalance.toString())
-      localStorage.setItem(`userBalance_${userPhoneNumber}`, newBalance.toString())
-
-      // Dispatch balance update event
       window.dispatchEvent(
         new CustomEvent("balanceUpdated", {
           detail: { newBalance },
         }),
       )
-
-      // Trigger real notification for recharge
-      realNotificationSystem.triggerRechargeNotification(rechargeAmount, operator)
 
       const newTransaction = {
         id: Date.now().toString(),
@@ -70,17 +66,17 @@ export default function RechargeSuccessPage() {
         operator, // Include operator so inbox can show operator logo
         date: new Date().toISOString().split("T")[0],
         time: new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" }),
-        status: "completed",
+        status,
         description: `Mobile Recharge - ${operator}`,
       }
 
       // Update localStorage transactions
       const existingTransactions = JSON.parse(localStorage.getItem("transactions") || "[]")
-      const updatedTransactions = [newTransaction, ...existingTransactions]
+      const transactionHistory = Array.isArray(existingTransactions) ? existingTransactions : []
+      const updatedTransactions = [newTransaction, ...transactionHistory.filter((entry: any) => entry.transactionId !== transactionId)]
       localStorage.setItem("transactions", JSON.stringify(updatedTransactions))
 
       console.log("[v0] Transaction added to history:", newTransaction)
-      console.log("[v0] Balance updated from", currentBalance, "to", newBalance)
 
       // Dispatch custom event for real-time updates
       window.dispatchEvent(
@@ -90,6 +86,54 @@ export default function RechargeSuccessPage() {
       )
     }
   }, [searchParams])
+
+  async function handleCheckStatus() {
+    setStatusError("")
+    setStatusMessage("")
+    setCheckingStatus(true)
+
+    try {
+      const result = await checkRechargeStatusAction({
+        reference: transactionData.transactionId,
+        userId: accountPhone,
+        pin: statusPin,
+      })
+
+      if (!result.success) {
+        setStatusError(result.error)
+        return
+      }
+
+      const nextStatus = result.data.status === "completed" || result.data.status === "failed"
+        ? result.data.status
+        : "pending"
+      setTransactionData((current: any) => ({ ...current, status: nextStatus }))
+      setStatusMessage(result.data.message || "Recharge is still processing.")
+      setStatusPin("")
+
+      const updateHistory = (key: string, idKey: string) => {
+        const entries = JSON.parse(localStorage.getItem(key) || "[]")
+        if (!Array.isArray(entries)) return
+        localStorage.setItem(key, JSON.stringify(entries.map((entry: any) => (
+          entry[idKey] === transactionData.transactionId ? { ...entry, status: nextStatus } : entry
+        ))))
+      }
+      updateHistory("transactions", "transactionId")
+      updateHistory(`transactions_${accountPhone}`, "id")
+
+      if (typeof result.data.balance === "number") {
+        localStorage.setItem(`userBalance_${accountPhone}`, String(result.data.balance))
+        window.dispatchEvent(new CustomEvent("balanceUpdated", { detail: { newBalance: result.data.balance } }))
+      }
+      if (nextStatus === "completed") {
+        realNotificationSystem.triggerRechargeNotification(transactionData.amount, transactionData.operator)
+      }
+    } catch {
+      setStatusError("Unable to check recharge status right now.")
+    } finally {
+      setCheckingStatus(false)
+    }
+  }
 
   if (!transactionData) {
     return (
@@ -107,17 +151,31 @@ export default function RechargeSuccessPage() {
           <ArrowLeft size={24} className="mr-2" />
           <span>Back to Home</span>
         </Link>
-        <div className="text-lg font-medium">Recharge Complete</div>
+        <div className="text-lg font-medium">Recharge Status</div>
       </div>
 
       {/* Success Content */}
       <div className="flex-1 flex flex-col items-center justify-center p-6">
-        <div className="bg-green-100 rounded-full p-6 mb-6">
-          <CheckCircle size={64} className="text-green-600" />
+        <div className={`rounded-full p-6 mb-6 ${transactionData.status === "pending" ? "bg-blue-100" : transactionData.status === "failed" ? "bg-red-100" : "bg-green-100"}`}>
+          {transactionData.status === "pending" ? (
+            <Clock3 size={64} className="text-blue-600" aria-hidden="true" />
+          ) : transactionData.status === "failed" ? (
+            <XCircle size={64} className="text-red-600" aria-hidden="true" />
+          ) : (
+            <CheckCircle size={64} className="text-green-600" aria-hidden="true" />
+          )}
         </div>
 
-        <h1 className="text-2xl font-bold text-gray-800 mb-2">Recharge Successful!</h1>
-        <p className="text-gray-600 text-center mb-8">Your mobile recharge has been completed successfully</p>
+        <h1 className="text-2xl font-bold text-gray-800 mb-2">
+          {transactionData.status === "pending" ? "Recharge Processing" : transactionData.status === "failed" ? "Recharge Failed" : "Recharge Successful!"}
+        </h1>
+        <p className="text-gray-600 text-center mb-8">
+          {transactionData.status === "pending"
+            ? "Your recharge is still processing. Don’t submit it again until the provider confirms its status."
+            : transactionData.status === "failed"
+              ? "The provider declined this recharge and your wallet balance has been restored."
+              : "Your mobile recharge has been completed successfully"}
+        </p>
 
         {/* Transaction Details */}
         <div className="w-full max-w-md bg-gray-50 rounded-lg p-6 mb-8">
@@ -125,7 +183,9 @@ export default function RechargeSuccessPage() {
           <div className="space-y-3">
             <div className="flex justify-between">
               <span className="text-gray-600">Amount:</span>
-              <span className="font-semibold text-red-600">-Tk{transactionData.amount.toLocaleString()}</span>
+              <span className={`font-semibold ${transactionData.status === "failed" ? "text-green-600" : "text-red-600"}`}>
+                {transactionData.status === "failed" ? "+" : "-"}Tk{transactionData.amount.toLocaleString()}
+              </span>
             </div>
             <div className="flex justify-between">
               <span className="text-gray-600">Operator:</span>
@@ -147,10 +207,41 @@ export default function RechargeSuccessPage() {
             </div>
             <div className="flex justify-between">
               <span className="text-gray-600">Status:</span>
-              <span className="font-semibold text-green-600">Completed</span>
+              <span className={`font-semibold ${transactionData.status === "pending" ? "text-blue-600" : transactionData.status === "failed" ? "text-red-600" : "text-green-600"}`}>
+                {transactionData.status === "pending" ? "Processing" : transactionData.status === "failed" ? "Failed · refunded" : "Completed"}
+              </span>
             </div>
           </div>
         </div>
+
+        {transactionData.status === "pending" && (
+          <section className="w-full max-w-md rounded-lg border border-blue-200 bg-blue-50 p-5 mb-8" aria-labelledby="status-check-heading">
+            <h2 id="status-check-heading" className="font-semibold text-gray-800 mb-2">Check provider status</h2>
+            <p className="text-sm text-gray-600 mb-4">Re-enter your account PIN to safely refresh this transaction. Your PIN is only sent to the server for verification.</p>
+            <label htmlFor="status-pin" className="block text-sm font-medium text-gray-700 mb-2">6-digit PIN</label>
+            <input
+              id="status-pin"
+              type="password"
+              inputMode="numeric"
+              autoComplete="current-password"
+              maxLength={6}
+              value={statusPin}
+              onChange={(event) => setStatusPin(event.target.value.replace(/\D/g, "").slice(0, 6))}
+              className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 mb-3"
+              aria-describedby={statusError ? "status-check-error" : undefined}
+            />
+            {statusError && <p id="status-check-error" role="alert" className="text-sm text-red-700 mb-3">{statusError}</p>}
+            {statusMessage && <p role="status" className="text-sm text-gray-700 mb-3">{statusMessage}</p>}
+            <button
+              type="button"
+              onClick={() => void handleCheckStatus()}
+              disabled={!accountPhone || statusPin.length < 4 || checkingStatus}
+              className="w-full rounded-lg bg-[#29a9eb] px-4 py-3 font-medium text-white disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {checkingStatus ? "Checking…" : "Check status"}
+            </button>
+          </section>
+        )}
 
         {/* Action Buttons */}
         <div className="w-full max-w-md space-y-4">
@@ -167,12 +258,14 @@ export default function RechargeSuccessPage() {
             Share Receipt
           </button>
 
-          <Link
-            href="/recharge"
-            className="w-full border border-[#29a9eb] text-[#29a9eb] py-3 px-6 rounded-lg flex items-center justify-center font-medium"
-          >
-            Recharge Again
-          </Link>
+            {transactionData.status !== "pending" && (
+              <Link
+                href="/recharge"
+                className="w-full border border-[#29a9eb] text-[#29a9eb] py-3 px-6 rounded-lg flex items-center justify-center font-medium"
+              >
+                Recharge Again
+              </Link>
+            )}
         </div>
       </div>
     </div>
