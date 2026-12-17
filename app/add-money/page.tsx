@@ -14,6 +14,13 @@ const bangladeshBanks: Array<{ name: string; shortName: string; logo?: string; i
   { name: "Community Bank Bangladesh PLC", shortName: "Community Bank", logo: "/banks/community-bank.jpeg" },
   { name: "Bangladesh Development Bank PLC", shortName: "Bangladesh Development Bank", logo: "/banks/bdbl-bank.jpeg" },
   { name: "Dutch-Bangla Bank PLC", shortName: "Dutch-Bangla Bank", logo: "/banks/dutch-bangla-bank.jpeg" },
+  { name: "Al-Arafah Islami Bank PLC", shortName: "Al-Arafah Islami Bank", logo: "/banks/al-arafah-bank.jpeg" },
+  { name: "Uttara Bank PLC", shortName: "Uttara Bank", logo: "/banks/uttara-bank.png" },
+  { name: "Bangladesh Krishi Bank", shortName: "Krishi Bank", logo: "/banks/krishi-bank.png" },
+  { name: "Mercantile Bank Limited", shortName: "Mercantile Bank", logo: "/banks/mercantile-bank.webp" },
+  { name: "Southeast Bank PLC", shortName: "Southeast Bank", logo: "/banks/southeast-bank.png" },
+  { name: "Social Islami Bank PLC", shortName: "SIBL", logo: "/banks/sibl-bank.jpeg" },
+  { name: "NCC Bank PLC", shortName: "NCC Bank", logo: "/banks/ncc-bank.jpeg" },
 ]
 
 export default function AddMoneyPage() {
