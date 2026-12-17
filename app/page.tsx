@@ -703,11 +703,12 @@ export default function AppPage() {
           <FeatureButton
             href="/toll"
             icon={
-              <img
-                src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Untitled%20design-13-EGLDGz2iHEJJ3hD65CAOcuSQ4uBiGr.png"
-                alt="Toll"
-                className="w-14 h-14 object-contain"
-              />
+              <svg viewBox="0 0 24 24" fill="none" stroke="#38afe8" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-label="Toll" className="w-14 h-14">
+                <path d="M3 11l9-6 9 6" />
+                <path d="M5 11v10h14V11" />
+                <path d="M4 15h10" />
+                <path d="M2 21h20" />
+              </svg>
             }
             title="Toll"
             iconSize="extra-large"
