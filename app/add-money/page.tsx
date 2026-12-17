@@ -24,6 +24,9 @@ const bangladeshBanks: Array<{ name: string; shortName: string; logo?: string; i
   { name: "Jamuna Bank PLC", shortName: "Jamuna Bank", logo: "/banks/jamuna-bank.png" },
   { name: "Standard Chartered Bank", shortName: "Standard Chartered", logo: "/banks/standard-chartered-bank.png" },
   { name: "Eastern Bank PLC", shortName: "Eastern Bank", logo: "/banks/eastern-bank.webp" },
+  { name: "Sonali Bank Limited", shortName: "Sonali Bank", logo: "/banks/sonali-bank.png" },
+  { name: "IFIC Bank PLC", shortName: "IFIC Bank", logo: "/banks/ific-bank.png" },
+  { name: "Shammilito Islami Bank", shortName: "Shammilito Islami Bank", logo: "/banks/shammilito-islami-bank.jpeg" },
   { name: "Southeast Bank PLC", shortName: "Southeast Bank", logo: "/banks/southeast-bank.png" },
 ]
 
