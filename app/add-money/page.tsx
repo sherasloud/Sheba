@@ -38,6 +38,9 @@ const bangladeshBanks: Array<{ name: string; shortName: string; logo?: string; i
   { name: "National Bank Limited", shortName: "National Bank", logo: "/banks/national-bank.webp" },
   { name: "Southeast Bank PLC", shortName: "Southeast Bank", logo: "/banks/southeast-bank.png" },
   { name: "Padma Bank PLC", shortName: "Padma Bank", logo: "/banks/padma-bank.png" },
+  { name: "EXIM Bank PLC", shortName: "EXIM Bank", logo: "/banks/exim-bank.png" },
+  { name: "NRB Bank PLC", shortName: "NRB Bank", logo: "/banks/nrb-bank.png" },
+  { name: "Palli Sanchay Bank", shortName: "Palli Sanchay Bank", logo: "/banks/palli-sanchay-bank.jpeg" },
 ]
 
 export default function AddMoneyPage() {
