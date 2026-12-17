@@ -18,9 +18,10 @@ const bangladeshBanks: Array<{ name: string; shortName: string; logo?: string; i
   { name: "Uttara Bank PLC", shortName: "Uttara Bank", logo: "/banks/uttara-bank.png" },
   { name: "Bangladesh Krishi Bank", shortName: "Krishi Bank", logo: "/banks/krishi-bank.png" },
   { name: "Mercantile Bank Limited", shortName: "Mercantile Bank", logo: "/banks/mercantile-bank.webp" },
-  { name: "Southeast Bank PLC", shortName: "Southeast Bank", logo: "/banks/southeast-bank.png" },
   { name: "Social Islami Bank PLC", shortName: "SIBL", logo: "/banks/sibl-bank.jpeg" },
   { name: "NCC Bank PLC", shortName: "NCC Bank", logo: "/banks/ncc-bank.jpeg" },
+  { name: "Rajshahi Krishi Unnayan Bank", shortName: "Rajshahi Krishi Bank", logo: "/banks/rajshahi-krishi-bank.jpeg" },
+  { name: "Southeast Bank PLC", shortName: "Southeast Bank", logo: "/banks/southeast-bank.png" },
 ]
 
 export default function AddMoneyPage() {
