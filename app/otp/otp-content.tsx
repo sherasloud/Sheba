@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation"
 const OTP_LENGTH = 6
 const RESEND_SECONDS = 120
 
-type ApiResult = { success?: boolean; exists?: boolean }
+type ApiResult = { success?: boolean; exists?: boolean; message?: string }
 
 async function postJson(url: string, body: Record<string, string>) {
   const res = await fetch(url, {
@@ -85,7 +85,10 @@ export default function OTPContent() {
         })
 
         if (!ok) {
-          setError("কোডটি সঠিক নয়। আবার চেষ্টা করুন।")
+          // Reset the loading overlay so the user can retry.
+          isVerifyingRef.current = false
+          setIsVerifying(false)
+          setError(data.message || "কোডটি সঠিক নয়। আবার চেষ্টা করুন।")
           setOtp("")
           inputRef.current?.focus()
           return
