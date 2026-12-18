@@ -142,6 +142,11 @@ export default function PinPage() {
       }
 
       setPin("")
+      if (response.status === 404) {
+        // No account for this number: send the user to registration instead of showing a PIN error.
+        router.replace(`/onboarding?phone=${encodeURIComponent(phoneNumber)}`)
+        return
+      }
       if (response.status === 401) {
         setError(data.message || "ভুল পিন। আবার চেষ্টা করুন।")
       } else if (response.status === 429) {
