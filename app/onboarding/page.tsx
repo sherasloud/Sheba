@@ -75,15 +75,8 @@ export default function OnboardingPage() {
       setIsAdmin(isAdminUser)
 
       // Check if user already exists
-      const existingUser = getAccountByPhone(phoneNumber)
-      if (existingUser) {
-        // User exists, save to localStorage and redirect to PIN
-        localStorage.setItem("phoneNumber", phoneNumber)
-        sessionStorage.setItem("phoneNumber", phoneNumber)
-        sessionStorage.setItem("otpVerified", "true")
-        router.push("/pin")
-        return
-      }
+      // Existence is decided by the server (create-neon-account returns "already exists"),
+      // not by stale browser storage, so a number with no real account is not sent to PIN.
 
       // New user - continue to name step
       setStep(2)
