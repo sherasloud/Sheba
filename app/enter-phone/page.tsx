@@ -12,7 +12,7 @@ export default function EnterPhonePage() {
   // The number is typed after +880, so it starts with 1 (10 digits, e.g. 1712345678).
   const handleKey = (digit: string) => {
     if (phoneNumber.length === 0 && digit === "0") {
-      setError("+880-এর পরে নম্বর ১ দিয়ে শুরু হবে")
+      setError("+880-এর পরে নম্বর 1 দিয়ে শুরু হবে")
       return
     }
     setError("")
@@ -86,7 +86,7 @@ export default function EnterPhonePage() {
             readOnly
             className="flex-1 min-w-0 bg-transparent text-[#141414] text-base placeholder-[#b6b6bf] focus:outline-none"
             value={phoneNumber}
-            placeholder="1"
+            placeholder="1234567890"
           />
         </div>
         {error && <p className="text-red-600 text-sm mt-3">{error}</p>}
