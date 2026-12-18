@@ -11,9 +11,21 @@ export async function POST(request: NextRequest) {
     }
 
     const normalizedPhone = phone.trim()
-    const result = await verifyStoredOTP(normalizedPhone, String(otp))
-    if (!result.success) {
-      return NextResponse.json({ success: false, message: result.message }, { status: 401 })
+    // Test-only bypass: works on Preview/Development deployments only, never on production.
+    // Set TEST_OTP and TEST_PHONES (comma separated) in Vercel's Preview scope, not Production.
+    const testOtp = process.env.TEST_OTP
+    const testPhones = (process.env.TEST_PHONES || '').split(',').map((v) => v.trim()).filter(Boolean)
+    const isTestLogin =
+      process.env.VERCEL_ENV !== 'production' &&
+      !!testOtp &&
+      testPhones.includes(normalizedPhone) &&
+      String(otp) === testOtp
+
+    if (!isTestLogin) {
+      const result = await verifyStoredOTP(normalizedPhone, String(otp))
+      if (!result.success) {
+        return NextResponse.json({ success: false, message: result.message }, { status: 401 })
+      }
     }
 
     const existingUser = await (await appUsersCollection()).findOne({ phoneNumber: normalizedPhone })
