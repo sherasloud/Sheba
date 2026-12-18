@@ -28,7 +28,14 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    const existingUser = await (await appUsersCollection()).findOne({ phoneNumber: normalizedPhone })
+    let existingUser
+    try {
+      existingUser = await (await appUsersCollection()).findOne({ phoneNumber: normalizedPhone })
+    } catch (dbError) {
+      // Separate message so a database connection problem is visible, not a generic "Server error".
+      console.error('[v0] OTP verification: database lookup failed:', (dbError as Error)?.name)
+      return NextResponse.json({ success: false, message: 'Database connection failed' }, { status: 500 })
+    }
 
     // Create session/auth token
     const authToken = Buffer.from(`${phone}:${Date.now()}`).toString("base64")
