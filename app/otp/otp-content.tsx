@@ -207,7 +207,7 @@ export default function OTPContent() {
           <div className="mb-4 flex w-full items-center justify-between rounded-2xl bg-[#f4f5f7] px-4 py-3">
             <div>
               <p className="text-xs text-[#9a9da5]">কোড পাঠানো হয়েছে</p>
-              <p className="mt-1 text-base font-medium">{phoneNumber}</p>
+              <p className="mt-1 text-base font-normal">{phoneNumber}</p>
             </div>
             <button
               type="button"
@@ -229,7 +229,7 @@ export default function OTPContent() {
                 return (
                   <div
                     key={index}
-                    className={`flex h-16 min-w-0 flex-1 items-center justify-center rounded-xl border bg-[#f4f5f7] text-2xl font-bold transition-colors ${
+                    className={`flex h-16 min-w-0 flex-1 items-center justify-center rounded-xl border bg-[#f4f5f7] text-2xl font-normal transition-colors ${
                       isActive
                         ? "border-[#38afe8] bg-white"
                         : "border-[#e3e5ea]"
