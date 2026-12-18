@@ -630,8 +630,8 @@ export default function AppPage() {
 
           <FeatureButton
             href="/sheba-to-bank"
-            icon={<Landmark className="w-12 h-12 text-[#38afe8]" strokeWidth={1.6} aria-label="Sheba to Bank" />}
-            title="Sheba to Bank"
+            icon={<Landmark className="w-12 h-12 text-[#38afe8]" strokeWidth={1.6} aria-label="Bank Transfer" />}
+            title="Bank Transfer"
             iconSize="extra-large"
           />
 
