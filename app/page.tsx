@@ -3,7 +3,7 @@
 import type React from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { CheckCircle, ArrowLeft, Bot, Bell } from "lucide-react"
+import { CheckCircle, ArrowLeft, Bot, Bell, Landmark } from "lucide-react"
 import { useEffect, useState, useCallback, useRef } from "react"
 import { getCurrentUserAccount, getCurrentUser } from "@/lib/account-manager"
 import { VerifiedBadge } from "@/components/verified-badge"
@@ -625,6 +625,13 @@ export default function AppPage() {
               />
             }
             title="Add Money"
+            iconSize="extra-large"
+          />
+
+          <FeatureButton
+            href="/sheba-to-bank"
+            icon={<Landmark className="w-12 h-12 text-[#38afe8]" strokeWidth={1.6} aria-label="Bank Transfer" />}
+            title="Bank Transfer"
             iconSize="extra-large"
           />
 
