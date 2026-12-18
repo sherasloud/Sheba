@@ -68,7 +68,7 @@ export default function EnterPhonePage() {
         />
 
         {/* Label */}
-        <div className="mt-11" />
+        <div className="flex-1" />
 
         {/* Phone Input Field */}
         <div className="flex items-center bg-[#f4f4f6] rounded-2xl px-4 py-2.5">
@@ -106,6 +106,8 @@ export default function EnterPhonePage() {
             "পরবর্তী"
           )}
         </button>
+
+        <div className="flex-1" />
 
         {/* Numeric Keypad */}
         <div className="mt-auto pt-8 mb-10">
