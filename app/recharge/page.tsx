@@ -623,9 +623,12 @@ export default function RechargePage() {
 
           <input
             type="password"
+            inputMode="numeric"
+            pattern="[0-9]*"
+            autoComplete="one-time-code"
             className="border rounded-xl p-4 mb-8 text-center bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#29a9eb]"
             value={pin}
-            onChange={(e) => setPin(e.target.value)}
+            onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
             maxLength={6}
             placeholder="••••••"
           />
