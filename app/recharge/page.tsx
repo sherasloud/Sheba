@@ -584,9 +584,12 @@ export default function RechargePage() {
           <div className="mb-2">Amount (Tk)</div>
           <input
             type="text"
+            inputMode="numeric"
+            pattern="[0-9]*"
+            autoComplete="off"
             className="border rounded-xl p-4 mb-8 text-center text-2xl bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#29a9eb]"
             value={amount}
-            onChange={(e) => setAmount(e.target.value)}
+            onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))}
             placeholder="0"
           />
 
