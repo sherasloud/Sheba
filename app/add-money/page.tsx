@@ -540,40 +540,36 @@ if (Number(amount) > 9000000) {
       </div>
 
       {step === 1 && (
-  <div className="flex flex-1 flex-col overflow-y-auto bg-white px-5 pb-8 pt-6">
-  <div className="flex flex-col gap-2">
-  <button
-  type="button"
-  onClick={() => {
-    handleMethodSelect("card")
-    setStep(2)
-  }}
-  className="flex w-full items-center rounded-xl border border-[#edf0f3] bg-white px-4 py-4 text-left shadow-[0_3px_12px_rgba(20,32,51,0.05)] transition-colors hover:border-[#38afe8]"
-  >
-    <div className="mr-4 flex h-12 w-12 shrink-0 items-center justify-center"><Image src="/banks/card-to-sheba.png" alt="" width={48} height={48} className="h-12 w-12 object-contain" /></div>
-    <div className="min-w-0 flex-1">
-      <h3 className="text-base font-medium text-[#151522]">Card to Sheba</h3>
-    </div>
+        <div className="flex flex-1 flex-col gap-4 overflow-y-auto bg-white px-5 pb-8 pt-7">
+          <button
+            type="button"
+            onClick={() => {
+              handleMethodSelect("card")
+              setStep(2)
+            }}
+            className="flex w-full items-center gap-4 rounded-2xl border border-white bg-white p-3 text-left"
+          >
+            <span className="grid h-14 w-14 shrink-0 place-items-center">
+              <Image src="/banks/card-to-sheba.png" alt="" width={48} height={48} className="h-12 w-12 object-contain" />
+            </span>
+            <b className="text-[18px] font-normal text-[#142033]">Card to Sheba</b>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              handleMethodSelect("bank")
+              setStep(2)
+            }}
+            className="flex w-full items-center gap-4 rounded-2xl border border-white bg-white p-3 text-left"
+          >
+            <span className="grid h-14 w-14 shrink-0 place-items-center">
+              <Image src="/banks/bank-to-sheba.png" alt="" width={48} height={48} className="h-12 w-12 object-contain" />
+            </span>
+            <b className="text-[18px] font-normal text-[#142033]">Bank to Sheba</b>
+          </button>
 
-  </button>
-  <button
-  type="button"
-  onClick={() => {
-    handleMethodSelect("bank")
-    setStep(2)
-  }}
-  className="flex w-full items-center rounded-xl border border-[#edf0f3] bg-white px-4 py-4 text-left shadow-[0_3px_12px_rgba(20,32,51,0.05)] transition-colors hover:border-[#38afe8]"
-  >
-    <div className="mr-4 flex h-12 w-12 shrink-0 items-center justify-center"><Image src="/banks/bank-to-sheba.png" alt="" width={48} height={48} className="h-12 w-12 object-contain" /></div>
-    <div className="min-w-0 flex-1">
-      <h3 className="text-base font-medium text-[#151522]">Bank to Sheba</h3>
-    </div>
-
-  </button>
-  </div>
-
-  {error && <div className="mt-4 text-center text-red-500">{error}</div>}
-  </div>
+          {error && <div className="mt-4 text-center text-red-500">{error}</div>}
+        </div>
       )}
 
       {step === 2 && selectedMethod === "card" && (
