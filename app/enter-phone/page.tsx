@@ -12,7 +12,7 @@ export default function EnterPhonePage() {
   // The number is typed after +880, so it starts with 1 (10 digits, e.g. 1712345678).
   const handleKey = (digit: string) => {
     if (phoneNumber.length === 0 && digit === "0") {
-      setError("+880-এর পরে নম্বর ১ দিয়ে শুরু হবে")
+      setError("+880-এর পরে নম্বর 1 দিয়ে শুরু হবে")
       return
     }
     setError("")
@@ -64,11 +64,11 @@ export default function EnterPhonePage() {
         <img
           src="/images/sheba-headline-logo.jpeg"
           alt="সেবা"
-          className="h-24 w-auto object-contain mt-2 mb-10 mx-auto"
+          className="h-[76px] w-auto object-contain mt-5 mx-auto"
         />
 
         {/* Label */}
-        <label className="text-[#9a9aa5] text-sm mb-2 mt-24">Phone Number</label>
+        <div className="flex-1" />
 
         {/* Phone Input Field */}
         <div className="flex items-center bg-[#f4f4f6] rounded-2xl px-4 py-2.5">
@@ -86,7 +86,7 @@ export default function EnterPhonePage() {
             readOnly
             className="flex-1 min-w-0 bg-transparent text-[#141414] text-base placeholder-[#b6b6bf] focus:outline-none"
             value={phoneNumber}
-            placeholder="171 234 5678"
+            placeholder="1234567890"
           />
         </div>
         {error && <p className="text-red-600 text-sm mt-3">{error}</p>}
@@ -100,12 +100,14 @@ export default function EnterPhonePage() {
           {isChecking ? (
             <>
               <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin mr-2" />
-              Verifying...
+              যাচাই হচ্ছে...
             </>
           ) : (
-            "Next"
+            "পরবর্তী"
           )}
         </button>
+
+        <div className="flex-1" />
 
         {/* Numeric Keypad */}
         <div className="mt-auto pt-8 mb-10">

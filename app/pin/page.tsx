@@ -134,6 +134,9 @@ export default function PinPage() {
             storage.setItem("userBalance", String(data.user?.balance ?? 0))
             storage.setItem("userData", userData)
           }
+          // Home checks these flags; without them it sends the user straight back to /pin.
+          sessionStorage.setItem("appPinVerified", "true")
+          sessionStorage.setItem("pinVerifiedTime", String(Date.now()))
         } catch (storageError) {
           console.warn("[v0] Browser storage unavailable", storageError)
         }
@@ -142,6 +145,11 @@ export default function PinPage() {
       }
 
       setPin("")
+      if (response.status === 404) {
+        // No account for this number: send the user to registration instead of showing a PIN error.
+        router.replace(`/onboarding?phone=${encodeURIComponent(phoneNumber)}`)
+        return
+      }
       if (response.status === 401) {
         setError(data.message || "ভুল পিন। আবার চেষ্টা করুন।")
       } else if (response.status === 429) {
