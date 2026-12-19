@@ -491,7 +491,7 @@ export default function AppPage() {
         >
           {icon}
         </div>
-        <div className="text-center text-[13px] font-medium leading-tight text-[#000000]">{title}</div>
+        <div className="whitespace-nowrap text-center text-[13px] font-medium leading-tight text-[#000000]">{title}</div>
       </Link>
     )
   }
@@ -571,7 +571,7 @@ export default function AppPage() {
           </div>
         )}
 
-        <div className="grid grid-cols-3 gap-x-2 gap-y-[18px] px-4 pb-3 pt-[26px]">
+        <div className="grid grid-cols-3 gap-x-4 gap-y-7 px-5 pb-3 pt-[26px]">
           <FeatureButton
             href="/send-money"
             icon={
