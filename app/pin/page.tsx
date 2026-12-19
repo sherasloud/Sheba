@@ -134,6 +134,9 @@ export default function PinPage() {
             storage.setItem("userBalance", String(data.user?.balance ?? 0))
             storage.setItem("userData", userData)
           }
+          // Home checks these flags; without them it sends the user straight back to /pin.
+          sessionStorage.setItem("appPinVerified", "true")
+          sessionStorage.setItem("pinVerifiedTime", String(Date.now()))
         } catch (storageError) {
           console.warn("[v0] Browser storage unavailable", storageError)
         }
