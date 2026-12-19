@@ -1,13 +1,13 @@
 "use server"
 
-import { Long } from "mongodb"
 import { checkRechargeStatus, rechargeService } from "@/lib/api/recharge-service"
+import { connectToDatabase } from "@/lib/db/mongodb"
 import {
-  adjustUserBalance,
-  appUsersCollection,
+  toBigInt,
   toLong,
   toSafeNumber,
-  transactionsCollection,
+  type AppUserDocument,
+  type TransactionDocument,
 } from "@/lib/db/mongo-repositories"
 
 type ProcessRechargeActionResult =
@@ -28,8 +28,121 @@ type CheckRechargeStatusActionResult =
   | { success: false; error: string }
   | { success: true; data: { status: string; message?: string; balance?: number } }
 
-// The app's account, PIN, balance and transaction history live in MongoDB (same as verify-pin,
-// get-transactions and send-money), so recharge uses the same ledger.
+type ReserveOutcome =
+  | { kind: "error"; error: string }
+  | { kind: "replay"; status: string; balance: number }
+  | { kind: "reserved"; balance: number }
+
+const WRITE_CONFLICT = "WRITE_CONFLICT"
+
+// Debiting the wallet and recording the pending transaction happen in one MongoDB transaction,
+// so either both are saved or neither is. The account, PIN, balance and history live in MongoDB,
+// the same ledger used by verify-pin, get-transactions (Inbox) and send-money.
+async function reserveRecharge(input: {
+  phone: string
+  pin: string
+  reference: string
+  amount: number
+  description: string
+}): Promise<ReserveOutcome> {
+  const { client, db } = await connectToDatabase()
+  const session = client.startSession()
+  try {
+    const outcome = await session.withTransaction(async (): Promise<ReserveOutcome> => {
+      const users = db.collection<AppUserDocument>("appUsers")
+      const txs = db.collection<TransactionDocument>("transactions")
+
+      const account = await users.findOne({ phoneNumber: input.phone }, { session })
+      if (!account || !account.pin || String(account.pin) !== input.pin) {
+        return { kind: "error", error: "Account or PIN could not be verified." }
+      }
+
+      const prior = await txs.findOne({ _id: input.reference }, { session })
+      if (prior) {
+        if (prior.userid !== account.id) return { kind: "error", error: "Transaction reference is unavailable." }
+        return { kind: "replay", status: prior.status ?? "pending", balance: toSafeNumber(account.balance) }
+      }
+
+      const before = toBigInt(account.balance)
+      const amount = BigInt(input.amount)
+      if (before < amount) return { kind: "error", error: "Insufficient Sheba balance." }
+      const after = before - amount
+
+      await txs.insertOne(
+        {
+          _id: input.reference,
+          id: input.reference,
+          userid: account.id,
+          phonenumber: input.phone,
+          type: "recharge",
+          amount: toLong(amount),
+          balanceBefore: toLong(before),
+          balanceAfter: toLong(after),
+          status: "pending",
+          description: input.description,
+          createdAt: new Date(),
+        },
+        { session },
+      )
+
+      // Optimistic check: the update only applies if the balance is still the value we read.
+      const debit = await users.updateOne(
+        { _id: account._id, balance: account.balance ?? null },
+        { $set: { balance: toLong(after), updatedAt: new Date() } },
+        { session },
+      )
+      if (debit.matchedCount !== 1) throw new Error(WRITE_CONFLICT)
+
+      return { kind: "reserved", balance: Number(after) }
+    })
+    return outcome ?? { kind: "error", error: "Recharge could not be started. Please try again." }
+  } catch (error) {
+    if (error instanceof Error && error.message === WRITE_CONFLICT) {
+      return { kind: "error", error: "Balance changed while processing. Please try again." }
+    }
+    throw error
+  } finally {
+    await session.endSession()
+  }
+}
+
+// Marks a pending recharge as failed and credits the amount back, in one MongoDB transaction.
+// Returns true only when this call performed the refund, so it can never be refunded twice.
+async function refundRecharge(input: { phone: string; reference: string }): Promise<boolean> {
+  const { client, db } = await connectToDatabase()
+  const session = client.startSession()
+  try {
+    const refunded = await session.withTransaction(async (): Promise<boolean> => {
+      const users = db.collection<AppUserDocument>("appUsers")
+      const txs = db.collection<TransactionDocument>("transactions")
+
+      const tx = await txs.findOne({ _id: input.reference }, { session })
+      if (!tx || tx.status !== "pending") return false
+
+      const account = await users.findOne({ phoneNumber: input.phone }, { session })
+      if (!account) throw new Error("Account not found for refund")
+
+      await txs.updateOne({ _id: input.reference, status: "pending" }, { $set: { status: "failed" } }, { session })
+      await users.updateOne(
+        { _id: account._id },
+        { $set: { balance: toLong(toBigInt(account.balance) + toBigInt(tx.amount)), updatedAt: new Date() } },
+        { session },
+      )
+      return true
+    })
+    return refunded === true
+  } finally {
+    await session.endSession()
+  }
+}
+
+async function setRechargeStatus(reference: string, status: "pending" | "completed") {
+  const { db } = await connectToDatabase()
+  await db
+    .collection<TransactionDocument>("transactions")
+    .updateOne({ _id: reference, status: "pending" }, { $set: { status } })
+}
+
 export async function processRechargeAction(formData: {
   phoneNumber: string
   operator: string
@@ -68,19 +181,19 @@ export async function processRechargeAction(formData: {
       return { success: false, error: "Only prepaid and postpaid airtime recharges are available." }
     }
 
-    const users = await appUsersCollection()
-    const txs = await transactionsCollection()
+    const reserved = await reserveRecharge({
+      phone: accountPhone,
+      pin: formData.pin,
+      reference,
+      amount,
+      description: `${operator} mobile recharge for ${targetPhone}`,
+    })
 
-    const account = await users.findOne({ phoneNumber: accountPhone })
-    if (!account || !account.pin || String(account.pin) !== formData.pin) {
-      return { success: false, error: "Account or PIN could not be verified." }
-    }
+    if (reserved.kind === "error") return { success: false, error: reserved.error }
 
-    const existing = await txs.findOne({ _id: reference })
-    if (existing) {
-      if (existing.userid !== account.id) return { success: false, error: "Transaction reference is unavailable." }
-      if (existing.status === "failed") return { success: false, error: "This transaction was already declined." }
-      const completed = existing.status === "completed"
+    if (reserved.kind === "replay") {
+      if (reserved.status === "failed") return { success: false, error: "This transaction was already declined." }
+      const completed = reserved.status === "completed"
       return {
         success: true,
         data: {
@@ -88,54 +201,11 @@ export async function processRechargeAction(formData: {
           status: completed ? "completed" : "pending",
           message: completed ? "Recharge already completed." : "Recharge is already processing. Do not retry it.",
           timestamp: new Date().toISOString(),
-          balance: toSafeNumber(account.balance),
+          balance: reserved.balance,
         },
       }
     }
 
-    const balanceBefore = toSafeNumber(account.balance)
-    if (balanceBefore < amount) {
-      return { success: false, error: "Insufficient Sheba balance." }
-    }
-
-    // The transaction _id is unique, so the same reference can never be debited twice.
-    try {
-      await txs.insertOne({
-        _id: reference,
-        id: reference,
-        userid: account.id,
-        phonenumber: accountPhone,
-        type: "recharge",
-        amount: toLong(amount),
-        balanceBefore: toLong(balanceBefore),
-        balanceAfter: toLong(balanceBefore - amount),
-        status: "pending",
-        description: `${operator} mobile recharge for ${targetPhone}`,
-        createdAt: new Date(),
-      })
-    } catch (error) {
-      if ((error as { code?: number })?.code === 11000) {
-        return { success: false, error: "Transaction reference is unavailable." }
-      }
-      throw error
-    }
-
-    // Conditional debit: only succeeds while the balance still covers the amount.
-    const debited = await users.updateOne(
-      { _id: account._id, balance: { $gte: toLong(amount) } },
-      [
-        {
-          $set: {
-            balance: { $add: [{ $ifNull: ['$balance', Long.ZERO] }, toLong(-amount)] },
-            updatedAt: new Date(),
-          },
-        },
-      ],
-    )
-    if (debited.matchedCount !== 1) {
-      await txs.deleteOne({ _id: reference, status: "pending" })
-      return { success: false, error: "Insufficient Sheba balance." }
-    }
     walletReserved = true
 
     const result = await rechargeService.processRecharge({
@@ -147,17 +217,13 @@ export async function processRechargeAction(formData: {
     })
 
     if (!result.success) {
-      const marked = await txs.updateOne({ _id: reference, status: "pending" }, { $set: { status: "failed" } })
-      if (marked.matchedCount === 1) {
-        await adjustUserBalance(accountPhone, amount)
-      }
+      await refundRecharge({ phone: accountPhone, reference })
       return { success: false, error: result.message || "Recharge failed; your Sheba balance was restored." }
     }
 
     const finalStatus = result.status === "pending" ? "pending" : "completed"
-    await txs.updateOne({ _id: reference, status: "pending" }, { $set: { status: finalStatus } })
+    await setRechargeStatus(reference, finalStatus)
 
-    const updated = await users.findOne({ _id: account._id })
     return {
       success: true,
       data: {
@@ -165,7 +231,7 @@ export async function processRechargeAction(formData: {
         status: finalStatus,
         message: result.message,
         timestamp: result.timestamp,
-        balance: toSafeNumber(updated?.balance),
+        balance: reserved.balance,
         operatorReference: result.operatorReference,
       },
     }
@@ -198,8 +264,9 @@ export async function checkRechargeStatusAction(input: { reference: string; user
       return { success: false, error: "Enter a valid PIN to check this transaction." }
     }
 
-    const users = await appUsersCollection()
-    const txs = await transactionsCollection()
+    const { db } = await connectToDatabase()
+    const users = db.collection<AppUserDocument>("appUsers")
+    const txs = db.collection<TransactionDocument>("transactions")
 
     const account = await users.findOne({ phoneNumber: userId })
     if (!account || !account.pin || String(account.pin) !== pin) {
@@ -222,20 +289,13 @@ export async function checkRechargeStatusAction(input: { reference: string; user
         : "pending"
 
     if (status === "failed") {
-      const marked = await txs.updateOne(
-        { _id: reference, userid: account.id, status: "pending" },
-        { $set: { status: "failed" } },
-      )
-      if (marked.matchedCount !== 1) {
-        const current = await txs.findOne({ _id: reference, userid: account.id })
-        return { success: true, data: { status: current?.status ?? "pending", message: "Transaction status was updated elsewhere." } }
-      }
-      await adjustUserBalance(userId, toSafeNumber(transaction.amount))
+      await refundRecharge({ phone: userId, reference })
       const updated = await users.findOne({ _id: account._id })
+      const latest = await txs.findOne({ _id: reference })
       return {
         success: true,
         data: {
-          status: "failed",
+          status: latest?.status ?? "failed",
           message: "Provider declined the recharge. Your wallet balance has been restored.",
           balance: toSafeNumber(updated?.balance),
         },
@@ -243,10 +303,7 @@ export async function checkRechargeStatusAction(input: { reference: string; user
     }
 
     if (status === "completed") {
-      await txs.updateOne(
-        { _id: reference, userid: account.id, status: "pending" },
-        { $set: { status: "completed" } },
-      )
+      await setRechargeStatus(reference, "completed")
     }
 
     return { success: true, data: { status, message: providerResult.message } }
