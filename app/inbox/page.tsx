@@ -6,6 +6,12 @@ import { useRouter } from 'next/navigation'
 import { ArrowLeft, ArrowUp, ArrowDown, LogOut, Copy, Check, Upload, User } from 'lucide-react'
 import Link from 'next/link'
 
+// Show a short form of a long transaction ID; the copy button still copies the full ID.
+function shortTxId(id: string) {
+  const full = String(id).replace('_rcv', '')
+  return full.length > 16 ? `${full.slice(0, 8)}…${full.slice(-6)}` : full
+}
+
 export default function InboxPage() {
   const router = useRouter()
   const [activeTab, setActiveTab] = useState('transactions')
@@ -279,8 +285,8 @@ export default function InboxPage() {
                           })}
                         </p>
                         <div className="flex items-center gap-2 mt-1">
-                          <p className="text-xs text-blue-600 font-medium">
-                            ID: {tx.id.replace('_rcv', '')}
+                          <p className="text-xs text-blue-600 font-medium whitespace-nowrap" title={tx.id.replace('_rcv', '')}>
+                            ID: {shortTxId(tx.id)}
                           </p>
                           <button
                             onClick={() => copyToClipboard(tx.id.replace('_rcv', ''), tx.id)}
