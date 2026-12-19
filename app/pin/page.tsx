@@ -128,6 +128,8 @@ export default function PinPage() {
             balance: data.user?.balance ?? 0,
             accountType: data.user?.accountType,
           })
+          sessionStorage.setItem("appPinVerified", "true")
+          sessionStorage.setItem("pinVerifiedTime", String(Date.now()))
           for (const storage of [sessionStorage, localStorage]) {
             storage.setItem("phoneNumber", phoneNumber)
             storage.setItem("userName", data.user?.fullName ?? "")
