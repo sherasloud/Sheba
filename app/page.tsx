@@ -499,7 +499,6 @@ export default function AppPage() {
   return (
     <div
       className="mx-auto flex h-[100dvh] w-full max-w-[1180px] flex-col relative overflow-hidden bg-white text-[#142033] shadow-sm md:h-[calc(100dvh-2rem)] md:my-4 md:rounded-3xl"
-      style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
       <div className="h-4 bg-white" />
 
