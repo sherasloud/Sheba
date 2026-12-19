@@ -168,7 +168,9 @@ export async function processRechargeAction(formData: {
         },
       }
     }
-    return { success: false, error: "Recharge could not be started. Please try again." }
+    // Show only the error code (for example ECONNREFUSED or 42703) so the real cause is visible; no secrets or messages are included.
+    const code = typeof (error as { code?: unknown })?.code === "string" ? String((error as { code: string }).code) : ""
+    return { success: false, error: `Recharge could not be started. Please try again.${code ? ` (code: ${code})` : ""}` }
   }
 }
 
