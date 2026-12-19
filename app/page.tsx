@@ -498,7 +498,7 @@ export default function AppPage() {
 
   return (
     <div
-      className="mx-auto flex h-[100dvh] w-full max-w-[1180px] flex-col relative overflow-hidden bg-white text-[#142033] shadow-sm md:h-[calc(100dvh-2rem)] md:my-4 md:rounded-3xl"
+      className="fixed inset-x-0 top-0 mx-auto flex h-[100dvh] w-full max-w-[1180px] flex-col overflow-hidden bg-white text-[#142033] shadow-sm md:relative md:inset-auto md:h-[calc(100dvh-2rem)] md:my-4 md:rounded-3xl"
     >
       <div className="h-4 bg-white" />
 
@@ -526,7 +526,7 @@ export default function AppPage() {
       {balanceError && <p className="px-5 pb-4 text-center text-sm text-red-600">{balanceError}</p>}
       </header>
 
-      <main className="min-h-0 flex-1 overflow-y-auto bg-white px-4 pb-6 pt-8">
+      <main className="min-h-0 flex-1 overflow-y-auto bg-white px-4 pb-40 pt-8">
         <div className="relative overflow-hidden rounded-[22px] shadow-[0_8px_22px_rgba(30,64,88,0.12)] select-none" onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
           <Link href={allBanners[currentBannerIndex].link} className="block">
             <img
