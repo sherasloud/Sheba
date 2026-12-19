@@ -275,9 +275,11 @@ if (Number(amount) > 9000000) {
 
     try {
       const userData = storedUserData
+      // Stop waiting after 25s so the user sees an error instead of an endless "redirecting" screen.
       const response = await fetch("/api/paystation/initiate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: AbortSignal.timeout(25_000),
         body: JSON.stringify({
           phoneNumber: currentPhone,
           amount: Number(amount),
