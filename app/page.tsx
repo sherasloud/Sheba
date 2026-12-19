@@ -498,7 +498,7 @@ export default function AppPage() {
 
   return (
     <div
-      className="fixed inset-x-0 top-0 mx-auto flex h-[100dvh] w-full max-w-[1180px] flex-col overflow-hidden bg-white text-[#142033] shadow-sm md:relative md:inset-auto md:h-[calc(100dvh-2rem)] md:my-4 md:rounded-3xl"
+      className="home-portrait-lock fixed inset-x-0 top-0 mx-auto flex h-[100dvh] w-full max-w-[1180px] flex-col overflow-hidden bg-white text-[#142033] shadow-sm md:relative md:inset-auto md:h-[calc(100dvh-2rem)] md:my-4 md:rounded-3xl"
     >
       <div className="h-4 bg-white" />
 
@@ -530,7 +530,6 @@ export default function AppPage() {
         <div className="relative overflow-hidden rounded-[22px] shadow-[0_8px_22px_rgba(30,64,88,0.12)] select-none" onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
           <Link href={allBanners[currentBannerIndex].link} className="block">
             <img
-              key={allBanners[currentBannerIndex].id}
               src={allBanners[currentBannerIndex].image}
               alt={allBanners[currentBannerIndex].alt}
               className="h-36 w-full object-cover"

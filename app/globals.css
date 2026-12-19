@@ -671,3 +671,19 @@ a {
   animation: pulse 0.5s ease-in-out;
   -webkit-animation: pulse 0.5s ease-in-out;
 }
+
+/* Home stays portrait on iPhone: iOS ignores screen.orientation.lock, so a landscape phone
+   shows the same portrait layout rotated back to the upright position. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .home-portrait-lock {
+    top: 0 !important;
+    left: 100dvw !important;
+    right: auto !important;
+    bottom: auto !important;
+    width: 100dvh !important;
+    height: 100dvw !important;
+    max-width: none !important;
+    transform-origin: top left;
+    transform: rotate(90deg);
+  }
+}
