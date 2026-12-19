@@ -487,7 +487,7 @@ export default function AppPage() {
         {...linkProps}
       >
         <div
-          className="mb-2 flex items-center justify-center transition-transform duration-200 active:scale-95 [&>img]:h-11 [&>img]:w-11 [&>img]:object-contain [&>img]:mix-blend-multiply [&>svg]:h-9 [&>svg]:w-9"
+          className="mb-2 flex items-center justify-center transition-transform duration-200 active:scale-95 [&>img]:h-14 [&>img]:w-14 [&>img]:object-contain [&>img]:mix-blend-multiply [&>svg]:h-11 [&>svg]:w-11"
         >
           {icon}
         </div>
@@ -659,9 +659,6 @@ export default function AppPage() {
             title="Bill"
             iconSize="extra-large"
           />
-          <Link href="/add-money" className="col-span-3 block">
-            <img src="/banners/add-money-banner.png" alt="Add Money" className="w-full rounded-2xl" />
-          </Link>
           <FeatureButton
             href="/monthly-budget"
             icon={
@@ -686,6 +683,9 @@ export default function AppPage() {
             title="Edu Fee"
             iconSize="extra-large"
           />
+          <Link href="/add-money" className="col-span-3 block">
+            <img src="/banners/add-money-banner.png" alt="Add Money" className="w-full rounded-2xl" />
+          </Link>
           <FeatureButton
             href="/air-tickets"
             icon={
