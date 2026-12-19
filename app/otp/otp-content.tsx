@@ -150,6 +150,26 @@ export default function OTPContent() {
     return () => controller.abort()
   }, [phoneNumber, verifyOTP])
 
+  // Android Chrome: read the SMS code directly (Web OTP API) when the browser supports it.
+  useEffect(() => {
+    if (typeof window === "undefined" || !("OTPCredential" in window) || !navigator.credentials) return
+    const controller = new AbortController()
+    navigator.credentials
+      .get({ otp: { transport: ["sms"] }, signal: controller.signal } as CredentialRequestOptions)
+      .then((credential) => {
+        const code = (credential as unknown as { code?: string } | null)?.code
+        if (code) {
+          const digits = code.replace(/\D/g, "").slice(0, OTP_LENGTH)
+          setOtp(digits)
+          if (digits.length === OTP_LENGTH) void verifyOTP(digits)
+        }
+      })
+      .catch(() => {
+        // Not supported or cancelled: the normal input still works.
+      })
+    return () => controller.abort()
+  }, [verifyOTP])
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const digits = e.target.value.replace(/\D/g, "").slice(0, OTP_LENGTH)
     setOtp(digits)
@@ -255,7 +275,8 @@ export default function OTPContent() {
               disabled={isVerifying}
               aria-label="৬ সংখ্যার যাচাইকরণ কোড"
               aria-invalid={hasError}
-              className="absolute inset-0 h-full w-full cursor-text bg-transparent text-base text-transparent caret-transparent opacity-0 outline-none"
+              name="one-time-code"
+              className="absolute inset-0 h-full w-full cursor-text bg-transparent text-base text-transparent caret-transparent outline-none"
             />
           </div>
 
