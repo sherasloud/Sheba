@@ -12,6 +12,16 @@ function shortTxId(id: string) {
   return full.length > 16 ? `${full.slice(0, 8)}…${full.slice(-6)}` : full
 }
 
+// Operator logos for recharge rows. Keys match the operator names stored in the recharge description.
+const OPERATOR_LOGOS: Record<string, string> = {
+  Grameenphone: '/images/grameenphone-logo.png',
+  Robi: '/images/robi-logo.jpeg',
+  Banglalink: '/images/banglalink-logo.png',
+  Airtel: '/images/airtel-logo.png',
+  Teletalk: '/images/teletalk-logo.webp',
+  Skitto: '/images/skitto-official-logo.png',
+}
+
 export default function InboxPage() {
   const router = useRouter()
   const [activeTab, setActiveTab] = useState('transactions')
@@ -253,14 +263,19 @@ export default function InboxPage() {
                   
                   const userProfilePic = transactionProfilePics[otherPhone]
                   const displayChar = otherPhone ? otherPhone.charAt(0).toUpperCase() : null
+                  const isRecharge = tx.type === 'recharge'
+                  const operatorName = isRecharge ? String(tx.description || '').split(' mobile recharge')[0] : ''
+                  const operatorLogo = OPERATOR_LOGOS[operatorName]
 
                   return (
                     <div
                       key={tx.id}
                       className="flex items-center gap-4 p-2 bg-white mx-2 my-0 hover:bg-gray-50 transition"
                     >
-                      <div className={`w-12 h-12 rounded-full ${bgColor} flex items-center justify-center text-white font-bold text-sm flex-shrink-0 overflow-hidden`}>
-                        {userProfilePic ? (
+                      <div className={`w-12 h-12 rounded-full ${operatorLogo ? 'bg-white border border-gray-200' : bgColor} flex items-center justify-center text-white font-bold text-sm flex-shrink-0 overflow-hidden`}>
+                        {operatorLogo ? (
+                          <img src={operatorLogo} alt={operatorName} className="w-full h-full object-contain p-1.5" />
+                        ) : userProfilePic ? (
                           <img src={userProfilePic} alt={otherPhone || 'Profile'} className="w-full h-full object-cover" />
   ) : displayChar ? (
   displayChar
@@ -271,7 +286,7 @@ export default function InboxPage() {
                       
                       <div className="flex-1 min-w-0">
                         <p className="font-semibold text-gray-900">
-                          {isReceived ? 'Received' : tx.type === 'transfer' ? 'Send Money' : tx.type === 'cashout' ? 'Cashout' : 'Payment'}
+                          {isReceived ? 'Received' : tx.type === 'transfer' ? 'Send Money' : tx.type === 'cashout' ? 'Cashout' : isRecharge ? 'Recharge' : 'Payment'}
                         </p>
                         <p className="text-sm text-gray-600">
                           {isReceived ? 'From' : 'To'} {otherPhone}
