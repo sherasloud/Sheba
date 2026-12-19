@@ -8,14 +8,15 @@ import { bangladeshBanks } from "@/lib/bangladesh-banks"
 export default function BankTransferPage() {
   return (
     <div className="flex min-h-screen flex-col bg-white">
-      <header className="sticky top-0 z-10 flex items-center gap-4 bg-[#29a9eb] px-4 py-4 text-white">
+      <header className="sticky top-0 z-10 flex items-center justify-between bg-white px-4 py-4 text-[#38afe8] border-b border-[#edf0f3]">
         <Link href="/" aria-label="ফিরে যান" className="flex">
           <ArrowLeft className="h-6 w-6" />
         </Link>
-        <h1 className="text-lg font-medium">Bank Transfer</h1>
+        <h1 className="flex-1 text-center text-lg font-medium">Bank Transfer</h1>
+        <span className="w-6" />
       </header>
       <main className="flex flex-1 flex-col gap-2 px-4 py-4">
-        <p className="px-1 text-sm text-gray-500">ব্যাংক বেছে নিন</p>
+        <h2 className="py-4 text-center text-[36px] font-normal leading-tight text-[#38afe8]">ব্যাংক নির্বাচন করুন</h2>
         {bangladeshBanks.map((bank) => (
           <div key={bank.name} className="flex items-center gap-4 border-b border-[#eef1f5] px-1 py-3">
             {bank.logo ? (
