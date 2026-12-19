@@ -480,7 +480,6 @@ export default function RechargePage() {
         <div className="p-6 flex flex-col flex-1">
           <div className="text-2xl font-bold mb-2">Select Type</div>
           <div className="text-gray-600 mb-2">Operator: {selectedOperator}</div>
-          <p className="mb-6 text-sm text-gray-500">Success TopUp supports prepaid and postpaid airtime. Bundles and offers aren&apos;t available through this provider.</p>
 
           <div className="space-y-4">
             {rechargeTypes.map((type) => (
