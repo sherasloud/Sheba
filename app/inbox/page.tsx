@@ -12,14 +12,15 @@ function shortTxId(id: string) {
   return full.length > 16 ? `${full.slice(0, 8)}…${full.slice(-6)}` : full
 }
 
-// Operator logos for recharge rows. Keys match the operator names stored in the recharge description.
-const OPERATOR_LOGOS: Record<string, string> = {
-  Grameenphone: '/images/grameenphone-logo.png',
-  Robi: '/images/robi-logo.jpeg',
-  Banglalink: '/images/banglalink-logo.png',
-  Airtel: '/images/airtel-logo.png',
-  Teletalk: '/images/teletalk-logo.webp',
-  Skitto: '/images/skitto-official-logo.png',
+// Operator logo chosen by the mobile number prefix (013/017 GP, 014/019 Banglalink, 015 Teletalk, 016 Airtel, 018 Robi).
+const OPERATOR_LOGO_BY_PREFIX: Record<string, string> = {
+  '013': '/images/grameenphone-logo.png',
+  '017': '/images/grameenphone-logo.png',
+  '014': '/images/banglalink-logo.png',
+  '019': '/images/banglalink-logo.png',
+  '015': '/images/teletalk-logo.webp',
+  '016': '/images/airtel-logo.png',
+  '018': '/images/robi-logo.jpeg',
 }
 
 export default function InboxPage() {
@@ -264,8 +265,8 @@ export default function InboxPage() {
                   const userProfilePic = transactionProfilePics[otherPhone]
                   const displayChar = otherPhone ? otherPhone.charAt(0).toUpperCase() : null
                   const isRecharge = tx.type === 'recharge'
-                  const operatorName = isRecharge ? String(tx.description || '').split(' mobile recharge')[0] : ''
-                  const operatorLogo = OPERATOR_LOGOS[operatorName]
+                  const rechargePhone = isRecharge ? String(otherPhone || '') : ''
+                  const operatorLogo = isRecharge ? OPERATOR_LOGO_BY_PREFIX[rechargePhone.slice(0, 3)] : undefined
 
                   return (
                     <div
@@ -274,7 +275,7 @@ export default function InboxPage() {
                     >
                       <div className={`w-12 h-12 rounded-full ${operatorLogo ? 'bg-white border border-gray-200' : bgColor} flex items-center justify-center text-white font-bold text-sm flex-shrink-0 overflow-hidden`}>
                         {operatorLogo ? (
-                          <img src={operatorLogo} alt={operatorName} className="w-full h-full object-contain p-1.5" />
+                          <img src={operatorLogo} alt="Operator" className="w-full h-full object-contain p-1.5" />
                         ) : userProfilePic ? (
                           <img src={userProfilePic} alt={otherPhone || 'Profile'} className="w-full h-full object-cover" />
   ) : displayChar ? (
