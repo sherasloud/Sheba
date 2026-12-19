@@ -5,8 +5,8 @@ import "server-only"
 // Every endpoint is POST with a JSON body. Credentials go in the body, never in the URL.
 //
 // Required env vars (server only, never NEXT_PUBLIC_):
-//   SUCCESSTOPUP_KEY     public API key
-//   SUCCESSTOPUP_SECRET  secret key
+//   SUCCESSTOPUP_KEY     public API key   (or SUCCESS_API_KEY)
+//   SUCCESSTOPUP_SECRET  secret key      (or SUCCESS_SECRET)
 // Optional:
 //   SUCCESSTOPUP_SANDBOX=true   use the sandbox URL (fake balance, no real recharge)
 //   SUCCESSTOPUP_BASE_URL       override the base URL entirely
@@ -37,10 +37,11 @@ function getBaseUrl(): string {
 }
 
 function getCredentials() {
-  const successtopup_key = process.env.SUCCESSTOPUP_KEY
-  const successtopup_secret = process.env.SUCCESSTOPUP_SECRET
+  // Accept both the documented names and the names already set in Vercel.
+  const successtopup_key = process.env.SUCCESSTOPUP_KEY || process.env.SUCCESS_API_KEY
+  const successtopup_secret = process.env.SUCCESSTOPUP_SECRET || process.env.SUCCESS_SECRET
   if (!successtopup_key || !successtopup_secret) {
-    throw new Error("Success TopUp credentials are not configured (SUCCESSTOPUP_KEY / SUCCESSTOPUP_SECRET).")
+    throw new Error("Success TopUp credentials are not configured (SUCCESSTOPUP_KEY/SECRET or SUCCESS_API_KEY/SECRET).")
   }
   return { successtopup_key, successtopup_secret }
 }
