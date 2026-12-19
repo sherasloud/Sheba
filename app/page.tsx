@@ -3,7 +3,7 @@
 import type React from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { CheckCircle, ArrowLeft, Bot, Bell } from "lucide-react"
+import { CheckCircle, ArrowLeft, Bot, Bell, Landmark } from "lucide-react"
 import { useEffect, useState, useCallback, useRef } from "react"
 import { getCurrentUserAccount, getCurrentUser } from "@/lib/account-manager"
 import { VerifiedBadge } from "@/components/verified-badge"
@@ -629,17 +629,12 @@ export default function AppPage() {
           />
 
           <FeatureButton
-            href="/monthly-budget"
-            icon={
-              <img
-                src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Untitled%20design%20%2873%29-Wggx68AVJrS0LO5ulwzCBo8U8HFeOX.png"
-                alt="Budget"
-                className="w-12 h-12 object-contain"
-              />
-            }
-            title="Budget"
+            href="/sheba-to-bank"
+            icon={<Landmark className="w-12 h-12 text-[#38afe8]" strokeWidth={1.6} aria-label="Bank Transfer" />}
+            title="Bank Transfer"
             iconSize="extra-large"
           />
+
           <FeatureButton
             href="/payment"
             icon={
@@ -652,6 +647,22 @@ export default function AppPage() {
             title="Payment"
             iconSize="extra-large"
           />
+          <FeatureButton
+            href="/monthly-budget"
+            icon={
+              <img
+                src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Untitled%20design%20%2873%29-Wggx68AVJrS0LO5ulwzCBo8U8HFeOX.png"
+                alt="Budget"
+                className="w-12 h-12 object-contain"
+              />
+            }
+            title="Budget"
+            iconSize="extra-large"
+          />
+
+          <Link href="/add-money" className="col-span-3 block">
+            <img src="/banners/add-money-banner.png" alt="Add Money" className="w-full rounded-2xl" />
+          </Link>
           <FeatureButton
             href="/bill"
             icon={
