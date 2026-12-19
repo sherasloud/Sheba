@@ -648,22 +648,6 @@ export default function AppPage() {
             iconSize="extra-large"
           />
           <FeatureButton
-            href="/monthly-budget"
-            icon={
-              <img
-                src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Untitled%20design%20%2873%29-Wggx68AVJrS0LO5ulwzCBo8U8HFeOX.png"
-                alt="Budget"
-                className="w-12 h-12 object-contain"
-              />
-            }
-            title="Budget"
-            iconSize="extra-large"
-          />
-
-          <Link href="/add-money" className="col-span-3 block">
-            <img src="/banners/add-money-banner.png" alt="Add Money" className="w-full rounded-2xl" />
-          </Link>
-          <FeatureButton
             href="/bill"
             icon={
               <img
@@ -673,6 +657,21 @@ export default function AppPage() {
               />
             }
             title="Bill"
+            iconSize="extra-large"
+          />
+          <Link href="/add-money" className="col-span-3 block">
+            <img src="/banners/add-money-banner.png" alt="Add Money" className="w-full rounded-2xl" />
+          </Link>
+          <FeatureButton
+            href="/monthly-budget"
+            icon={
+              <img
+                src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Untitled%20design%20%2873%29-Wggx68AVJrS0LO5ulwzCBo8U8HFeOX.png"
+                alt="Budget"
+                className="w-12 h-12 object-contain"
+              />
+            }
+            title="Budget"
             iconSize="extra-large"
           />
           <FeatureButton
