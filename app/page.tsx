@@ -487,7 +487,7 @@ export default function AppPage() {
         {...linkProps}
       >
         <div
-          className="mb-2 flex items-center justify-center transition-transform duration-200 active:scale-95 [&>img]:h-14 [&>img]:w-14 [&>img]:object-contain [&>img]:mix-blend-multiply [&>svg]:h-11 [&>svg]:w-11"
+          className="mb-2 flex h-14 w-14 items-center justify-center transition-transform duration-200 active:scale-95 [&>img]:h-full [&>img]:w-full [&>img]:object-contain [&>img]:mix-blend-multiply [&>svg]:h-11 [&>svg]:w-11"
         >
           {icon}
         </div>
@@ -571,7 +571,7 @@ export default function AppPage() {
           </div>
         )}
 
-        <div className="grid grid-cols-3 gap-x-4 gap-y-10 px-5 pb-3 pt-[26px]">
+        <div className="grid grid-cols-3 gap-x-4 gap-y-12 px-5 pb-3 pt-[26px]">
           <FeatureButton
             href="/send-money"
             icon={
