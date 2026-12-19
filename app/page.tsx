@@ -571,7 +571,7 @@ export default function AppPage() {
           </div>
         )}
 
-        <div className="grid grid-cols-3 gap-x-4 gap-y-7 px-5 pb-3 pt-[26px]">
+        <div className="grid grid-cols-3 gap-x-4 gap-y-10 px-5 pb-3 pt-[26px]">
           <FeatureButton
             href="/send-money"
             icon={
