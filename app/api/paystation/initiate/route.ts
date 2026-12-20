@@ -16,7 +16,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, message: "Amount must be a whole number between 10 and 9,000,000, and phone number is required" }, { status: 400 })
     }
 
-    const merchantId = process.env.PAYSTATION_MERCHANT_ID
+    const merchantId = process.env.PAYSTATION_MERCHANT_ID || process.env.PAYSTATTION_MERCHANT_ID
     const password = process.env.PAYSTATION_PASSWORD
     if (!merchantId || !password) {
       console.error("[v0] PayStation merchant credentials are not configured")
