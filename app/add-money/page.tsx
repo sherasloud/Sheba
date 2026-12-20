@@ -23,6 +23,7 @@ export default function AddMoneyPage() {
   const [cardBalance, setCardBalance] = useState(0)
   const [isLoading, setIsLoading] = useState(false)
   const [redirecting, setRedirecting] = useState(false)
+  const [checkoutUrl, setCheckoutUrl] = useState("")
   const [confirmPayment, setConfirmPayment] = useState(false)
   const checkoutStartedRef = useRef(false)
   const [transactionIdCopied, setTransactionIdCopied] = useState(false)
@@ -300,7 +301,8 @@ if (Number(amount) > 9000000) {
 
       localStorage.setItem("paystationInvoice", result.invoiceNumber)
       localStorage.setItem("paystationAmount", String(amount))
-      window.location.assign(result.redirectUrl)
+      setCheckoutUrl(result.redirectUrl)
+      setIsLoading(false)
     } catch {
       checkoutStartedRef.current = false
       setIsLoading(false)
@@ -525,13 +527,33 @@ if (Number(amount) > 9000000) {
         </div>
       )}
 
-      {redirecting && (
-        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-white px-6 text-center">
-          <Image src="/images/sheba-headline-logo.jpeg" alt="Sheba" width={160} height={48} className="h-12 w-auto object-contain" priority />
-          <div className="h-10 w-10 animate-spin rounded-full border-4 border-[#38afe8]/20 border-t-[#38afe8]" aria-hidden="true" />
-          <p className="text-xl font-semibold text-[#38afe8]">পেমেন্ট পেজে যাচ্ছি...</p>
-          <p className="text-sm text-[#6b7280]">অনুগ্রহ করে অপেক্ষা করুন, পেজ বন্ধ করবেন না।</p>
-        </div>
+      {redirecting && checkoutUrl && (
+        <section className="fixed inset-0 z-50 flex flex-col bg-white" aria-label="PayStation secure checkout">
+          <div className="flex shrink-0 items-center justify-between border-b border-slate-200 px-4 py-3">
+            <div className="flex items-center gap-3">
+              <Image src="/images/sheba-headline-logo.jpeg" alt="Sheba" width={120} height={36} className="h-8 w-auto object-contain" priority />
+              <span className="text-sm font-medium text-slate-700">নিরাপদ পেমেন্ট</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setCheckoutUrl("")
+                setRedirecting(false)
+                checkoutStartedRef.current = false
+              }}
+              className="rounded-full px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100"
+            >
+              বন্ধ করুন
+            </button>
+          </div>
+          <iframe
+            title="PayStation secure payment checkout"
+            src={checkoutUrl}
+            className="min-h-0 w-full flex-1 border-0"
+            allow="payment *"
+            referrerPolicy="strict-origin-when-cross-origin"
+          />
+        </section>
       )}
       <div className="flex items-center bg-white px-5 py-5">
         <button onClick={() => router.push("/")} className="text-[#38afe8]" aria-label="Back">
