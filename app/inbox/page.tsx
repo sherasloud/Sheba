@@ -273,9 +273,9 @@ export default function InboxPage() {
                       key={tx.id}
                       className="flex items-center gap-4 p-2 bg-white mx-2 my-0 hover:bg-gray-50 transition"
                     >
-                      <div className={`w-12 h-12 rounded-full ${operatorLogo ? 'bg-white border border-gray-200' : bgColor} flex items-center justify-center text-white font-bold text-sm flex-shrink-0 overflow-hidden`}>
+                      <div className={`w-12 h-12 ${operatorLogo ? 'rounded-xl' : `rounded-full ${bgColor}`} flex items-center justify-center text-white font-bold text-sm flex-shrink-0 overflow-hidden`}>
                         {operatorLogo ? (
-                          <img src={operatorLogo} alt="Operator" className="w-full h-full object-contain p-1.5" />
+                          <img src={operatorLogo} alt="Operator" className="w-full h-full object-contain" />
                         ) : userProfilePic ? (
                           <img src={userProfilePic} alt={otherPhone || 'Profile'} className="w-full h-full object-cover" />
   ) : displayChar ? (
