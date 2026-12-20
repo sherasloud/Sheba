@@ -257,6 +257,8 @@ export default function InboxPage() {
               <div className="space-y-0">
                 {transactions.map((tx: any, index: number) => {
                   const isReceived = tx.description?.includes('Received from')
+                  const isAddMoney = tx.type === 'add_money'
+                  const isCredit = isReceived || isAddMoney
                   const otherPhone = tx.description?.split(' ')?.pop() || tx.phonenumber
                   const colors = ['bg-purple-500', 'bg-green-500', 'bg-pink-500', 'bg-red-500', 'bg-orange-500']
                   const hash = (otherPhone?.charCodeAt(0) || 0) % colors.length
@@ -287,7 +289,7 @@ export default function InboxPage() {
                       
                       <div className="flex-1 min-w-0">
                         <p className="font-semibold text-gray-900">
-                          {isReceived ? 'Received' : tx.type === 'transfer' ? 'Send Money' : tx.type === 'cashout' ? 'Cashout' : isRecharge ? 'Recharge' : 'Payment'}
+                          {isReceived ? 'Received' : isAddMoney ? 'Add Money' : tx.type === 'transfer' ? 'Send Money' : tx.type === 'cashout' ? 'Cashout' : isRecharge ? 'Recharge' : 'Payment'}
                         </p>
                         <p className="text-sm text-gray-600">
                           {isReceived ? 'From' : 'To'} {otherPhone}
@@ -319,8 +321,8 @@ export default function InboxPage() {
                       </div>
                       
                       <div className="text-right flex-shrink-0">
-                        <p className={`font-bold text-lg ${isReceived ? 'text-blue-600' : 'text-red-600'}`}>
-                          {isReceived ? '+' : '-'}৳{Number(tx.amount).toLocaleString('bn-BD')}
+                        <p className={`font-bold text-lg ${isCredit ? 'text-blue-600' : 'text-red-600'}`}>
+                          {isCredit ? '+' : '-'}৳{Number(tx.amount).toLocaleString('bn-BD')}
                         </p>
                         {tx.description?.includes('Fee:') && (
                           <p className="text-xs text-gray-600 mt-1">
