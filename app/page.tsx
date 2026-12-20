@@ -502,6 +502,8 @@ export default function AppPage() {
     >
       <div className="h-4 bg-white" />
 
+
+      <main className="min-h-0 flex-1 overflow-y-auto bg-white px-4 pb-40 pt-2">
       <header className="bg-white px-5 pb-10 pt-1">
         <div className="flex items-center justify-between">
           <div className="w-10" />
@@ -525,8 +527,6 @@ export default function AppPage() {
   </div>
       {balanceError && <p className="px-5 pb-4 text-center text-sm text-red-600">{balanceError}</p>}
       </header>
-
-      <main className="min-h-0 flex-1 overflow-y-auto bg-white px-4 pb-40 pt-8">
         <div className="relative overflow-hidden rounded-[22px] shadow-[0_8px_22px_rgba(30,64,88,0.12)] select-none" onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
           <Link href={allBanners[currentBannerIndex].link} className="block">
             <img
