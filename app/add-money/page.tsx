@@ -23,6 +23,7 @@ export default function AddMoneyPage() {
   const [cardBalance, setCardBalance] = useState(0)
   const [isLoading, setIsLoading] = useState(false)
   const [redirecting, setRedirecting] = useState(false)
+  const [checkoutUrl, setCheckoutUrl] = useState("")
   const [confirmPayment, setConfirmPayment] = useState(false)
   const checkoutStartedRef = useRef(false)
   const [transactionIdCopied, setTransactionIdCopied] = useState(false)
@@ -300,7 +301,21 @@ if (Number(amount) > 9000000) {
 
       localStorage.setItem("paystationInvoice", result.invoiceNumber)
       localStorage.setItem("paystationAmount", String(amount))
-      window.location.assign(result.redirectUrl)
+      setCheckoutUrl(result.redirectUrl)
+
+      try {
+        // PayStation blocks embedded checkout pages; move the top-level browser out of the iframe.
+        const checkoutWindow = window.top ?? window
+        checkoutWindow.location.assign(result.redirectUrl)
+      } catch {
+        setRedirecting(false)
+        setIsLoading(false)
+      }
+
+      window.setTimeout(() => {
+        setRedirecting(false)
+        setIsLoading(false)
+      }, 1500)
     } catch {
       checkoutStartedRef.current = false
       setIsLoading(false)
@@ -530,6 +545,15 @@ if (Number(amount) > 9000000) {
           <Image src="/images/sheba-headline-logo.jpeg" alt="Sheba" width={120} height={36} className="h-8 w-auto object-contain" priority />
           <p className="text-base font-medium text-slate-700">PayStation-এর নিরাপদ checkout-এ নেওয়া হচ্ছে…</p>
           <span className="sr-only">পেমেন্ট পেজ লোড হচ্ছে</span>
+        </section>
+      )}
+      {checkoutUrl && !redirecting && (
+        <section className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-5 bg-white px-6 text-center" aria-label="PayStation checkout">
+          <Image src="/images/sheba-headline-logo.jpeg" alt="Sheba" width={120} height={36} className="h-8 w-auto object-contain" priority />
+          <p className="text-base font-medium text-slate-700">পেমেন্ট পেজটি স্বয়ংক্রিয়ভাবে না খুললে নিচের বোতামটি চাপুন।</p>
+          <a href={checkoutUrl} target="_top" rel="noopener noreferrer" className="w-full max-w-sm rounded-full bg-sky-500 px-6 py-4 text-base font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700">
+            নিরাপদ পেমেন্টে যান
+          </a>
         </section>
       )}
       <div className="flex items-center bg-white px-5 py-5">
