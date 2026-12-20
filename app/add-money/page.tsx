@@ -23,7 +23,6 @@ export default function AddMoneyPage() {
   const [cardBalance, setCardBalance] = useState(0)
   const [isLoading, setIsLoading] = useState(false)
   const [redirecting, setRedirecting] = useState(false)
-  const [checkoutUrl, setCheckoutUrl] = useState("")
   const [confirmPayment, setConfirmPayment] = useState(false)
   const checkoutStartedRef = useRef(false)
   const [transactionIdCopied, setTransactionIdCopied] = useState(false)
@@ -301,12 +300,7 @@ if (Number(amount) > 9000000) {
 
       localStorage.setItem("paystationInvoice", result.invoiceNumber)
       localStorage.setItem("paystationAmount", String(amount))
-      if (selectedCardType.trim().toLowerCase() === "visa") {
-        window.location.assign(result.redirectUrl)
-        return
-      }
-      setCheckoutUrl(result.redirectUrl)
-      setIsLoading(false)
+      window.location.assign(result.redirectUrl)
     } catch {
       checkoutStartedRef.current = false
       setIsLoading(false)
@@ -531,32 +525,11 @@ if (Number(amount) > 9000000) {
         </div>
       )}
 
-      {redirecting && checkoutUrl && (
-        <section className="fixed inset-0 z-50 flex flex-col bg-white" aria-label="PayStation secure checkout">
-          <div className="flex shrink-0 items-center justify-between border-b border-slate-200 px-4 py-3">
-            <div className="flex items-center gap-3">
-              <Image src="/images/sheba-headline-logo.jpeg" alt="Sheba" width={120} height={36} className="h-8 w-auto object-contain" priority />
-              <span className="text-sm font-medium text-slate-700">নিরাপদ পেমেন্ট</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setCheckoutUrl("")
-                setRedirecting(false)
-                checkoutStartedRef.current = false
-              }}
-              className="rounded-full px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100"
-            >
-              বন্ধ করুন
-            </button>
-          </div>
-          <iframe
-            title="PayStation secure payment checkout"
-            src={checkoutUrl}
-            className="min-h-0 w-full flex-1 border-0"
-            allow="payment *"
-            referrerPolicy="strict-origin-when-cross-origin"
-          />
+      {redirecting && (
+        <section className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-white px-6 text-center" aria-label="PayStation secure checkout" aria-live="polite" role="status">
+          <Image src="/images/sheba-headline-logo.jpeg" alt="Sheba" width={120} height={36} className="h-8 w-auto object-contain" priority />
+          <p className="text-base font-medium text-slate-700">PayStation-এর নিরাপদ checkout-এ নেওয়া হচ্ছে…</p>
+          <span className="sr-only">পেমেন্ট পেজ লোড হচ্ছে</span>
         </section>
       )}
       <div className="flex items-center bg-white px-5 py-5">
