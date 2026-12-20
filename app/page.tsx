@@ -504,7 +504,7 @@ export default function AppPage() {
 
 
       <main className="min-h-0 flex-1 overflow-y-auto bg-white px-4 pb-40 pt-2">
-      <header className="bg-white px-5 pb-10 pt-1">
+      <header className="bg-white px-5 pb-24 pt-1">
         <div className="flex items-center justify-between">
           <div className="w-10" />
           <img src="/images/sheba-headline-logo.jpeg" alt="সেবা" className="h-11 w-auto object-contain" />
