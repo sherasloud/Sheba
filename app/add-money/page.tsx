@@ -301,6 +301,10 @@ if (Number(amount) > 9000000) {
 
       localStorage.setItem("paystationInvoice", result.invoiceNumber)
       localStorage.setItem("paystationAmount", String(amount))
+      if (selectedCardType.trim().toLowerCase() === "visa") {
+        window.location.assign(result.redirectUrl)
+        return
+      }
       setCheckoutUrl(result.redirectUrl)
       setIsLoading(false)
     } catch {
