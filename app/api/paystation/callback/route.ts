@@ -26,7 +26,7 @@ async function handleCallback(request: Request, callbackData: Record<string, unk
     return NextResponse.redirect(new URL(`/add-money?payment=failed&invoice=${encodeURIComponent(invoiceNumber)}`, url.origin))
   }
 
-  const merchantId = process.env.PAYSTATION_MERCHANT_ID || process.env.PAYSTATION_STORE_ID
+  const merchantId = process.env.PAYSTATION_MERCHANT_ID || process.env.PAYSTATION_STORE_ID || process.env.PAYSTATTION_MERCHANT_ID
   const password = process.env.PAYSTATION_PASSWORD
   if (!merchantId || !password || !invoiceNumber) {
     return NextResponse.redirect(new URL(`/add-money?payment=failed`, url.origin))
