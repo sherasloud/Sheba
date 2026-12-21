@@ -282,7 +282,7 @@ export default function InboxPage() {
                       key={tx.id}
                       className="flex items-center gap-4 p-2 bg-white mx-2 my-0 hover:bg-gray-50 transition"
                     >
-                      <div className={`w-12 h-12 ${iconLogo ? 'rounded-xl' : addMoneyNoLogo ? 'rounded-full bg-[#38afe8]' : `rounded-full ${bgColor}`} flex items-center justify-center text-white font-bold text-sm flex-shrink-0 overflow-hidden`}>
+                      <div className={`w-12 h-12 ${iconLogo ? 'rounded-xl' : addMoneyNoLogo || isReceived ? 'rounded-full bg-[#38afe8]' : `rounded-full ${bgColor}`} flex items-center justify-center text-white font-bold text-sm flex-shrink-0 overflow-hidden`}>
                         {iconLogo ? (
                           <img src={iconLogo} alt={cardBrand || 'Operator'} className="w-full h-full object-contain" />
                         ) : addMoneyNoLogo ? (
