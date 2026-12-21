@@ -259,6 +259,7 @@ export default function InboxPage() {
                   const isReceived = tx.description?.includes('Received from')
                   const isAddMoney = tx.type === 'add_money'
                   const isCredit = isReceived || isAddMoney
+                  const isFailed = tx.status === 'failed'
                   const otherPhone = tx.description?.split(' ')?.pop() || tx.phonenumber
                   const colors = ['bg-purple-500', 'bg-green-500', 'bg-pink-500', 'bg-red-500', 'bg-orange-500']
                   const hash = (otherPhone?.charCodeAt(0) || 0) % colors.length
@@ -289,7 +290,7 @@ export default function InboxPage() {
                       
                       <div className="flex-1 min-w-0">
                         <p className="font-semibold text-gray-900">
-                          {isReceived ? 'Received' : isAddMoney ? 'Add Money' : tx.type === 'transfer' ? 'Send Money' : tx.type === 'cashout' ? 'Cashout' : isRecharge ? 'Recharge' : 'Payment'}
+                          {isReceived ? 'Received' : isAddMoney ? 'Add Money' : tx.type === 'transfer' ? 'Send Money' : tx.type === 'cashout' ? 'Cashout' : isRecharge ? 'Recharge' : 'Payment'}{isFailed && <span className="ml-1 text-sm font-normal text-gray-500">(ব্যর্থ, ফেরত দেওয়া হয়েছে)</span>}
                         </p>
                         <p className="text-sm text-gray-600">
                           {isReceived ? 'From' : 'To'} {otherPhone}
@@ -321,8 +322,8 @@ export default function InboxPage() {
                       </div>
                       
                       <div className="text-right flex-shrink-0">
-                        <p className={`font-bold text-lg ${isCredit ? 'text-blue-600' : 'text-red-600'}`}>
-                          {isCredit ? '+' : '-'}৳{Number(tx.amount).toLocaleString('bn-BD')}
+                        <p className={`font-bold text-lg ${isFailed ? 'text-gray-400 line-through' : isCredit ? 'text-blue-600' : 'text-red-600'}`}>
+                          {isFailed ? '' : isCredit ? '+' : '-'}৳{Number(tx.amount).toLocaleString('bn-BD')}
                         </p>
                         {tx.description?.includes('Fee:') && (
                           <p className="text-xs text-gray-600 mt-1">
