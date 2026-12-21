@@ -266,14 +266,14 @@ export default function BillPage() {
       )}
 
   {step === 2 && (
-  <div className="flex flex-1 flex-col bg-white px-6 pb-10 pt-6 sm:px-10">
+  <div className="flex flex-1 flex-col bg-white px-6 pb-10 pt-2 sm:px-10">
   <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col">
   <button onClick={() => setStep(1)} className="mb-4 flex w-fit items-center gap-2 text-sm font-medium text-[#142033]" aria-label="Back to bill categories">
   <ArrowLeft size={22} strokeWidth={1.8} />
   Back
   </button>
   <div className="mb-3 text-center">
-  <p className="mb-4 text-5xl font-normal tracking-tight text-[#36aaf0] sm:text-6xl">বিল পরিশোধ</p>
+  <p className="mb-2 text-5xl font-normal tracking-tight text-[#36aaf0] sm:text-6xl">বিল পরিশোধ</p>
   <p className="mt-3 text-sm leading-6 text-slate-500">যে বিদ্যুৎ অ্যাকাউন্টের বিল পরিশোধ করতে চান, সেটি নির্বাচন করুন।</p>
   </div>
   <div className="flex flex-col">
