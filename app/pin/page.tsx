@@ -255,13 +255,13 @@ export default function PinPage() {
       </section>
 
       <div className="mt-auto shrink-0 px-4 pb-[max(env(safe-area-inset-bottom),1rem)] sm:px-6 sm:pb-6">
-        <div className="mx-auto grid w-full max-w-sm grid-cols-3 justify-items-center gap-y-2 px-3 sm:gap-y-3 sm:px-8">
+        <div className="mx-auto grid w-full max-w-sm grid-cols-3 justify-items-center gap-y-6 px-3 sm:gap-y-6 sm:px-8">
           {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((number) => (
             <button
               key={number}
               onClick={() => handlePinInput(number.toString())}
               type="button"
-              className="flex h-14 w-14 touch-manipulation select-none items-center justify-center text-4xl font-semibold text-[#10141c] transition-colors hover:text-[#38afe8] active:scale-95 sm:h-16 sm:w-16"
+              className="flex h-16 w-16 touch-manipulation select-none items-center justify-center text-5xl font-normal text-[#10141c] transition-colors hover:text-[#38afe8] active:scale-95 sm:h-16 sm:w-16"
               disabled={isLoading}
             >
               {number}
@@ -274,7 +274,7 @@ export default function PinPage() {
             type="button"
             aria-label="0"
             onClick={() => handlePinInput("0")}
-            className="flex h-14 w-14 touch-manipulation select-none items-center justify-center text-4xl font-semibold text-[#10141c] transition-colors hover:text-[#38afe8] active:scale-95 sm:h-16 sm:w-16"
+            className="flex h-16 w-16 touch-manipulation select-none items-center justify-center text-5xl font-normal text-[#10141c] transition-colors hover:text-[#38afe8] active:scale-95 sm:h-16 sm:w-16"
             disabled={isLoading}
           >
             0
