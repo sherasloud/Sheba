@@ -224,13 +224,13 @@ export default function PinPage() {
     <main id="pin-page" className="flex h-[100dvh] min-h-0 w-full flex-col overflow-hidden bg-white text-[#10141c]">
       <div className="h-[max(env(safe-area-inset-top),0.5rem)] shrink-0" aria-hidden="true" />
 
-      <div className="flex shrink-0 flex-col items-center py-1">
+      <div className="flex shrink-0 flex-col items-center pb-1 pt-[calc(0.25rem+0.3rem)]">
         <img src="/images/sheba-headline-logo.jpeg" alt="সেবা" className="h-12 w-auto object-contain sm:h-14" />
       </div>
 
       <section className="flex min-h-0 flex-1 flex-col items-center justify-center px-6 py-6">
         <div className="mb-4">
-          <h1 className="mb-3 text-center text-4xl font-bold text-[#10141c]">পিন দিন</h1>
+          <h1 className="mb-3 text-center text-4xl font-normal text-[#10141c]">পিন দিন</h1>
           <p className="text-center text-xl text-[#6b7280]">অ্যাকাউন্টে প্রবেশ করতে পিন লিখুন</p>
           <div className="mt-8 flex justify-center gap-7">
             {[0, 1, 2, 3, 4, 5].map((index) => (
