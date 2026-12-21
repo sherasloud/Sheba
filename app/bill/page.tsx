@@ -278,7 +278,7 @@ export default function BillPage() {
   </div>
   <div className={`flex flex-col ${selectedCategory === "gas" ? "flex-1 justify-evenly" : ""}`}>
   {filteredProviders.map((provider, index) => (
-  <button key={index} onClick={() => handleProviderSelect(provider)} className="group flex items-center gap-4 border-0 bg-white px-2 py-3 text-left transition hover:bg-[#f7fcff]">
+  <button key={index} onClick={() => handleProviderSelect(provider)} className={`group flex items-center gap-4 border-0 bg-white px-2 text-left transition hover:bg-[#f7fcff] ${selectedCategory === "gas" ? "py-3" : "py-5"}`}>
   <div className={`flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden bg-transparent ${provider.id === "sohoj-west-zone-postpaid" ? "rounded-full" : "rounded-none"}`}>
   {provider.isImage ? <img src={provider.icon || "/placeholder.svg"} alt={`${provider.name} logo`} className="h-14 w-14 object-contain" /> : <span className="text-xl text-white">{provider.icon}</span>}
   </div>
