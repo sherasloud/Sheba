@@ -276,7 +276,6 @@ if (Number(amount) > 9000000) {
 
     try {
       const userData = storedUserData
-      // Stop waiting after 25s so the user sees an error instead of an endless "redirecting" screen.
       const response = await fetch("/api/paystation/initiate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -302,25 +301,27 @@ if (Number(amount) > 9000000) {
       localStorage.setItem("paystationInvoice", result.invoiceNumber)
       localStorage.setItem("paystationAmount", String(amount))
       setCheckoutUrl(result.redirectUrl)
-
-      try {
-        // PayStation blocks embedded checkout pages; move the top-level browser out of the iframe.
-        const checkoutWindow = window.top ?? window
-        checkoutWindow.location.assign(result.redirectUrl)
-      } catch {
-        setRedirecting(false)
-        setIsLoading(false)
-      }
-
-      window.setTimeout(() => {
-        setRedirecting(false)
-        setIsLoading(false)
-      }, 1500)
+      setRedirecting(false)
+      setIsLoading(false)
     } catch {
       checkoutStartedRef.current = false
       setIsLoading(false)
       setRedirecting(false)
       setError("সংযোগ করা যাচ্ছে না। আবার চেষ্টা করুন।")
+    }
+  }
+
+  const handlePayStationFrameLoad = (event: React.SyntheticEvent<HTMLIFrameElement>) => {
+    try {
+      const frameUrl = new URL(event.currentTarget.contentWindow?.location.href || "")
+      if (frameUrl.origin !== window.location.origin) return
+
+      const paymentStatus = frameUrl.searchParams.get("payment")
+      if (["success", "failed", "pending"].includes(paymentStatus || "")) {
+        window.location.assign(frameUrl.href)
+      }
+    } catch {
+      // Cross-origin checkout pages cannot be inspected by the parent page.
     }
   }
 
@@ -548,12 +549,40 @@ if (Number(amount) > 9000000) {
         </section>
       )}
       {checkoutUrl && !redirecting && (
-        <section className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-5 bg-white px-6 text-center" aria-label="PayStation checkout">
-          <Image src="/images/sheba-headline-logo.jpeg" alt="Sheba" width={120} height={36} className="h-8 w-auto object-contain" priority />
-          <p className="text-base font-medium text-slate-700">পেমেন্ট পেজটি স্বয়ংক্রিয়ভাবে না খুললে নিচের বোতামটি চাপুন।</p>
-          <a href={checkoutUrl} target="_top" rel="noopener noreferrer" className="w-full max-w-sm rounded-full bg-sky-500 px-6 py-4 text-base font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700">
-            নিরাপদ পেমেন্টে যান
-          </a>
+        <section className="fixed inset-0 z-50 flex flex-col bg-white text-slate-900" role="dialog" aria-modal="true" aria-label="PayStation secure checkout">
+          <header className="flex shrink-0 items-center justify-between border-b border-slate-200 px-5 py-4">
+            <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Secure payment</h1>
+            <button
+              type="button"
+              onClick={() => {
+                setCheckoutUrl("")
+                setConfirmPayment(false)
+                checkoutStartedRef.current = false
+              }}
+              className="rounded-md border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500"
+            >
+              Back
+            </button>
+          </header>
+          <iframe
+            title="PayStation secure payment"
+            src={checkoutUrl}
+            onLoad={handlePayStationFrameLoad}
+            allow="payment"
+            referrerPolicy="strict-origin-when-cross-origin"
+            className="min-h-0 w-full flex-1 border-0 bg-white"
+          />
+          <footer className="flex shrink-0 flex-col items-center gap-2 border-t border-slate-200 px-4 py-3 text-center">
+            <p className="text-sm text-slate-600">পেমেন্ট iframe-এ না খুললে নিরাপদভাবে আলাদা পেজে খুলুন।</p>
+            <a
+              href={checkoutUrl}
+              target="_top"
+              rel="noopener noreferrer"
+              className="rounded-md px-3 py-2 text-sm font-semibold text-sky-700 underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700"
+            >
+              Open secure payment page
+            </a>
+          </footer>
         </section>
       )}
       <div className="flex items-center bg-white px-5 py-5">
