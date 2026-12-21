@@ -13,6 +13,8 @@ function shortTxId(id: string) {
 }
 
 // Operator logo chosen by the mobile number prefix (013/017 GP, 014/019 Banglalink, 015 Teletalk, 016 Airtel, 018 Robi).
+const CARD_LOGO_BY_BRAND: Record<string, string> = { VISA: '/images/visa-logo.png', MASTERCARD: '/images/mastercard-logo.png', AMEX: '/images/amex-logo.png' }
+
 const OPERATOR_LOGO_BY_PREFIX: Record<string, string> = {
   '013': '/images/grameenphone-logo.png',
   '017': '/images/grameenphone-logo.png',
@@ -270,15 +272,21 @@ export default function InboxPage() {
                   const isRecharge = tx.type === 'recharge'
                   const rechargePhone = isRecharge ? String(otherPhone || '') : ''
                   const operatorLogo = isRecharge ? OPERATOR_LOGO_BY_PREFIX[rechargePhone.slice(0, 3)] : undefined
+                  const cardBrand = isAddMoney ? tx.description?.match(/\b(VISA|MASTERCARD|AMEX)\b/)?.[1] : undefined
+                  const brandLogo = cardBrand ? CARD_LOGO_BY_BRAND[cardBrand] : undefined
+                  const iconLogo = operatorLogo || brandLogo
+                  const addMoneyNoLogo = isAddMoney && !iconLogo
 
                   return (
                     <div
                       key={tx.id}
                       className="flex items-center gap-4 p-2 bg-white mx-2 my-0 hover:bg-gray-50 transition"
                     >
-                      <div className={`w-12 h-12 ${operatorLogo ? 'rounded-xl' : `rounded-full ${bgColor}`} flex items-center justify-center text-white font-bold text-sm flex-shrink-0 overflow-hidden`}>
-                        {operatorLogo ? (
-                          <img src={operatorLogo} alt="Operator" className="w-full h-full object-contain" />
+                      <div className={`w-12 h-12 ${iconLogo ? 'rounded-xl' : addMoneyNoLogo ? 'rounded-full bg-[#38afe8]' : `rounded-full ${bgColor}`} flex items-center justify-center text-white font-bold text-sm flex-shrink-0 overflow-hidden`}>
+                        {iconLogo ? (
+                          <img src={iconLogo} alt={cardBrand || 'Operator'} className="w-full h-full object-contain" />
+                        ) : addMoneyNoLogo ? (
+                          <span className="text-2xl leading-none">+</span>
                         ) : userProfilePic ? (
                           <img src={userProfilePic} alt={otherPhone || 'Profile'} className="w-full h-full object-cover" />
   ) : displayChar ? (
