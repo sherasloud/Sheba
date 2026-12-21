@@ -568,7 +568,7 @@ if (Number(amount) > 9000000) {
             title="PayStation secure payment"
             src={checkoutUrl}
             onLoad={handlePayStationFrameLoad}
-            allow="payment"
+            allow="payment *"
             referrerPolicy="strict-origin-when-cross-origin"
             className="min-h-0 w-full flex-1 border-0 bg-white"
           />
