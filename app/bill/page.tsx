@@ -268,17 +268,17 @@ export default function BillPage() {
   {step === 2 && (
   <div className="flex flex-1 flex-col bg-white px-6 pb-10 pt-6 sm:px-10">
   <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col">
-  <button onClick={() => setStep(1)} className="mb-14 flex w-fit items-center gap-2 text-sm font-medium text-[#142033]" aria-label="Back to bill categories">
+  <button onClick={() => setStep(1)} className="mb-4 flex w-fit items-center gap-2 text-sm font-medium text-[#142033]" aria-label="Back to bill categories">
   <ArrowLeft size={22} strokeWidth={1.8} />
   Back
   </button>
-  <div className="mb-6 text-center">
+  <div className="mb-3 text-center">
   <p className="mb-4 text-5xl font-normal tracking-tight text-[#36aaf0] sm:text-6xl">বিল পরিশোধ</p>
   <p className="mt-3 text-sm leading-6 text-slate-500">যে বিদ্যুৎ অ্যাকাউন্টের বিল পরিশোধ করতে চান, সেটি নির্বাচন করুন।</p>
   </div>
   <div className="flex flex-col">
   {filteredProviders.map((provider, index) => (
-  <button key={index} onClick={() => handleProviderSelect(provider)} className="group flex items-center gap-3 border-0 bg-white px-2 py-2 text-left transition hover:bg-[#f7fcff]">
+  <button key={index} onClick={() => handleProviderSelect(provider)} className="group flex items-center gap-3 border-0 bg-white px-2 py-1 text-left transition hover:bg-[#f7fcff]">
   <div className={`flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden bg-transparent ${provider.id === "sohoj-west-zone-postpaid" ? "rounded-full" : "rounded-none"}`}>
   {provider.isImage ? <img src={provider.icon || "/placeholder.svg"} alt={`${provider.name} logo`} className="h-11 w-11 object-contain" /> : <span className="text-xl text-white">{provider.icon}</span>}
   </div>
