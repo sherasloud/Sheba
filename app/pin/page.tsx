@@ -224,7 +224,7 @@ export default function PinPage() {
     <main id="pin-page" className="flex h-[100dvh] min-h-0 w-full flex-col overflow-hidden bg-white text-[#10141c]">
       <div className="h-[max(env(safe-area-inset-top),0.5rem)] shrink-0" aria-hidden="true" />
 
-      <div className="flex shrink-0 flex-col items-center pb-1 pt-[calc(0.25rem+0.3rem)]">
+      <div className="flex shrink-0 flex-col items-center pb-1 pt-[6.55rem]">
         <img src="/images/sheba-headline-logo.jpeg" alt="সেবা" className="h-12 w-auto object-contain sm:h-14" />
       </div>
 
@@ -261,7 +261,7 @@ export default function PinPage() {
               key={number}
               onClick={() => handlePinInput(number.toString())}
               type="button"
-              className="flex h-16 w-16 touch-manipulation select-none items-center justify-center text-5xl font-normal text-[#10141c] transition-colors hover:text-[#38afe8] active:scale-95 sm:h-16 sm:w-16"
+              className="flex h-[3.75rem] w-[3.75rem] touch-manipulation select-none items-center justify-center text-[2.75rem] font-normal text-[#10141c] transition-colors hover:text-[#38afe8] active:scale-95 sm:h-16 sm:w-16"
               disabled={isLoading}
             >
               {number}
@@ -274,7 +274,7 @@ export default function PinPage() {
             type="button"
             aria-label="0"
             onClick={() => handlePinInput("0")}
-            className="flex h-16 w-16 touch-manipulation select-none items-center justify-center text-5xl font-normal text-[#10141c] transition-colors hover:text-[#38afe8] active:scale-95 sm:h-16 sm:w-16"
+            className="flex h-[3.75rem] w-[3.75rem] touch-manipulation select-none items-center justify-center text-[2.75rem] font-normal text-[#10141c] transition-colors hover:text-[#38afe8] active:scale-95 sm:h-16 sm:w-16"
             disabled={isLoading}
           >
             0
