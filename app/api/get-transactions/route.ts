@@ -14,7 +14,7 @@ export async function POST(request: NextRequest) {
 
     const trimmedPhone = String(phone).trim()
     const collection = await transactionsCollection()
-    const sorted = await collection.find({ phonenumber: trimmedPhone }).sort({ createdAt: -1 }).toArray()
+    const sorted = await collection.find({ phonenumber: trimmedPhone, status: { $ne: 'failed' } }).sort({ createdAt: -1 }).toArray()
 
     return NextResponse.json({
       success: true,
