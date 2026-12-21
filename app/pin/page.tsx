@@ -228,15 +228,15 @@ export default function PinPage() {
         <img src="/images/sheba-headline-logo.jpeg" alt="সেবা" className="h-12 w-auto object-contain sm:h-14" />
       </div>
 
-      <section className="flex flex-none flex-col items-center px-6 pb-2 pt-10">
+      <section className="flex min-h-0 flex-1 flex-col items-center justify-center px-6 py-6">
         <div className="mb-4">
-          <h1 className="mb-2 text-center text-3xl font-bold text-[#10141c]">পিন দিন</h1>
-          <p className="text-center text-lg text-[#6b7280]">অ্যাকাউন্টে প্রবেশ করতে পিন লিখুন</p>
-          <div className="mt-6 flex justify-center gap-6">
+          <h1 className="mb-3 text-center text-4xl font-bold text-[#10141c]">পিন দিন</h1>
+          <p className="text-center text-xl text-[#6b7280]">অ্যাকাউন্টে প্রবেশ করতে পিন লিখুন</p>
+          <div className="mt-8 flex justify-center gap-7">
             {[0, 1, 2, 3, 4, 5].map((index) => (
               <div
                 key={index}
-                className={`h-5 w-5 rounded-full transition-all duration-200 ${
+                className={`h-6 w-6 rounded-full transition-all duration-200 ${
                   index < pin.length ? "bg-[#10141c] scale-110" : "bg-[#e4e5e8]"
                 }`}
               />
@@ -254,14 +254,14 @@ export default function PinPage() {
         </button>
       </section>
 
-      <div className="mt-2 shrink-0 px-4 pb-[max(env(safe-area-inset-bottom),0.75rem)] sm:px-6 sm:pb-6">
-        <div className="mx-auto grid w-full max-w-sm grid-cols-3 justify-items-center gap-y-1 px-3 sm:gap-y-3 sm:px-8">
+      <div className="mt-auto shrink-0 px-4 pb-[max(env(safe-area-inset-bottom),1rem)] sm:px-6 sm:pb-6">
+        <div className="mx-auto grid w-full max-w-sm grid-cols-3 justify-items-center gap-y-2 px-3 sm:gap-y-3 sm:px-8">
           {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((number) => (
             <button
               key={number}
               onClick={() => handlePinInput(number.toString())}
               type="button"
-              className="flex h-14 w-14 touch-manipulation select-none items-center justify-center text-4xl font-semibold text-[#10141c] transition-colors hover:text-[#38afe8] active:scale-95 sm:h-16 sm:w-16"
+              className="flex h-16 w-16 touch-manipulation select-none items-center justify-center text-5xl font-semibold text-[#10141c] transition-colors hover:text-[#38afe8] active:scale-95 sm:h-16 sm:w-16"
               disabled={isLoading}
             >
               {number}
@@ -274,7 +274,7 @@ export default function PinPage() {
             type="button"
             aria-label="0"
             onClick={() => handlePinInput("0")}
-            className="flex h-14 w-14 touch-manipulation select-none items-center justify-center text-4xl font-semibold text-[#10141c] transition-colors hover:text-[#38afe8] active:scale-95 sm:h-16 sm:w-16"
+            className="flex h-16 w-16 touch-manipulation select-none items-center justify-center text-5xl font-semibold text-[#10141c] transition-colors hover:text-[#38afe8] active:scale-95 sm:h-16 sm:w-16"
             disabled={isLoading}
           >
             0
