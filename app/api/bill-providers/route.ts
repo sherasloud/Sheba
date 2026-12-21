@@ -9,12 +9,12 @@ const sohojXPayBillProviders = [
   { id: "sohoj-dhaka-wasa", name: "DHAKA WASA", fullName: "Dhaka Water Supply and Sewerage Authority", category: "Water", number: "DWASA", source: "", enabled: true, icon: "/images/wasa-logo.jpg", isImage: true },
   { id: "sohoj-rajshahi-wasa", name: "RAJSHAHI WASA", fullName: "Rajshahi Water Supply and Sewerage Authority", category: "Water", number: "RJWASA", source: "", enabled: true, icon: "/images/rajshahi-wasa-logo.jpeg", isImage: true },
   { id: "sohoj-chattogram-wasa", name: "CHATTOGRAM WASA", fullName: "Chattogram Water Supply and Sewerage Authority", category: "Water", number: "CTGWASA", source: "", enabled: true, icon: "/images/chattogram-wasa-logo.jpeg", isImage: true },
-  { id: "sohoj-paschimanchal", name: "PASCHIMANCHAL GAS", fullName: "Paschimanchal Gas Company Limited", category: "Gas", number: "PASCHIMANCHAL_GAS", source: "", enabled: true, icon: "/images/paschimanchal-gas-logo.jpg", isImage: true },
   { id: "sohoj-titas", name: "TITAS GAS", fullName: "Titas Gas Transmission and Distribution Company", category: "Gas", number: "TITAS", source: "", enabled: true, icon: "/images/titas-gas-logo.jpeg", isImage: true },
   { id: "sohoj-jalalabad", name: "JALALABAD GAS", fullName: "Jalalabad Gas Transmission and Distribution System", category: "Gas", number: "JALALABAD_GAS", source: "", enabled: true, icon: "/images/jalalabad-gas-logo.jpeg", isImage: true },
   { id: "sohoj-bakhrabad", name: "BAKHRABAD GAS", fullName: "Bakhrabad Gas Distribution Company", category: "Gas", number: "BGDCL", source: "", enabled: true, icon: "/images/bakhrabad-gas-logo.jpeg", isImage: true },
   { id: "sohoj-karnaphuli", name: "KARNAPHULI GAS", fullName: "Karnaphuli Gas Distribution Company Limited", category: "Gas", number: "KGDCL", source: "", enabled: true, icon: "/images/karnaphuli-gas-logo.jpeg", isImage: true },
   { id: "sohoj-sundarban", name: "SUNDARBAN GAS", fullName: "Sundarban Gas Company Limited", category: "Gas", number: "SGCL", source: "", enabled: true, icon: "/images/sundarban-gas-logo.jpeg", isImage: true },
+  { id: "sohoj-paschimanchal", name: "PASCHIMANCHAL GAS", fullName: "Paschimanchal Gas Company Limited", category: "Gas", number: "PASCHIMANCHAL_GAS", source: "", enabled: true, icon: "/images/paschimanchal-gas-logo.jpg", isImage: true },
 ]
 
 
