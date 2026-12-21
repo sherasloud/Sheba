@@ -24,6 +24,17 @@ export default function AddMoneyPage() {
   const [isLoading, setIsLoading] = useState(false)
   const [redirecting, setRedirecting] = useState(false)
   const [checkoutUrl, setCheckoutUrl] = useState("")
+  const [embedUrl, setEmbedUrl] = useState("")
+  useEffect(() => {
+    // If PayStation sends the browser back inside the frame, move the real page to the top window.
+    try {
+      if (window.top && window.top !== window.self && new URLSearchParams(window.location.search).has("payment")) {
+        window.top.location.assign(window.location.href)
+      }
+    } catch {
+      // Cross-origin top window: leave the page as is.
+    }
+  }, [])
   const [confirmPayment, setConfirmPayment] = useState(false)
   const checkoutStartedRef = useRef(false)
   const [transactionIdCopied, setTransactionIdCopied] = useState(false)
@@ -303,6 +314,14 @@ if (Number(amount) > 9000000) {
       localStorage.setItem("paystationAmount", String(amount))
       setCheckoutUrl(result.redirectUrl)
 
+      if (result.embed === true) {
+        // Embedded checkout (only when PAYSTATION_EMBED_CHECKOUT=true on the server).
+        setEmbedUrl(result.redirectUrl)
+        setRedirecting(false)
+        setIsLoading(false)
+        return
+      }
+
       try {
         // PayStation blocks embedded checkout pages; move the top-level browser out of the iframe.
         const checkoutWindow = window.top ?? window
@@ -547,7 +566,16 @@ if (Number(amount) > 9000000) {
           <span className="sr-only">পেমেন্ট পেজ লোড হচ্ছে</span>
         </section>
       )}
-      {checkoutUrl && !redirecting && (
+      {embedUrl && (
+        <section className="fixed inset-0 z-[60] flex flex-col bg-white" aria-label="PayStation checkout frame">
+          <div className="flex items-center justify-between border-b px-4 py-3">
+            <button type="button" onClick={() => { setEmbedUrl(""); checkoutStartedRef.current = false }} className="text-sm text-[#38afe8]">বন্ধ করুন</button>
+            <a href={embedUrl} target="_top" rel="noopener noreferrer" className="text-sm text-[#38afe8]">পুরো পেজে খুলুন</a>
+          </div>
+          <iframe src={embedUrl} title="PayStation secure checkout" className="min-h-0 w-full flex-1 border-0" allow="payment" />
+        </section>
+      )}
+      {checkoutUrl && !redirecting && !embedUrl && (
         <section className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-5 bg-white px-6 text-center" aria-label="PayStation checkout">
           <Image src="/images/sheba-headline-logo.jpeg" alt="Sheba" width={120} height={36} className="h-8 w-auto object-contain" priority />
           <p className="text-base font-medium text-slate-700">পেমেন্ট পেজটি স্বয়ংক্রিয়ভাবে না খুললে নিচের বোতামটি চাপুন।</p>
