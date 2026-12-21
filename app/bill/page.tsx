@@ -276,7 +276,7 @@ export default function BillPage() {
   <p className="mb-2 text-5xl font-normal tracking-tight text-[#36aaf0] sm:text-6xl">বিল পরিশোধ</p>
   <p className="mt-3 text-sm leading-6 text-slate-500">যে বিদ্যুৎ অ্যাকাউন্টের বিল পরিশোধ করতে চান, সেটি নির্বাচন করুন।</p>
   </div>
-  <div className="flex flex-1 flex-col justify-evenly">
+  <div className={`flex flex-col ${selectedCategory === "gas" ? "flex-1 justify-evenly" : ""}`}>
   {filteredProviders.map((provider, index) => (
   <button key={index} onClick={() => handleProviderSelect(provider)} className="group flex items-center gap-4 border-0 bg-white px-2 py-3 text-left transition hover:bg-[#f7fcff]">
   <div className={`flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden bg-transparent ${provider.id === "sohoj-west-zone-postpaid" ? "rounded-full" : "rounded-none"}`}>
