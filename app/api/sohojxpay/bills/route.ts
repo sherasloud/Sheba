@@ -51,6 +51,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Account, provider, category and a valid amount are required" }, { status: 400 })
     }
 
+    // Paschimanchal Gas is listed in the app but its SohojXPay biller code is not confirmed yet.
+    // Refuse here so no guessed biller code is ever sent to the payment provider.
+    if (providerCode === "PASCHIMANCHAL_GAS") {
+      return NextResponse.json({ error: "Paschimanchal Gas bill payment is coming soon" }, { status: 503 })
+    }
     const billerCode = billerCodes[providerCode] || providerCode.toLowerCase()
     const transactionId = `SHEBA-${Date.now()}-${crypto.randomUUID().slice(0, 8)}`
     const payload = {
