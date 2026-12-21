@@ -101,7 +101,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, message: providerMessage }, { status: 502 })
     }
 
-    return NextResponse.json({ success: true, redirectUrl, invoiceNumber })
+    // Server-only flag: embedding the checkout in an iframe needs PayStation written approval.
+    const embed = process.env.PAYSTATION_EMBED_CHECKOUT === "true"
+    return NextResponse.json({ success: true, redirectUrl, invoiceNumber, embed })
   } catch (error) {
     console.error("[v0] PayStation initiate error", error)
     return NextResponse.json({ success: false, message: "Unable to start payment" }, { status: 500 })
