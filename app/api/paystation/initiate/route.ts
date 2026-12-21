@@ -23,7 +23,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, message: "PayStation merchant credentials are not configured" }, { status: 503 })
     }
 
-    const invoiceNumber = `SHEBA-${phoneNumber}-${Date.now()}-${cryptoRandomSuffix()}`
+    // Card brand travels inside the invoice number so the callback can record it.
+    const rawCardType = String(body.cardType || "").toUpperCase().replace(/\s+/g, "")
+    const cardBrand = rawCardType === "VISA" ? "VISA" : rawCardType === "MASTERCARD" ? "MASTERCARD" : rawCardType === "AMERICANEXPRESS" || rawCardType === "AMEX" ? "AMEX" : ""
+    const invoiceNumber = `SHEBA-${phoneNumber}-${Date.now()}-${cryptoRandomSuffix()}${cardBrand ? `-${cardBrand}` : ""}`
     const origin = new URL(request.url).origin
     const callbackUrl = new URL("/api/paystation/callback", process.env.NEXT_PUBLIC_APP_URL || origin).toString()
     const payload = new URLSearchParams({

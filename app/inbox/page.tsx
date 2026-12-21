@@ -290,7 +290,7 @@ export default function InboxPage() {
                       
                       <div className="flex-1 min-w-0">
                         <p className="font-semibold text-gray-900">
-                          {isReceived ? 'Received' : isAddMoney ? 'Add Money' : tx.type === 'transfer' ? 'Send Money' : tx.type === 'cashout' ? 'Cashout' : isRecharge ? 'Recharge' : 'Payment'}{isFailed && <span className="ml-1 text-sm font-normal text-gray-500">(ব্যর্থ, ফেরত দেওয়া হয়েছে)</span>}
+                          {isReceived ? 'Received' : isAddMoney ? `Add Money${tx.description?.match(/\b(VISA|MASTERCARD|AMEX)\b/)?.[1] ? ` · ${tx.description.match(/\b(VISA|MASTERCARD|AMEX)\b/)[1]}` : ''}` : tx.type === 'transfer' ? 'Send Money' : tx.type === 'cashout' ? 'Cashout' : isRecharge ? 'Recharge' : 'Payment'}{isFailed && <span className="ml-1 text-sm font-normal text-gray-500">(ব্যর্থ, ফেরত দেওয়া হয়েছে)</span>}
                         </p>
                         <p className="text-sm text-gray-600">
                           {isReceived ? 'From' : 'To'} {otherPhone}

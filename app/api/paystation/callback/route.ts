@@ -108,7 +108,7 @@ async function handleCallback(request: Request, callbackData: Record<string, unk
         balanceAfter: nextBalance,
         type: "add_money",
         status: "completed",
-        description: `PayStation card top-up ${invoiceNumber}`,
+        description: `PayStation ${invoiceNumber.match(/-(VISA|MASTERCARD|AMEX)$/)?.[1] ?? "card"} top-up ${invoiceNumber}`,
       })
       return true
     })
