@@ -251,15 +251,17 @@ function QRScanner({ onBack }: { onBack: () => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const streamRef = useRef<MediaStream | null>(null)
   const scanningRef = useRef<boolean>(false)
+  const [cameraOn, setCameraOn] = useState(false)
 
+  // Camera stays off until the user asks for it; it is released when the page closes.
   useEffect(() => {
-    startCamera()
     return () => {
       stopCamera()
     }
   }, [])
 
   const startCamera = async () => {
+    setCameraOn(true)
     try {
       // Stop any existing stream first
       if (streamRef.current) {
@@ -442,6 +444,26 @@ function QRScanner({ onBack }: { onBack: () => void }) {
       setIsProcessing(false)
       startCamera()
     }
+  }
+
+  if (!cameraOn) {
+    return (
+      <div className="flex flex-col h-screen bg-white">
+        <div className="bg-[#29a9eb] text-white p-4 flex items-center">
+          <button onClick={onBack} className="mr-4">
+            <ArrowLeft size={24} />
+          </button>
+          <div className="text-xl font-medium">Scan QR Code</div>
+        </div>
+        <div className="p-6 flex flex-col items-center justify-center flex-1">
+          <QrCode size={64} className="mb-4 text-[#29a9eb]" />
+          <p className="text-gray-600 mb-6 text-center">QR কোড স্ক্যান করতে ক্যামেরা চালু করুন</p>
+          <button onClick={startCamera} className="bg-[#29a9eb] text-white py-3 px-6 rounded-md w-full">
+            ক্যামেরা চালু করুন
+          </button>
+        </div>
+      </div>
+    )
   }
 
   if (hasPermission === false) {
