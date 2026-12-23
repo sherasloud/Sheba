@@ -548,7 +548,7 @@ export default function RechargePage() {
       )}
 
       {step === 4 && (
-        <div className="p-6 flex flex-col flex-1 justify-center">
+        <div className="p-6 flex flex-col flex-1">
           <div className="text-2xl font-bold mb-2">মোবাইল নম্বর লিখুন</div>
           <div className="text-gray-600 mb-1">{selectedOperator}</div>
           <div className="text-gray-600 mb-1">{selectedType === "Prepaid" ? "প্রিপেইড" : selectedType === "Postpaid" ? "পোস্টপেইড" : selectedType}</div>
@@ -571,23 +571,15 @@ export default function RechargePage() {
           )}
 
 
-          <NumericKeypad
-            value={phoneNumber}
-            maxLength={11}
-            onChange={(next) => {
-              setPhoneNumber(next)
-              // Move on automatically once all 11 digits are entered.
-              if (next.length === 11) {
-                const check = validatePhoneNumber(next, selectedOperator)
-                if (check.isValid) {
-                  setError("")
-                  setStep(selectedPack ? 6 : 5)
-                } else {
-                  setError(check.message)
-                }
-              }
-            }}
-          />
+          <button
+            className="bg-[#29a9eb] text-white p-3 rounded-xl shadow-md hover:bg-[#1a8fd1] disabled:opacity-50"
+            onClick={handlePhoneNext}
+            disabled={!phoneNumber || phoneNumber.length !== 11}
+          >
+            পরবর্তী
+          </button>
+
+          <NumericKeypad value={phoneNumber} onChange={setPhoneNumber} maxLength={11} />
         </div>
       )}
 
