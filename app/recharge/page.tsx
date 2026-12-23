@@ -292,8 +292,8 @@ export default function RechargePage() {
   }
 
   const handleAmountNext = () => {
-    if (!amount || isNaN(Number(amount)) || Number(amount) <= 0) {
-      setError("Please enter a valid amount")
+    if (!amount || isNaN(Number(amount)) || Number(amount) < 20) {
+      setError("সর্বনিম্ন Tk20 রিচার্জ করা যাবে")
       return
     }
     setError("")
@@ -622,7 +622,7 @@ export default function RechargePage() {
           <button
             className="bg-[#29a9eb] text-white p-3 rounded-xl shadow-md hover:bg-[#1a8fd1] disabled:opacity-50"
             onClick={handleAmountNext}
-            disabled={!amount || isNaN(Number(amount)) || Number(amount) <= 0}
+            disabled={!amount || isNaN(Number(amount)) || Number(amount) < 20}
           >
             পরবর্তী
           </button>

@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { CheckCircle, Clock3, XCircle, ArrowLeft, Home, Share2 } from "lucide-react"
+import { Check, CheckCircle, Clock3, XCircle, ArrowLeft, Home, Share2 } from "lucide-react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import { realNotificationSystem } from "@/lib/real-notification-system"
@@ -139,6 +139,31 @@ export default function RechargeSuccessPage() {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center">Loading...</div>
+      </div>
+    )
+  }
+
+  if (transactionData.status === "completed") {
+    return (
+      <div className="flex min-h-[100dvh] flex-col bg-white text-[#38afe8]">
+        <main className="flex flex-1 flex-col items-center justify-center px-6 py-10 text-center">
+          <div className="mb-7 flex h-24 w-24 items-center justify-center rounded-full bg-[#e8f7fd]">
+            <Check size={56} strokeWidth={2.5} className="text-[#38afe8]" aria-hidden="true" />
+          </div>
+          <p className="mb-3 text-2xl font-normal tracking-tight sm:text-4xl">Sheba</p>
+          <h1 className="mb-3 text-4xl font-normal tracking-tight sm:text-6xl">Recharge</h1>
+          <p className="mb-12 text-2xl font-normal sm:text-4xl">সফল হয়েছে!</p>
+
+          <div className="mb-10 flex flex-col items-center gap-2">
+            <span className="text-2xl font-normal sm:text-4xl">Amount</span>
+            <span className="text-5xl font-normal tracking-tight sm:text-7xl">{transactionData.amount.toLocaleString("en-US")} ৳</span>
+            <span className="mt-2 text-xl font-normal sm:text-2xl">{transactionData.operator} · {transactionData.phoneNumber}</span>
+          </div>
+
+          <Link href="/" className="w-full max-w-sm rounded-lg bg-[#38afe8] px-6 py-3 font-medium text-white">
+            Done
+          </Link>
+        </main>
       </div>
     )
   }
