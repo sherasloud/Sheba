@@ -6,6 +6,7 @@ import Link from "next/link"
 import Image from "next/image"
 import VerificationRequired from "@/components/verification-required"
 import { processRechargeAction } from "@/app/actions/recharge"
+import { NumericKeypad } from "@/components/numeric-keypad"
 
 const operators = [
   {
@@ -553,10 +554,11 @@ export default function RechargePage() {
           <div className="mb-2">Phone Number</div>
           <input
             type="tel"
+            readOnly
+            inputMode="none"
             placeholder="01XXXXXXXXX"
-            className="border rounded-xl p-4 mb-8 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#29a9eb]"
+            className="border rounded-xl p-4 mb-8 bg-gray-50 focus:outline-none"
             value={phoneNumber}
-            onChange={(e) => setPhoneNumber(e.target.value)}
             maxLength={11}
           />
 
@@ -571,6 +573,8 @@ export default function RechargePage() {
           >
             Next
           </button>
+
+          <NumericKeypad value={phoneNumber} onChange={setPhoneNumber} maxLength={11} />
         </div>
       )}
 
@@ -584,12 +588,11 @@ export default function RechargePage() {
           <div className="mb-2">Amount (Tk)</div>
           <input
             type="text"
-            inputMode="numeric"
-            pattern="[0-9]*"
+            readOnly
+            inputMode="none"
             autoComplete="off"
-            className="border rounded-xl p-4 mb-8 text-center text-2xl bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#29a9eb]"
+            className="border rounded-xl p-4 mb-8 text-center text-2xl bg-gray-50 focus:outline-none"
             value={amount}
-            onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))}
             placeholder="0"
           />
 
@@ -604,6 +607,8 @@ export default function RechargePage() {
           >
             Next
           </button>
+
+          <NumericKeypad value={amount} onChange={setAmount} maxLength={7} />
         </div>
       )}
 
@@ -623,12 +628,11 @@ export default function RechargePage() {
 
           <input
             type="password"
-            inputMode="numeric"
-            pattern="[0-9]*"
+            readOnly
+            inputMode="none"
             autoComplete="one-time-code"
-            className="border rounded-xl p-4 mb-8 text-center bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#29a9eb]"
+            className="border rounded-xl p-4 mb-8 text-center bg-gray-50 focus:outline-none"
             value={pin}
-            onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
             maxLength={6}
             placeholder="••••••"
           />
@@ -644,6 +648,8 @@ export default function RechargePage() {
           >
             {isLoading ? "Processing..." : "Confirm Recharge"}
           </button>
+
+          <NumericKeypad value={pin} onChange={setPin} maxLength={6} disabled={isLoading} />
         </div>
       )}
     </div>
