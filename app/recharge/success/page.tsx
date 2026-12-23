@@ -143,107 +143,48 @@ export default function RechargeSuccessPage() {
     )
   }
 
-  if (transactionData.status === "completed") {
-    return (
-      <div className="flex min-h-[100dvh] flex-col bg-white text-[#38afe8]">
-        <main className="flex flex-1 flex-col items-center justify-center px-6 py-10 text-center">
-          <div className="mb-7 flex h-24 w-24 items-center justify-center rounded-full bg-[#e8f7fd]">
-            <Check size={56} strokeWidth={2.5} className="text-[#38afe8]" aria-hidden="true" />
-          </div>
-          <p className="mb-3 text-2xl font-normal tracking-tight sm:text-4xl">Sheba</p>
-          <h1 className="mb-3 text-4xl font-normal tracking-tight sm:text-6xl">Recharge</h1>
-          <p className="mb-12 text-2xl font-normal sm:text-4xl">সফল হয়েছে!</p>
-
-          <div className="mb-10 flex flex-col items-center gap-2">
-            <span className="text-2xl font-normal sm:text-4xl">Amount</span>
-            <span className="text-5xl font-normal tracking-tight sm:text-7xl">{transactionData.amount.toLocaleString("en-US")} ৳</span>
-            <span className="mt-2 text-xl font-normal sm:text-2xl">{transactionData.operator} · {transactionData.phoneNumber}</span>
-          </div>
-
-          <Link href="/" className="w-full max-w-sm rounded-lg bg-[#38afe8] px-6 py-3 font-medium text-white">
-            Done
-          </Link>
-        </main>
-      </div>
-    )
-  }
+  const isPending = transactionData.status === "pending"
+  const isFailed = transactionData.status === "failed"
+  const heading = isPending ? "প্রক্রিয়াধীন" : isFailed ? "ব্যর্থ হয়েছে" : "সফল হয়েছে!"
+  const subText = isPending
+    ? "রিচার্জ এখনও প্রক্রিয়াধীন। অপারেটরের নিশ্চিতকরণ না আসা পর্যন্ত আবার জমা দেবেন না।"
+    : isFailed
+      ? "অপারেটর এই রিচার্জ বাতিল করেছে, আপনার ওয়ালেটে টাকা ফেরত দেওয়া হয়েছে।"
+      : "আপনার মোবাইল রিচার্জ সফলভাবে সম্পন্ন হয়েছে।"
+  const iconColor = isPending ? "text-[#38afe8]" : isFailed ? "text-red-500" : "text-[#38afe8]"
+  const amountColor = isFailed ? "text-[#10b981]" : "text-[#38afe8]"
 
   return (
-    <div className="flex flex-col min-h-screen bg-white">
-      {/* Header */}
-      <div className="bg-[#29a9eb] text-white p-4 flex items-center justify-between">
-        <Link href="/" className="flex items-center">
-          <ArrowLeft size={24} className="mr-2" />
-          <span>Back to Home</span>
-        </Link>
-        <div className="text-lg font-medium">Recharge Status</div>
-      </div>
-
-      {/* Success Content */}
-      <div className="flex-1 flex flex-col items-center justify-center p-6">
-        <div className={`rounded-full p-6 mb-6 ${transactionData.status === "pending" ? "bg-blue-100" : transactionData.status === "failed" ? "bg-red-100" : "bg-green-100"}`}>
-          {transactionData.status === "pending" ? (
-            <Clock3 size={64} className="text-blue-600" aria-hidden="true" />
-          ) : transactionData.status === "failed" ? (
-            <XCircle size={64} className="text-red-600" aria-hidden="true" />
+    <div className="flex min-h-[100dvh] flex-col bg-white text-[#38afe8]">
+      <main className="flex flex-1 flex-col items-center justify-center px-6 py-10 text-center">
+        <div className="mb-7 flex h-24 w-24 items-center justify-center rounded-full bg-[#e8f7fd]">
+          {isPending ? (
+            <Clock3 size={56} strokeWidth={2.5} className={iconColor} aria-hidden="true" />
+          ) : isFailed ? (
+            <XCircle size={56} strokeWidth={2.5} className={iconColor} aria-hidden="true" />
           ) : (
-            <CheckCircle size={64} className="text-green-600" aria-hidden="true" />
+            <Check size={56} strokeWidth={2.5} className={iconColor} aria-hidden="true" />
           )}
         </div>
+        <p className="mb-3 text-2xl font-normal tracking-tight sm:text-4xl">Sheba</p>
+        <h1 className="mb-3 text-4xl font-normal tracking-tight sm:text-6xl">Recharge</h1>
+        <p className="mb-6 text-2xl font-normal sm:text-4xl">{heading}</p>
+        <p className="mb-8 max-w-sm text-base text-[#6b7280]">{subText}</p>
 
-        <h1 className="text-2xl font-bold text-gray-800 mb-2">
-          {transactionData.status === "pending" ? "Recharge Processing" : transactionData.status === "failed" ? "Recharge Failed" : "Recharge Successful!"}
-        </h1>
-        <p className="text-gray-600 text-center mb-8">
-          {transactionData.status === "pending"
-            ? "Your recharge is still processing. Don’t submit it again until the provider confirms its status."
-            : transactionData.status === "failed"
-              ? "The provider declined this recharge and your wallet balance has been restored."
-              : "Your mobile recharge has been completed successfully"}
-        </p>
-
-        {/* Transaction Details */}
-        <div className="w-full max-w-md bg-gray-50 rounded-lg p-6 mb-8">
-          <h2 className="text-lg font-semibold mb-4">Transaction Details</h2>
-          <div className="space-y-3">
-            <div className="flex justify-between">
-              <span className="text-gray-600">Amount:</span>
-              <span className={`font-semibold ${transactionData.status === "failed" ? "text-green-600" : "text-red-600"}`}>
-                {transactionData.status === "failed" ? "+" : "-"}Tk{transactionData.amount.toLocaleString()}
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-gray-600">Operator:</span>
-              <span className="font-semibold">{transactionData.operator}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-gray-600">Phone Number:</span>
-              <span className="font-semibold">{transactionData.phoneNumber}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-gray-600">Transaction ID:</span>
-              <span className="font-semibold">{transactionData.transactionId}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-gray-600">Date & Time:</span>
-              <span className="font-semibold">
-                {transactionData.date} at {transactionData.time}
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-gray-600">Status:</span>
-              <span className={`font-semibold ${transactionData.status === "pending" ? "text-blue-600" : transactionData.status === "failed" ? "text-red-600" : "text-green-600"}`}>
-                {transactionData.status === "pending" ? "Processing" : transactionData.status === "failed" ? "Failed · refunded" : "Completed"}
-              </span>
-            </div>
-          </div>
+        <div className="mb-10 flex flex-col items-center gap-2">
+          <span className="text-2xl font-normal sm:text-4xl">Amount</span>
+          <span className={`text-5xl font-normal tracking-tight sm:text-7xl ${amountColor}`}>
+            {isFailed ? "+" : ""}{transactionData.amount.toLocaleString("en-US")} ৳
+          </span>
+          <span className="mt-2 text-xl font-normal sm:text-2xl">{transactionData.operator} · {transactionData.phoneNumber}</span>
+          <span className="mt-1 text-sm text-[#6b7280]">Transaction ID: {transactionData.transactionId}</span>
         </div>
 
-        {transactionData.status === "pending" && (
-          <section className="w-full max-w-md rounded-lg border border-blue-200 bg-blue-50 p-5 mb-8" aria-labelledby="status-check-heading">
-            <h2 id="status-check-heading" className="font-semibold text-gray-800 mb-2">Check provider status</h2>
-            <p className="text-sm text-gray-600 mb-4">Re-enter your account PIN to safely refresh this transaction. Your PIN is only sent to the server for verification.</p>
-            <label htmlFor="status-pin" className="block text-sm font-medium text-gray-700 mb-2">6-digit PIN</label>
+        {isPending && (
+          <section className="mb-8 w-full max-w-sm rounded-lg border border-[#bfe6fb] bg-[#f0f9ff] p-5 text-left" aria-labelledby="status-check-heading">
+            <h2 id="status-check-heading" className="mb-2 font-semibold text-[#10141c]">স্ট্যাটাস যাচাই করুন</h2>
+            <p className="mb-4 text-sm text-[#6b7280]">আপনার PIN আবার দিন। PIN শুধু যাচাইয়ের জন্য সার্ভারে যাবে।</p>
+            <label htmlFor="status-pin" className="mb-2 block text-sm font-medium text-[#374151]">6-digit PIN</label>
             <input
               id="status-pin"
               type="password"
@@ -252,47 +193,32 @@ export default function RechargeSuccessPage() {
               maxLength={6}
               value={statusPin}
               onChange={(event) => setStatusPin(event.target.value.replace(/\D/g, "").slice(0, 6))}
-              className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 mb-3"
+              className="mb-3 w-full rounded-lg border border-gray-300 bg-white px-4 py-3"
               aria-describedby={statusError ? "status-check-error" : undefined}
             />
-            {statusError && <p id="status-check-error" role="alert" className="text-sm text-red-700 mb-3">{statusError}</p>}
-            {statusMessage && <p role="status" className="text-sm text-gray-700 mb-3">{statusMessage}</p>}
+            {statusError && <p id="status-check-error" role="alert" className="mb-3 text-sm text-red-600">{statusError}</p>}
+            {statusMessage && <p role="status" className="mb-3 text-sm text-[#374151]">{statusMessage}</p>}
             <button
               type="button"
               onClick={() => void handleCheckStatus()}
               disabled={!accountPhone || statusPin.length < 4 || checkingStatus}
-              className="w-full rounded-lg bg-[#29a9eb] px-4 py-3 font-medium text-white disabled:cursor-not-allowed disabled:opacity-60"
+              className="w-full rounded-lg bg-[#38afe8] px-4 py-3 font-medium text-white disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {checkingStatus ? "Checking…" : "Check status"}
+              {checkingStatus ? "যাচাই হচ্ছে…" : "স্ট্যাটাস যাচাই করুন"}
             </button>
           </section>
         )}
 
-        {/* Action Buttons */}
-        <div className="w-full max-w-md space-y-4">
-          <Link
-            href="/"
-            className="w-full bg-[#29a9eb] text-white py-3 px-6 rounded-lg flex items-center justify-center font-medium"
-          >
-            <Home size={20} className="mr-2" />
-            Back to Home
+        <Link href="/" className="w-full max-w-sm rounded-lg bg-[#38afe8] px-6 py-3 font-medium text-white">
+          Done
+        </Link>
+        {!isPending && (
+          <Link href="/recharge" className="mt-4 w-full max-w-sm rounded-lg border border-[#38afe8] px-6 py-3 font-medium text-[#38afe8]">
+            আবার রিচার্জ করুন
           </Link>
-
-          <button className="w-full border border-gray-300 text-gray-700 py-3 px-6 rounded-lg flex items-center justify-center font-medium">
-            <Share2 size={20} className="mr-2" />
-            Share Receipt
-          </button>
-
-            {transactionData.status !== "pending" && (
-              <Link
-                href="/recharge"
-                className="w-full border border-[#29a9eb] text-[#29a9eb] py-3 px-6 rounded-lg flex items-center justify-center font-medium"
-              >
-                Recharge Again
-              </Link>
-            )}
-        </div>
-      </div>
+        )}
+      </main>
     </div>
   )
 }
+
