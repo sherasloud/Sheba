@@ -23,7 +23,8 @@ export function NumericKeypad({ value, onChange, maxLength, disabled = false }: 
     "flex h-12 w-12 touch-manipulation select-none items-center justify-center text-2xl font-normal text-[#10141c] transition-colors active:scale-95 disabled:opacity-50"
 
   return (
-    <div className="mx-auto mt-auto grid w-full max-w-xs grid-cols-3 justify-items-center gap-y-2 pb-4 pt-6">
+    <div className="fixed inset-x-0 bottom-0 z-10 bg-white pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-2">
+    <div className="mx-auto grid w-full max-w-xs grid-cols-3 justify-items-center gap-y-2">
       {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((digit) => (
         <button key={digit} type="button" onClick={() => press(digit)} disabled={disabled} className={keyClass}>
           {digit}
@@ -36,6 +37,7 @@ export function NumericKeypad({ value, onChange, maxLength, disabled = false }: 
       <button type="button" aria-label="Delete last digit" onClick={remove} disabled={disabled} className={keyClass}>
         ⌫
       </button>
+    </div>
     </div>
   )
 }
