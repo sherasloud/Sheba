@@ -20,11 +20,11 @@ export function NumericKeypad({ value, onChange, maxLength, disabled = false }: 
   }
 
   const keyClass =
-    "flex h-full max-h-16 w-16 touch-manipulation select-none items-center justify-center text-3xl font-normal text-[#10141c] transition-colors active:scale-95 disabled:opacity-50"
+    "flex h-14 w-16 touch-manipulation select-none items-center justify-center text-3xl font-normal text-[#10141c] transition-colors active:scale-95 disabled:opacity-50"
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col pb-[max(env(safe-area-inset-bottom),1rem)] pt-4">
-    <div className="mx-auto grid min-h-0 w-full max-w-xs flex-1 grid-cols-3 grid-rows-[repeat(4,minmax(0,1fr))] items-center justify-items-center">
+    <div className="mt-auto flex flex-col pb-[max(env(safe-area-inset-bottom),1rem)] pt-4">
+    <div className="mx-auto grid w-full max-w-xs grid-cols-3 justify-items-center gap-y-3">
       {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((digit) => (
         <button key={digit} type="button" onClick={() => press(digit)} disabled={disabled} className={keyClass}>
           {digit}
