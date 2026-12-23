@@ -587,7 +587,17 @@ export default function RechargePage() {
           <div className="text-2xl font-bold mb-2">Enter Amount</div>
           <div className="text-gray-600 mb-1">{selectedOperator}</div>
           <div className="text-gray-600 mb-1">{selectedType}</div>
-          <div className="text-gray-600 mb-6">Phone: {phoneNumber}</div>
+          <div className="text-gray-600 mb-3">Phone: {phoneNumber}</div>
+          {(() => {
+            const selected = operators.find((op) => op.name === selectedOperator)
+            return selected?.useImage ? (
+              <div className="mb-6 h-14 w-14 overflow-hidden rounded-xl">
+                <img src={selected.logo} alt={selected.name} className="h-full w-full object-contain mix-blend-multiply" />
+              </div>
+            ) : (
+              <div className="mb-6" />
+            )
+          })()}
 
           <div className="mb-2">Amount (Tk)</div>
           <input
