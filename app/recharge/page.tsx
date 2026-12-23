@@ -646,7 +646,7 @@ export default function RechargePage() {
               </div>
             ) : null
           })()}
-          <div className="text-gray-600 mb-6">Amount: Tk{selectedPack ? selectedPack.price : amount}</div>
+          <div className="text-gray-600 mb-4">Amount: Tk{selectedPack ? selectedPack.price : amount}</div>
 
           <div className="mb-2 flex items-center">
             <div className="mr-2">🔒</div>
@@ -658,7 +658,7 @@ export default function RechargePage() {
             readOnly
             inputMode="none"
             autoComplete="one-time-code"
-            className="border rounded-xl p-4 mb-8 text-center bg-gray-50 focus:outline-none"
+            className="border rounded-xl p-4 mb-6 text-center bg-gray-50 focus:outline-none"
             value={pin}
             maxLength={6}
             placeholder="••••••"
