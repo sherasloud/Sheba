@@ -589,10 +589,10 @@ export default function RechargePage() {
 
       {step === 5 && !selectedPack && (
         <div className="p-6 flex min-h-0 flex-col flex-1">
-          <div className="text-2xl font-bold mb-2">Enter Amount</div>
+          <div className="text-2xl font-bold mb-2">টাকার পরিমাণ লিখুন</div>
           <div className="text-gray-600 mb-1">{selectedOperator}</div>
-          <div className="text-gray-600 mb-1">{selectedType}</div>
-          <div className="text-gray-600 mb-3">Phone: {phoneNumber}</div>
+          <div className="text-gray-600 mb-1">{selectedType === "Prepaid" ? "প্রিপেইড" : selectedType === "Postpaid" ? "পোস্টপেইড" : selectedType}</div>
+          <div className="text-gray-600 mb-3">ফোন: {phoneNumber}</div>
           {(() => {
             const selected = operators.find((op) => op.name === selectedOperator)
             return selected?.useImage ? (
@@ -604,7 +604,7 @@ export default function RechargePage() {
             )
           })()}
 
-          <div className="mb-2">Amount (Tk)</div>
+          <div className="mb-2">টাকার পরিমাণ (Tk)</div>
           <input
             type="text"
             readOnly
@@ -624,7 +624,7 @@ export default function RechargePage() {
             onClick={handleAmountNext}
             disabled={!amount || isNaN(Number(amount)) || Number(amount) <= 0}
           >
-            Next
+            পরবর্তী
           </button>
 
           <NumericKeypad value={amount} onChange={setAmount} maxLength={7} />
@@ -633,11 +633,11 @@ export default function RechargePage() {
 
       {step === 6 && (
         <div className="p-6 flex min-h-0 flex-col flex-1">
-          <div className="text-2xl font-bold mb-2">Enter PIN</div>
+          <div className="text-2xl font-bold mb-2">PIN লিখুন</div>
           <div className="text-gray-600 mb-1">{selectedOperator}</div>
-          <div className="text-gray-600 mb-1">{selectedType}</div>
+          <div className="text-gray-600 mb-1">{selectedType === "Prepaid" ? "প্রিপেইড" : selectedType === "Postpaid" ? "পোস্টপেইড" : selectedType}</div>
           {selectedPack && <div className="text-gray-600 mb-1">{selectedPack.name}</div>}
-          <div className="text-gray-600 mb-3">Phone: {phoneNumber}</div>
+          <div className="text-gray-600 mb-3">ফোন: {phoneNumber}</div>
           {(() => {
             const selected = operators.find((op) => op.name === selectedOperator)
             return selected?.useImage ? (
@@ -646,11 +646,11 @@ export default function RechargePage() {
               </div>
             ) : null
           })()}
-          <div className="text-gray-600 mb-4">Amount: Tk{selectedPack ? selectedPack.price : amount}</div>
+          <div className="text-gray-600 mb-4">পরিমাণ: Tk{selectedPack ? selectedPack.price : amount}</div>
 
           <div className="mb-2 flex items-center">
             <div className="mr-2">🔒</div>
-            <div>6-Digit PIN</div>
+            <div>৬ সংখ্যার PIN</div>
           </div>
 
           <input
@@ -673,7 +673,7 @@ export default function RechargePage() {
             onClick={handleRecharge}
             disabled={isLoading || pin.length !== 6}
           >
-            {isLoading ? "Processing..." : "Confirm Recharge"}
+            {isLoading ? "প্রসেস হচ্ছে..." : "রিচার্জ নিশ্চিত করুন"}
           </button>
 
           <NumericKeypad value={pin} onChange={setPin} maxLength={6} disabled={isLoading} />
