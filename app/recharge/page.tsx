@@ -570,15 +570,24 @@ export default function RechargePage() {
             <div className="text-red-500 mb-6 text-sm bg-red-50 p-3 rounded-lg border border-red-200">{error}</div>
           )}
 
-          <button
-            className="bg-[#29a9eb] text-white p-3 rounded-xl shadow-md hover:bg-[#1a8fd1] disabled:opacity-50"
-            onClick={handlePhoneNext}
-            disabled={!phoneNumber || phoneNumber.length !== 11}
-          >
-            পরবর্তী
-          </button>
 
-          <NumericKeypad value={phoneNumber} onChange={setPhoneNumber} maxLength={11} />
+          <NumericKeypad
+            value={phoneNumber}
+            maxLength={11}
+            onChange={(next) => {
+              setPhoneNumber(next)
+              // Move on automatically once all 11 digits are entered.
+              if (next.length === 11) {
+                const check = validatePhoneNumber(next, selectedOperator)
+                if (check.isValid) {
+                  setError("")
+                  setStep(selectedPack ? 6 : 5)
+                } else {
+                  setError(check.message)
+                }
+              }
+            }}
+          />
         </div>
       )}
 
