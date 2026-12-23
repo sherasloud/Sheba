@@ -255,13 +255,13 @@ export default function PinPage() {
       </section>
 
       <div className="mt-auto shrink-0 px-4 pb-[max(env(safe-area-inset-bottom),1rem)] sm:px-6 sm:pb-6">
-        <div className="mx-auto grid w-full max-w-sm grid-cols-3 justify-items-center gap-y-6 px-3 sm:gap-y-6 sm:px-8">
+        <div className="mx-auto grid w-full max-w-xs grid-cols-3 justify-items-center gap-y-4">
           {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((number) => (
             <button
               key={number}
               onClick={() => handlePinInput(number.toString())}
               type="button"
-              className="flex h-[3.75rem] w-[3.75rem] touch-manipulation select-none items-center justify-center text-[2.75rem] font-normal text-[#10141c] transition-colors hover:text-[#38afe8] active:scale-95 sm:h-16 sm:w-16"
+              className="flex h-16 w-16 touch-manipulation select-none items-center justify-center text-3xl font-normal text-[#10141c] transition-colors active:scale-95 disabled:opacity-50"
               disabled={isLoading}
             >
               {number}
@@ -274,7 +274,7 @@ export default function PinPage() {
             type="button"
             aria-label="0"
             onClick={() => handlePinInput("0")}
-            className="flex h-[3.75rem] w-[3.75rem] touch-manipulation select-none items-center justify-center text-[2.75rem] font-normal text-[#10141c] transition-colors hover:text-[#38afe8] active:scale-95 sm:h-16 sm:w-16"
+            className="flex h-16 w-16 touch-manipulation select-none items-center justify-center text-3xl font-normal text-[#10141c] transition-colors active:scale-95 disabled:opacity-50"
             disabled={isLoading}
           >
             0
@@ -284,17 +284,10 @@ export default function PinPage() {
             type="button"
             aria-label="Delete last PIN digit"
             onClick={handleDelete}
-            className="flex h-12 w-12 touch-manipulation items-center justify-center text-[#9ca3af] transition-colors hover:text-[#38afe8] active:scale-95 sm:h-16 sm:w-16"
+            className="flex h-16 w-16 touch-manipulation select-none items-center justify-center text-3xl font-normal text-[#10141c] transition-colors active:scale-95 disabled:opacity-50"
             disabled={isLoading}
           >
-            <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M12 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2M3 12l6.414 6.414a2 2 0 001.414.586H19a2 2 0 002-2V7a2 2 0 00-2-2h-8.172a2 2 0 00-1.414.586L3 12z"
-              />
-            </svg>
+            ⌫
           </button>
         </div>
       </div>
