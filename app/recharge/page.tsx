@@ -449,7 +449,7 @@ export default function RechargePage() {
               <button
                 key={operator.name}
                 onClick={() => handleOperatorSelect(operator.name)}
-                className="p-4 flex flex-col items-center bg-gray-50 hover:bg-gray-100 transition-all rounded-2xl"
+                className="p-4 flex flex-col items-center bg-white hover:bg-gray-50 transition-all rounded-2xl"
               >
                 <div className="w-20 h-20 flex items-center justify-center mb-3">
                   {operator.useImage && !imageErrors[operator.name] ? (
