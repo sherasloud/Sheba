@@ -589,7 +589,7 @@ export default function RechargePage() {
 
       {step === 5 && !selectedPack && (
         <div className="p-6 flex min-h-0 flex-col flex-1">
-          <div className="text-2xl font-bold mb-2">টাকার পরিমাণ লিখুন</div>
+          <div className="text-2xl font-bold mb-2">Amount লিখুন</div>
           <div className="text-gray-600 mb-1">{selectedOperator}</div>
           <div className="text-gray-600 mb-1">{selectedType === "Prepaid" ? "প্রিপেইড" : selectedType === "Postpaid" ? "পোস্টপেইড" : selectedType}</div>
           <div className="text-gray-600 mb-3">ফোন: {phoneNumber}</div>
