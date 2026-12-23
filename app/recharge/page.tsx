@@ -548,14 +548,14 @@ export default function RechargePage() {
       )}
 
       {step === 4 && (
-        <div className="p-6 flex flex-col flex-1">
-          <div className="text-2xl font-bold mb-2">Enter Phone Number</div>
+        <div className="p-6 flex flex-col flex-1 justify-center">
+          <div className="text-2xl font-bold mb-2">মোবাইল নম্বর লিখুন</div>
           <div className="text-gray-600 mb-1">{selectedOperator}</div>
-          <div className="text-gray-600 mb-1">{selectedType}</div>
+          <div className="text-gray-600 mb-1">{selectedType === "Prepaid" ? "প্রিপেইড" : selectedType === "Postpaid" ? "পোস্টপেইড" : selectedType}</div>
           {selectedPack && <div className="text-gray-600 mb-1">{selectedPack.name}</div>}
-          {selectedPack && <div className="text-gray-600 mb-6">Amount: Tk{selectedPack.price}</div>}
+          {selectedPack && <div className="text-gray-600 mb-6">পরিমাণ: Tk{selectedPack.price}</div>}
 
-          <div className="mb-2">Phone Number</div>
+          <div className="mb-2">মোবাইল নম্বর</div>
           <input
             type="tel"
             readOnly
@@ -575,7 +575,7 @@ export default function RechargePage() {
             onClick={handlePhoneNext}
             disabled={!phoneNumber || phoneNumber.length !== 11}
           >
-            Next
+            পরবর্তী
           </button>
 
           <NumericKeypad value={phoneNumber} onChange={setPhoneNumber} maxLength={11} />
