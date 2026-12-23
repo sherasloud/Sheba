@@ -346,7 +346,11 @@ export default function RechargePage() {
       console.log("[v0] [Recharge] Server action result:", result)
 
       if (!result.success) {
-        setError(result.error || "Recharge failed. Please try again.")
+        setError(
+          result.error === "Account or PIN could not be verified."
+            ? "PIN ভুল হয়েছে। আবার চেষ্টা করুন।"
+            : result.error || "Recharge failed. Please try again."
+        )
         setIsLoading(false)
         return
       }
@@ -454,7 +458,7 @@ export default function RechargePage() {
                       alt={operator.name}
                       width={80}
                       height={80}
-                      className="object-contain rounded-md"
+                      className="object-contain rounded-md mix-blend-multiply"
                       onError={() => handleImageError(operator.name)}
                     />
                   ) : (
