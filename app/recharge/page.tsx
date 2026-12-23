@@ -600,7 +600,7 @@ export default function RechargePage() {
           {(() => {
             const selected = operators.find((op) => op.name === selectedOperator)
             return selected?.useImage ? (
-              <div className="mb-6 h-14 w-14 overflow-hidden rounded-xl">
+              <div className="mb-4 h-14 w-14 overflow-hidden rounded-xl">
                 <img src={selected.logo} alt={selected.name} className="h-full w-full object-contain mix-blend-multiply" />
               </div>
             ) : (
