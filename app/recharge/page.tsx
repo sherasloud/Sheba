@@ -67,7 +67,7 @@ const operators = [
     fullName: "Skitto (Grameenphone)",
     fallback: "skitto",
     useImage: true,
-    prefixes: ["013"],
+    prefixes: ["017", "013"],
   },
 ]
 
@@ -191,7 +191,11 @@ const validatePhoneNumber = (phoneNumber: string, operatorName: string) => {
     return { isValid: false, message: "Please enter a valid 11-digit phone number starting with 01" }
   }
 
-  // Allow any valid BD number - don't enforce operator prefix matching
+  const operator = operators.find((op) => op.name === operatorName)
+  if (operator && operator.prefixes.length > 0 && !operator.prefixes.includes(phoneNumber.slice(0, 3))) {
+    return { isValid: false, message: `এই নম্বরটি ${operator.name}-এর নয়। সঠিক নম্বর দিন।` }
+  }
+
   return { isValid: true, message: "" }
 }
 
