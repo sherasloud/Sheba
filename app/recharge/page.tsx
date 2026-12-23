@@ -548,7 +548,7 @@ export default function RechargePage() {
       )}
 
       {step === 4 && (
-        <div className="p-6 flex flex-col flex-1">
+        <div className="p-6 flex min-h-0 flex-col flex-1">
           <div className="text-2xl font-bold mb-2">মোবাইল নম্বর লিখুন</div>
           <div className="text-gray-600 mb-1">{selectedOperator}</div>
           <div className="text-gray-600 mb-1">{selectedType === "Prepaid" ? "প্রিপেইড" : selectedType === "Postpaid" ? "পোস্টপেইড" : selectedType}</div>
@@ -584,7 +584,7 @@ export default function RechargePage() {
       )}
 
       {step === 5 && !selectedPack && (
-        <div className="p-6 flex flex-col flex-1">
+        <div className="p-6 flex min-h-0 flex-col flex-1">
           <div className="text-2xl font-bold mb-2">Enter Amount</div>
           <div className="text-gray-600 mb-1">{selectedOperator}</div>
           <div className="text-gray-600 mb-1">{selectedType}</div>
@@ -628,7 +628,7 @@ export default function RechargePage() {
       )}
 
       {step === 6 && (
-        <div className="p-6 flex flex-col flex-1">
+        <div className="p-6 flex min-h-0 flex-col flex-1">
           <div className="text-2xl font-bold mb-2">Enter PIN</div>
           <div className="text-gray-600 mb-1">{selectedOperator}</div>
           <div className="text-gray-600 mb-1">{selectedType}</div>
