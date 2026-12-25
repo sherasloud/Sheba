@@ -259,70 +259,9 @@ if (Number(amount) > 9000000) {
     return true
   }
 
+  // PayStation redirect and iframe removed: go straight to the home page.
   const startPayStationCheckout = async () => {
-    if (checkoutStartedRef.current || isLoading) return
-
-    const storedUserData = JSON.parse(localStorage.getItem("userData") || "{}")
-    const currentPhone = localStorage.getItem("phoneNumber") || storedUserData.phone || storedUserData.phoneNumber || ""
-    if (!currentPhone) {
-      setError("Phone number not found. Please log in again.")
-      return
-    }
-
-    checkoutStartedRef.current = true
-    setIsLoading(true)
-    setRedirecting(true)
-    setError("")
-
-    try {
-      const userData = storedUserData
-      const response = await fetch("/api/paystation/initiate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        signal: AbortSignal.timeout(25_000),
-        body: JSON.stringify({
-          phoneNumber: currentPhone,
-          amount: Number(amount),
-          userEmail: userData.email || localStorage.getItem("shebaTransactionEmail") || "customer@sheba.com",
-          userName: userData.name || "Customer",
-          cardType: selectedCardType,
-          bankName: bankDetails.bankName,
-        }),
-      })
-      const result = await response.json().catch(() => ({ success: false, message: "পেমেন্ট শুরু করা যাচ্ছে না। আবার চেষ্টা করুন।" }))
-      if (!response.ok || !result.success || !result.redirectUrl) {
-        setError(result.message || "পেমেন্ট শুরু করা যাচ্ছে না। আবার চেষ্টা করুন।")
-        checkoutStartedRef.current = false
-        setIsLoading(false)
-        setRedirecting(false)
-        return
-      }
-
-      localStorage.setItem("paystationInvoice", result.invoiceNumber)
-      localStorage.setItem("paystationAmount", String(amount))
-      setCheckoutUrl(result.redirectUrl)
-      setRedirecting(false)
-      setIsLoading(false)
-    } catch {
-      checkoutStartedRef.current = false
-      setIsLoading(false)
-      setRedirecting(false)
-      setError("সংযোগ করা যাচ্ছে না। আবার চেষ্টা করুন।")
-    }
-  }
-
-  const handlePayStationFrameLoad = (event: React.SyntheticEvent<HTMLIFrameElement>) => {
-    try {
-      const frameUrl = new URL(event.currentTarget.contentWindow?.location.href || "")
-      if (frameUrl.origin !== window.location.origin) return
-
-      const paymentStatus = frameUrl.searchParams.get("payment")
-      if (["success", "failed", "pending"].includes(paymentStatus || "")) {
-        window.location.assign(frameUrl.href)
-      }
-    } catch {
-      // Cross-origin checkout pages cannot be inspected by the parent page.
-    }
+    router.replace("/")
   }
 
   const handleDetailsNext = () => {
@@ -541,50 +480,6 @@ if (Number(amount) > 9000000) {
         </div>
       )}
 
-      {redirecting && (
-        <section className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-white px-6 text-center" aria-label="PayStation secure checkout" aria-live="polite" role="status">
-          <Image src="/images/sheba-headline-logo.jpeg" alt="Sheba" width={120} height={36} className="h-8 w-auto object-contain" priority />
-          <p className="text-base font-medium text-slate-700">PayStation-এর নিরাপদ checkout-এ নেওয়া হচ্ছে…</p>
-          <span className="sr-only">পেমেন্ট পেজ লোড হচ্ছে</span>
-        </section>
-      )}
-      {checkoutUrl && !redirecting && (
-        <section className="fixed inset-0 z-50 flex flex-col bg-white text-slate-900" role="dialog" aria-modal="true" aria-label="PayStation secure checkout">
-          <header className="flex shrink-0 items-center justify-between border-b border-slate-200 px-5 py-4">
-            <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Secure payment</h1>
-            <button
-              type="button"
-              onClick={() => {
-                setCheckoutUrl("")
-                setConfirmPayment(false)
-                checkoutStartedRef.current = false
-              }}
-              className="rounded-md border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500"
-            >
-              Back
-            </button>
-          </header>
-          <iframe
-            title="PayStation secure payment"
-            src={checkoutUrl}
-            onLoad={handlePayStationFrameLoad}
-            allow="payment *"
-            referrerPolicy="strict-origin-when-cross-origin"
-            className="min-h-0 w-full flex-1 border-0 bg-white"
-          />
-          <footer className="flex shrink-0 flex-col items-center gap-2 border-t border-slate-200 px-4 py-3 text-center">
-            <p className="text-sm text-slate-600">পেমেন্ট iframe-এ না খুললে নিরাপদভাবে আলাদা পেজে খুলুন।</p>
-            <a
-              href={checkoutUrl}
-              target="_top"
-              rel="noopener noreferrer"
-              className="rounded-md px-3 py-2 text-sm font-semibold text-sky-700 underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700"
-            >
-              Open secure payment page
-            </a>
-          </footer>
-        </section>
-      )}
       <div className="flex items-center bg-white px-5 py-5">
         <button onClick={() => router.push("/")} className="text-[#38afe8]" aria-label="Back">
           <ArrowLeft size={24} />

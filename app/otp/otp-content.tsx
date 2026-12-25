@@ -242,8 +242,8 @@ export default function OTPContent() {
           {isSending && <p className="mb-3 text-sm text-[#8d929d]">কোড পাঠানো হচ্ছে…</p>}
 
           {/* A real input sits invisibly over the boxes, so typing, paste and SMS autofill all work. */}
-          <div className="relative w-full">
-            <div className="flex w-full justify-between gap-3" aria-hidden="true">
+          <div className="relative w-full" onClick={() => inputRef.current?.focus()}>
+            <div className="pointer-events-none flex w-full justify-between gap-3" aria-hidden="true">
               {Array.from({ length: OTP_LENGTH }, (_, index) => {
                 const isActive = isFocused && index === activeIndex && !isVerifying
                 return (
@@ -276,7 +276,7 @@ export default function OTPContent() {
               aria-label="৬ সংখ্যার যাচাইকরণ কোড"
               aria-invalid={hasError}
               name="one-time-code"
-              className="absolute inset-0 h-full w-full cursor-text bg-transparent text-base text-transparent caret-transparent outline-none"
+              className="absolute inset-0 z-10 h-full w-full cursor-text bg-transparent text-base text-transparent caret-transparent outline-none"
             />
           </div>
 
