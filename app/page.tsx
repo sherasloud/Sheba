@@ -504,7 +504,7 @@ export default function AppPage() {
 
 
       <main className="min-h-0 flex-1 overflow-y-auto bg-white px-4 pb-40 pt-2">
-      <header className="bg-white px-5 pb-10 pt-1">
+      <header className="bg-white px-5 pb-20 pt-1">
         <div className="flex items-center justify-between">
           <div className="w-10" />
           <img src="/images/sheba-headline-logo.jpeg" alt="সেবা" className="h-11 w-auto object-contain" />
@@ -527,6 +527,16 @@ export default function AppPage() {
   </div>
       {balanceError && <p className="px-5 pb-4 text-center text-sm text-red-600">{balanceError}</p>}
       </header>
+        <div className="relative overflow-hidden rounded-[22px] shadow-[0_8px_22px_rgba(30,64,88,0.12)] select-none" onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
+          <Link href={allBanners[currentBannerIndex].link} className="block">
+            <img
+              src={allBanners[currentBannerIndex].image}
+              alt={allBanners[currentBannerIndex].alt}
+              className="h-36 w-full object-cover"
+              draggable={false}
+            />
+          </Link>
+        </div>
         {/* Sheba Provider Transactions */}
         {isShebaProvider && (
           <div className="mb-4 bg-blue-50 rounded-lg p-4">
