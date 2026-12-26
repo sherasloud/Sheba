@@ -24,7 +24,6 @@ export default function AddMoneyPage() {
   const [isLoading, setIsLoading] = useState(false)
   const [redirecting, setRedirecting] = useState(false)
   const [checkoutUrl, setCheckoutUrl] = useState("")
-  const [confirmPayment, setConfirmPayment] = useState(false)
   const checkoutStartedRef = useRef(false)
   const [transactionIdCopied, setTransactionIdCopied] = useState(false)
   const [transactionId, setTransactionId] = useState("")
@@ -170,12 +169,7 @@ if (Number(amount) > 9000000) {
     }
 
     setError("")
-    if (selectedMethod === "card") {
-      // Sheba summary first; card details are entered on the payment gateway page.
-      setConfirmPayment(true)
-      return
-    }
-    if (selectedMethod === "bank") {
+    if (selectedMethod === "card" || selectedMethod === "bank") {
       void startPayStationCheckout()
       return
     }
@@ -516,30 +510,6 @@ if (Number(amount) > 9000000) {
 
   return (
     <div className="flex h-[100dvh] flex-col overflow-hidden bg-white text-[#38afe8]">
-      {confirmPayment && !redirecting && (
-        <div className="fixed inset-0 z-40 flex flex-col bg-white text-[#10141c]">
-          <div className="flex items-center bg-[#29a9eb] px-4 py-4 text-white">
-            <button onClick={() => setConfirmPayment(false)} className="text-2xl text-white" aria-label="Back">←</button>
-            <span className="ml-4 text-lg font-medium">পেমেন্ট নিশ্চিত করুন</span>
-          </div>
-          <div className="flex flex-1 flex-col items-center justify-center gap-6 px-6 text-center">
-            <div className="text-lg text-[#6b7280]">Sheba Wallet-এ যোগ হবে</div>
-            <div className="text-5xl font-bold text-[#0ea5e9]">৳ {amount}</div>
-            <div className="text-base text-[#374151]">পদ্ধতি: {selectedCardType || "ব্যাংক কার্ড"}</div>
-            <p className="max-w-xs text-sm text-[#6b7280]">পরের পেজে কার্ডের তথ্য দিয়ে পেমেন্ট সম্পন্ন করতে হবে।</p>
-          </div>
-          <div className="px-6 pb-8">
-            <button
-              onClick={() => void startPayStationCheckout()}
-              disabled={isLoading}
-              className="w-full rounded-full bg-[#1FBFFF] py-4 text-lg font-semibold text-white disabled:opacity-50"
-            >
-              পেমেন্ট করুন
-            </button>
-          </div>
-        </div>
-      )}
-
       <div className="flex items-center bg-white px-5 py-5">
         <button onClick={() => router.push("/")} className="text-[#38afe8]" aria-label="Back">
           <ArrowLeft size={24} />
