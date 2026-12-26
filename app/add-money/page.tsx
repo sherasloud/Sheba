@@ -540,13 +540,6 @@ if (Number(amount) > 9000000) {
         </div>
       )}
 
-      {redirecting && (
-        <section className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-white px-6 text-center" aria-label="PayStation secure checkout" aria-live="polite" role="status">
-          <Image src="/images/sheba-headline-logo.jpeg" alt="Sheba" width={120} height={36} className="h-8 w-auto object-contain" priority />
-          <p className="text-base font-medium text-slate-700">PayStation-এর নিরাপদ checkout-এ নেওয়া হচ্ছে…</p>
-          <span className="sr-only">পেমেন্ট পেজ লোড হচ্ছে</span>
-        </section>
-      )}
       <div className="flex items-center bg-white px-5 py-5">
         <button onClick={() => router.push("/")} className="text-[#38afe8]" aria-label="Back">
           <ArrowLeft size={24} />
