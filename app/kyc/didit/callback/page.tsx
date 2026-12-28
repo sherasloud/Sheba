@@ -14,8 +14,10 @@ export default function DiditCallbackPage() {
     if (approved) {
       sessionStorage.setItem("diditKycApproved", "true")
       sessionStorage.setItem("diditSessionId", sessionId)
+      localStorage.setItem("isVerified", "true")
     } else {
       sessionStorage.removeItem("diditKycApproved")
+      localStorage.setItem("isVerified", "false")
     }
     if (window.parent !== window) {
       window.parent.postMessage({ type: "didit-kyc-result", status: approved ? "approved" : status || "pending", sessionId }, window.location.origin)
