@@ -445,7 +445,8 @@ function QRScanner({ onBack }: { onBack: () => void }) {
 
       window.location.href = `${route}?${params.toString()}`
     } catch (error) {
-      alert("Invalid QR code format. Please try again.")
+      // Non-Sheba QR (e.g. Binance): show a message and keep scanning instead of a blocking alert.
+      setError("এই QR কোডটি Sheba-র নয়। Sheba QR স্ক্যান করুন।")
       setIsProcessing(false)
       startCamera()
     }
