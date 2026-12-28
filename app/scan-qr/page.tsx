@@ -10,7 +10,8 @@ import VerificationRequired from "@/components/verification-required"
 import { isAdminPhone } from "@/lib/account-manager"
 
 export default function ScanQRPage() {
-  const [isVerified, setIsVerified] = useState(false)
+  // null until localStorage is read, so an unverified screen never flashes first
+  const [isVerified, setIsVerified] = useState<boolean | null>(null)
   const [showScanner, setShowScanner] = useState(false)
   const [showQRShare, setShowQRShare] = useState(false)
   const [userName, setUserName] = useState("User")
@@ -65,6 +66,10 @@ export default function ScanQRPage() {
       setShowQRShare(true)
     }
   }, [mode])
+
+  if (isVerified === null) {
+    return <div className="flex h-screen items-center justify-center bg-white text-[#29a9eb]">লোড হচ্ছে...</div>
+  }
 
   // Show verification required screen for unverified users
   if (!isVerified) {
