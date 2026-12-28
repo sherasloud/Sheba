@@ -59,7 +59,7 @@ function CashoutContent() {
   // Calculate fee: 9 taka per 1000 taka
   // State gets 5 tk, Admin gets 4 tk
   const calculateFee = (amount: number) => {
-    return (amount / 1000) * 9 // Proportional: ৳9 per ৳1000
+    return Math.round((amount / 1000) * 9) // ৳9 per ৳1000, whole taka. Server applies the same rule.
   }
 
   const calculateStateCommission = (amount: number) => {
@@ -281,7 +281,7 @@ function CashoutContent() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           senderPhone,
-          amount: totalAmount,
+          amount: Number(amount), // base amount; server adds fee and splits it
           agentPhone: phoneNumber, // State agent phone
         }),
       })
