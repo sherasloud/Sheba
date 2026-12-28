@@ -9,13 +9,13 @@ export async function POST(request: NextRequest) {
   const incoming = await request.formData().catch(() => null)
   const front = incoming?.get("front") ?? null
   const back = incoming?.get("back") ?? null
-  if (!validImage(front)) {
-    return NextResponse.json({ error: "NID-এর সামনের ছবি দিন (JPG/PNG, ৫MB-এর কম)।" }, { status: 400 })
+  if (!validImage(front) || !validImage(back)) {
+    return NextResponse.json({ error: "NID-এর সামনে ও পেছনের ছবি দুটোই দিন (JPG/PNG, ৫MB-এর কম)।" }, { status: 400 })
   }
 
   const form = new FormData()
   form.append("front_image", front)
-  if (validImage(back)) form.append("back_image", back)
+  form.append("back_image", back)
 
   const result = await diditPostForm("/id-verification/", form)
   if (result.status === 503) return NextResponse.json({ error: "পরিচয় যাচাই এখনো চালু হয়নি।" }, { status: 503 })

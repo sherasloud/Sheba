@@ -7,7 +7,7 @@ type Details = { firstName: string | null; lastName: string | null; documentNumb
 
 export default function OwnedKycPage() {
   const router = useRouter()
-  const [step, setStep] = useState<"nid" | "review" | "selfie" | "done">("nid")
+  const [step, setStep] = useState<"nid-front" | "nid-back" | "review" | "selfie" | "done">("nid-front")
   const [front, setFront] = useState<File | null>(null)
   const [back, setBack] = useState<File | null>(null)
   const [selfie, setSelfie] = useState<File | null>(null)
@@ -16,11 +16,11 @@ export default function OwnedKycPage() {
   const [error, setError] = useState("")
 
   const scanNid = async () => {
-    if (!front) return
+    if (!front || !back) return
     setBusy(true); setError("")
     const form = new FormData()
     form.append("front", front)
-    if (back) form.append("back", back)
+    form.append("back", back)
     try {
       const res = await fetch("/api/kyc/owned/nid", { method: "POST", body: form })
       const data = await res.json()
@@ -56,8 +56,8 @@ export default function OwnedKycPage() {
       {step === "nid" && (
         <section className="flex flex-col gap-4">
           <label className="text-sm">NID কার্ডের সামনের ছবি<input className="mt-2 block w-full" type="file" accept="image/*" capture="environment" onChange={(e) => setFront(e.target.files?.[0] ?? null)} /></label>
-          <label className="text-sm">পেছনের ছবি (ঐচ্ছিক)<input className="mt-2 block w-full" type="file" accept="image/*" capture="environment" onChange={(e) => setBack(e.target.files?.[0] ?? null)} /></label>
-          <button disabled={!front || busy} onClick={scanNid} className="rounded-full bg-[#38afe8] p-4 text-lg text-white disabled:opacity-50">{busy ? "স্ক্যান হচ্ছে…" : "স্ক্যান করুন"}</button>
+          <label className="text-sm">NID কার্ডের পেছনের ছবি (Back Face)<input className="mt-2 block w-full" type="file" accept="image/*" capture="environment" onChange={(e) => setBack(e.target.files?.[0] ?? null)} /></label>
+          <button disabled={!front || !back || busy} onClick={scanNid} className="rounded-full bg-[#38afe8] p-4 text-lg text-white disabled:opacity-50">{busy ? "স্ক্যান হচ্ছে…" : "স্ক্যান করুন"}</button>
         </section>
       )}
 
