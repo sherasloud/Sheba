@@ -47,7 +47,6 @@ export async function POST(request: NextRequest) {
 
     // Perform cashout (deduct from sender, add to state agent with fee share)
     const newSenderBalance = senderBalance - amount
-    const netAmountToAgent = amount + stateShare // Agent gets amount + 50% fee share
 
     // Update sender balance
     await db
@@ -104,7 +103,7 @@ export async function POST(request: NextRequest) {
       const agentBalanceAfter = agentBalanceBefore + amount
       
       console.log('[v0] Agent balance update:', { 
-        phone: agent.phoneNumber,
+        phone: agent?.phoneNumber ?? stateAgentPhone,
         before: agentBalanceBefore, 
         add: amount, 
         after: agentBalanceAfter
