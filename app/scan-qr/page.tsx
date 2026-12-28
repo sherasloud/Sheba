@@ -529,6 +529,12 @@ function QRScanner({ onBack }: { onBack: () => void }) {
           </div>
         </div>
 
+        {error && (
+          <div className="absolute bottom-6 left-4 right-4 rounded-lg bg-red-600 px-4 py-3 text-center text-sm text-white">
+            {error}
+          </div>
+        )}
+
         <div className="absolute top-4 left-4 right-4">
           <div className="bg-black bg-opacity-50 text-white px-4 py-2 rounded-lg text-center">
             {isProcessing ? (
