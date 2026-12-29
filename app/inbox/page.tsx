@@ -402,16 +402,15 @@ export default function InboxPage() {
                 </div>
               </label>
 
-              <button
-                type="button"
-                onClick={() => {
-                  if (!isVerified) router.push("/kyc/owned")
-                }}
-                disabled={isVerified}
-                className={`mt-6 flex items-center gap-2 text-xl font-normal ${isVerified ? "cursor-default text-[#1FBFFF]" : "text-[#1FBFFF]"}`}
-              >
-                {isVerified ? <><Check size={22} strokeWidth={2.5} aria-hidden="true" />Verified</> : "Verify your account"}
-              </button>
+              {!isVerified && (
+                <button
+                  type="button"
+                  onClick={() => router.push("/kyc/owned")}
+                  className="mt-6 flex items-center gap-2 text-xl font-normal text-[#1FBFFF]"
+                >
+                  Verify your account
+                </button>
+              )}
 
               <div className="mt-12 flex w-full max-w-md flex-col gap-8 text-2xl font-normal leading-normal">
                 <button onClick={() => setShowNameModal(true)} className="flex w-full items-center justify-between text-left">
