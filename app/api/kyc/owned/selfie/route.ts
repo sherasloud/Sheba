@@ -57,7 +57,7 @@ async function handle(request: NextRequest) {
     }
   }
 
-  let faceMatch: { status: string; score: number | null } | null = null
+  let faceMatch: { status: string; score: number | null; warnings: string } | null = null
   if (validImage(reference)) {
     const faceForm = new FormData()
     faceForm.append("user_image", frames[0])
@@ -65,7 +65,7 @@ async function handle(request: NextRequest) {
     const match = await diditPostForm("/face-match/", faceForm)
     if (match.ok) {
       const score = typeof match.data.score === "number" ? match.data.score : null
-      faceMatch = { status: String(match.data.status ?? "").toLowerCase(), score }
+      faceMatch = { status: String(match.data.status ?? "").toLowerCase(), score, warnings: JSON.stringify(match.data.warnings ?? []).slice(0, 300) }
     } else {
       return NextResponse.json({ error: "মুখ মেলানো যায়নি, আবার চেষ্টা করুন।" }, { status: 502 })
     }

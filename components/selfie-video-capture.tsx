@@ -178,9 +178,6 @@ export default function SelfieVideoCapture({ onDone, onBack }: Props) {
 
   return (
     <div className="flex w-full max-w-md flex-col items-center gap-6 bg-white">
-      <div className="text-center text-4xl font-semibold text-[#40b4f2]">
-        সেবা <span aria-hidden>☁</span>
-      </div>
       <p className="text-center text-base text-[#6b7280]">ভালো আলোয় বসুন। নির্দেশ অনুযায়ী মুখ দেখান।</p>
       <div className="relative h-72 w-72 overflow-hidden rounded-full border-4 border-[#40b4f2] bg-[#40b4f2]">
         <video ref={videoRef} muted playsInline className="h-full w-full -scale-x-100 object-cover" />
