@@ -103,6 +103,10 @@ export async function POST(request: NextRequest) {
       where: eq(appUsers.phoneNumber, trimmedSenderPhone),
     })
 
+    if (sender && sender.nidVerified !== true) {
+      return NextResponse.json({ success: false, error: 'ক্যাশআউটের আগে NID যাচাই সম্পন্ন করুন' }, { status: 403 })
+    }
+
     if (!sender) {
       return NextResponse.json(
         { success: false, error: 'প্রেরকের অ্যাকাউন্ট পাওয়া যায়নি' },
