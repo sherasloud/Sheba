@@ -188,7 +188,10 @@ export default function OwnedKycFlow({
         setProof(data.kycProof ?? null)
         setStep("done")
       } else {
-        setError("সেলফি মেলেনি। ভালো আলোয় সরাসরি তাকিয়ে আবার তুলুন।")
+        const liveOk = data.liveness?.status === "passed" || data.liveness?.status === "approved"
+        setError(liveOk
+          ? "সেলফির মুখ NID-এর ছবির সাথে মেলেনি। নিজের NID ও নিজের সেলফি দিয়ে আবার চেষ্টা করুন।"
+          : "লাইভনেস যাচাই হয়নি। ছবির ছবি বা স্ক্রিনের ছবি নয়, নিজের মুখ সরাসরি ক্যামেরায় তুলে আবার চেষ্টা করুন।")
       }
     } catch (e) {
       setError(e instanceof Error && e.message ? e.message : "সেলফি যাচাই করা যায়নি।")
