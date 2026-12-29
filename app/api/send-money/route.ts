@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { sendTransactionSMS } from '@/lib/services/sms'
+import { isNidVerified } from '@/lib/kyc/verified'
 import { appUsersCollection, executeTransfer, toJsonInteger, transactionIdForRequest, TransferError } from '@/lib/db/mongo-repositories'
 
 export async function POST(request: NextRequest) {
@@ -22,7 +23,7 @@ export async function POST(request: NextRequest) {
     }
 
     const senderDoc = await (await appUsersCollection()).findOne({ phoneNumber: sender })
-    if (senderDoc?.nidVerified !== true) {
+    if (senderDoc?.nidVerified !== true && !(await isNidVerified(sender))) {
       return NextResponse.json({ success: false, error: 'লেনদেনের আগে NID যাচাই সম্পন্ন করুন' }, { status: 403 })
     }
 

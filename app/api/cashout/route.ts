@@ -1,3 +1,4 @@
+import { isNidVerified } from '@/lib/kyc/verified'
 import { db } from '@/lib/db'
 import { appUsers, transactions, notifications } from '@/lib/db/schema'
 import { eq } from 'drizzle-orm'
@@ -103,7 +104,7 @@ export async function POST(request: NextRequest) {
       where: eq(appUsers.phoneNumber, trimmedSenderPhone),
     })
 
-    if (sender && sender.nidVerified !== true) {
+    if (sender?.nidVerified !== true && !(await isNidVerified(trimmedSenderPhone))) {
       return NextResponse.json({ success: false, error: 'ক্যাশআউটের আগে NID যাচাই সম্পন্ন করুন' }, { status: 403 })
     }
 
