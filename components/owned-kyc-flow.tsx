@@ -134,14 +134,11 @@ export default function OwnedKycFlow({
   }
 
   return (
-    <section className="flex min-h-[100dvh] w-full flex-col items-center gap-8 py-6">
-      <div className="flex w-full items-center justify-between">
-        {onBack && step === "nid" ? (
-          <button onClick={onBack} aria-label="ফিরে যান" className="text-3xl text-[#142033]">←</button>
-        ) : <span />}
-        <img src="/sheba-logo.jpg" alt="সেবা" className="h-12 w-auto object-contain" />
-        <span />
-      </div>
+    <section className="relative flex min-h-[100dvh] w-full flex-col items-center gap-10 px-2 pb-28 pt-10">
+      {onBack && step === "nid" && (
+        <button onClick={onBack} aria-label="ফিরে যান" className="absolute left-2 top-4 text-3xl text-[#142033]">←</button>
+      )}
+      <img src="/sheba-logo.jpg" alt="সেবা" className="h-24 w-auto object-contain" />
 
       {step === "nid" && (
         <>
@@ -151,7 +148,7 @@ export default function OwnedKycFlow({
           <button
             disabled={busy}
             onClick={() => { if (!front || !back) { setError("সামনে ও পেছনের দুটি ছবিই দিন।"); return } void scanNid() }}
-            className="w-full max-w-[86%] rounded-full bg-[#67c6f4] py-5 text-2xl text-white"
+            className="w-[62%] min-w-[200px] rounded-full bg-[#67c6f4] py-4 text-xl text-white"
           >
             {busy ? "স্ক্যান হচ্ছে…" : "নিশ্চিত করুন"}
           </button>
