@@ -12,7 +12,6 @@ export const SELFIE_STEPS = [
   "শেষবার সরাসরি তাকান",
 ]
 
-const STEP_MS = 1800
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -30,6 +29,7 @@ export default function SelfieVideoCapture({ onDone, onBack }: Props) {
   const [index, setIndex] = useState(-1)
   const [error, setError] = useState("")
   const [stepDone, setStepDone] = useState(false)
+  const tapRef = useRef<(() => void) | null>(null)
 
   const stopCamera = () => {
     streamRef.current?.getTracks().forEach((track) => track.stop())
@@ -70,7 +70,8 @@ export default function SelfieVideoCapture({ onDone, onBack }: Props) {
     setRunning(true)
     for (let i = 0; i < SELFIE_STEPS.length; i++) {
       setIndex(i)
-      await wait(STEP_MS)
+      // Move on only when the user taps "ধাপ সম্পন্ন" after doing the action.
+      await new Promise<void>((resolve) => { tapRef.current = resolve })
       const frame = await captureFrame()
       if (!frame) {
         stopCamera()
@@ -110,9 +111,20 @@ export default function SelfieVideoCapture({ onDone, onBack }: Props) {
         )}
       </div>
       {running && index >= 0 && (
-        <p className="text-center text-lg font-semibold text-[#40b4f2]">
-          {SELFIE_STEPS[index]} ({index + 1}/{SELFIE_STEPS.length})
-        </p>
+        <div className="flex flex-col items-center gap-3">
+          <p className="text-center text-lg font-semibold text-[#40b4f2]">
+            {SELFIE_STEPS[index]} ({index + 1}/{SELFIE_STEPS.length})
+          </p>
+          {!stepDone && (
+            <button
+              type="button"
+              onClick={() => { tapRef.current?.(); tapRef.current = null }}
+              className="rounded-full bg-[#40b4f2] px-8 py-3 text-white"
+            >
+              ধাপ সম্পন্ন
+            </button>
+          )}
+        </div>
       )}
       <canvas ref={canvasRef} className="hidden" />
       {error && <p role="alert" className="text-center text-sm text-red-600">{error}</p>}
