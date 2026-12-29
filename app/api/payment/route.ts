@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { executeTransfer, toJsonInteger, transactionIdForRequest, TransferError } from '@/lib/db/mongo-repositories'
+import { appUsersCollection, executeTransfer, toJsonInteger, transactionIdForRequest, TransferError } from '@/lib/db/mongo-repositories'
 
 // Phone-to-phone payment. Uses the same atomic, server-side PIN-checked transfer as /api/send-money.
 export async function POST(request: NextRequest) {
@@ -23,6 +23,11 @@ export async function POST(request: NextRequest) {
     const recipient = recipientPhone.trim()
     if (sender === recipient) {
       return NextResponse.json({ success: false, error: 'নিজেকে পেমেন্ট পাঠানো যায় না' }, { status: 400 })
+    }
+
+    const senderDoc = await (await appUsersCollection()).findOne({ phoneNumber: sender })
+    if (senderDoc?.nidVerified !== true) {
+      return NextResponse.json({ success: false, error: 'লেনদেনের আগে NID যাচাই সম্পন্ন করুন' }, { status: 403 })
     }
 
     const transactionId = transactionIdForRequest({

@@ -38,6 +38,7 @@ export default function OwnedKycPage() {
     const form = new FormData()
     form.append("selfie", selfie)
     form.append("reference", front)
+    form.append("phone", localStorage.getItem("phoneNumber") ?? "")
     try {
       const res = await fetch("/api/kyc/owned/selfie", { method: "POST", body: form })
       const data = await res.json()

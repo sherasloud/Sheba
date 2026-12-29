@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { sendTransactionSMS } from '@/lib/services/sms'
-import { executeTransfer, toJsonInteger, transactionIdForRequest, TransferError } from '@/lib/db/mongo-repositories'
+import { appUsersCollection, executeTransfer, toJsonInteger, transactionIdForRequest, TransferError } from '@/lib/db/mongo-repositories'
 
 export async function POST(request: NextRequest) {
   try {
@@ -19,6 +19,11 @@ export async function POST(request: NextRequest) {
     const receiver = receiverPhone.trim()
     if (sender === receiver) {
       return NextResponse.json({ success: false, error: 'নিজেকে টাকা পাঠানো যায় না' }, { status: 400 })
+    }
+
+    const senderDoc = await (await appUsersCollection()).findOne({ phoneNumber: sender })
+    if (senderDoc?.nidVerified !== true) {
+      return NextResponse.json({ success: false, error: 'লেনদেনের আগে NID যাচাই সম্পন্ন করুন' }, { status: 403 })
     }
 
     const transactionId = transactionIdForRequest({
