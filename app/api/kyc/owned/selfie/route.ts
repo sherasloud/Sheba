@@ -68,7 +68,7 @@ async function handle(request: NextRequest) {
 
   // Minimum face-match similarity (0-100) accepted when liveness passed. Didit's own
   // "In Review" band (30-60 by default) is accepted from this score upward.
-  const FACE_MATCH_MIN_SCORE = 60
+  const FACE_MATCH_MIN_SCORE = 70
   const faceOk = faceMatch
     ? faceMatch.status === "approved" || faceMatch.status === "passed" || (faceMatch.score !== null && faceMatch.score >= FACE_MATCH_MIN_SCORE)
     : true
