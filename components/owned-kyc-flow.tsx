@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, useRef } from "react"
 
 type Details = { firstName: string | null; lastName: string | null; documentNumber: string | null; dateOfBirth: string | null; placeOfBirth: string | null; bloodGroup: string | null }
 type Step = "nid" | "review" | "selfie" | "done"
@@ -144,14 +144,21 @@ export default function OwnedKycFlow({
   const [nidProof, setNidProof] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
+  const busyRef = useRef(false)
+  const scanLock = useRef(false)
 
   const scanNid = async () => {
-    if (!front || !back) return
+    if (!front || !back || scanLock.current) return
+    // Lock synchronously: a double tap must not start two paid Didit sessions.
+    scanLock.current = true
     setError("")
-    const frontProblem = await checkPhotoQuality(front)
-    if (frontProblem) { setError(`সামনের ছবি: ${frontProblem}`); return }
-    const backProblem = await checkPhotoQuality(back)
-    if (backProblem) { setError(`পেছনের ছবি: ${backProblem}`); return }
+    try {
+      const frontProblem = await checkPhotoQuality(front)
+      if (frontProblem) { setError(`সামনের ছবি: ${frontProblem}`); return }
+      const backProblem = await checkPhotoQuality(back)
+      if (backProblem) { setError(`পেছনের ছবি: ${backProblem}`); return }
+    } finally { if (!busyRef.current) scanLock.current = false }
+    busyRef.current = true
     setBusy(true)
     try {
       const form = new FormData()
@@ -166,14 +173,18 @@ export default function OwnedKycFlow({
       setStep("review")
     } catch (e) {
       setError(e instanceof Error && e.message ? e.message : "NID স্ক্যান করা যায়নি।")
-    } finally { setBusy(false) }
+    } finally { busyRef.current = false; scanLock.current = false; setBusy(false) }
   }
 
   const checkSelfie = async () => {
-    if (!selfie || !front) return
+    if (!selfie || !front || scanLock.current) return
+    scanLock.current = true
     setError("")
-    const selfieProblem = await checkPhotoQuality(selfie)
-    if (selfieProblem) { setError(`সেলফি: ${selfieProblem}`); return }
+    try {
+      const selfieProblem = await checkPhotoQuality(selfie)
+      if (selfieProblem) { setError(`সেলফি: ${selfieProblem}`); return }
+    } finally { if (!busyRef.current) scanLock.current = false }
+    busyRef.current = true
     setBusy(true)
     try {
       const form = new FormData()
@@ -195,7 +206,7 @@ export default function OwnedKycFlow({
       }
     } catch (e) {
       setError(e instanceof Error && e.message ? e.message : "সেলফি যাচাই করা যায়নি।")
-    } finally { setBusy(false) }
+    } finally { busyRef.current = false; scanLock.current = false; setBusy(false) }
   }
 
   return (
