@@ -49,7 +49,7 @@ function NidCardSlot({ variant, file, onPick }: { variant: "front" | "back"; fil
   }, [file])
 
   return (
-    <label className="relative block aspect-[1.6/1] w-full max-w-md cursor-pointer overflow-hidden rounded-[28px] bg-[#38b6ff]">
+    <label className="relative block aspect-[1.8/1] w-full max-w-md cursor-pointer overflow-hidden rounded-[40px] bg-[#38b6ff]">
       <input
         type="file"
         accept="image/*"
@@ -61,15 +61,15 @@ function NidCardSlot({ variant, file, onPick }: { variant: "front" | "back"; fil
         // eslint-disable-next-line @next/next/no-img-element
         <img src={preview} alt={variant === "front" ? "NID সামনের ছবি" : "NID পেছনের ছবি"} className="h-full w-full object-cover" />
       ) : variant === "front" ? (
-        <svg viewBox="0 0 200 120" className="absolute left-[12%] top-[18%] h-[64%] w-[26%]" aria-hidden="true">
-          <circle cx="100" cy="38" r="26" fill="#fff" />
-          <path d="M40 120 Q40 70 100 70 Q160 70 160 120 Z" fill="#fff" />
+        <svg viewBox="0 0 169 193" className="absolute left-[14%] top-[16%] h-[45%] w-[22%]" aria-hidden="true">
+          <circle cx="84.5" cy="42" r="42" fill="#fff" />
+          <path d="M0 193 Q0 88 84.5 88 Q169 88 169 193 Z" fill="#fff" />
         </svg>
       ) : (
-        <div className="absolute inset-x-[10%] top-[24%] flex flex-col gap-[14%]" aria-hidden="true">
-          <div className="border-t-2 border-dashed border-white" />
-          <div className="w-[85%] border-t-2 border-dashed border-white" />
-          <div className="w-[85%] border-t-2 border-dashed border-white" />
+        <div className="absolute inset-x-[8.5%] top-[24%] flex flex-col gap-[27%]" aria-hidden="true">
+          <div className="border-t-[3px] border-dashed border-white" />
+          <div className="border-t-[3px] border-dashed border-white" />
+          <div className="w-[88%] border-t-[3px] border-dashed border-white" />
         </div>
       )}
     </label>
@@ -137,7 +137,7 @@ export default function OwnedKycFlow({
     <section className="flex flex-col items-center gap-6">
       <div className="flex w-full items-center justify-between">
         {onBack && step === "nid" ? (
-          <button onClick={onBack} aria-label="ফিরে যান" className="text-2xl text-[#142033]">←</button>
+          <button onClick={onBack} aria-label="ফিরে যান" className="text-3xl text-[#142033]">←</button>
         ) : <span />}
         <div className="flex items-center gap-2 text-3xl font-bold text-[#38b6ff]">
           সেবা
@@ -152,9 +152,9 @@ export default function OwnedKycFlow({
           <NidCardSlot variant="front" file={front} onPick={setFront} />
           <NidCardSlot variant="back" file={back} onPick={setBack} />
           <button
-            disabled={!front || !back || busy}
-            onClick={scanNid}
-            className="w-full max-w-md rounded-full bg-[#38b6ff] p-4 text-lg text-white disabled:opacity-50"
+            disabled={busy}
+            onClick={() => { if (!front || !back) { setError("সামনে ও পেছনের দুটি ছবিই দিন।"); return } void scanNid() }}
+            className="w-full max-w-[86%] rounded-full bg-[#67c6f4] py-5 text-2xl text-white"
           >
             {busy ? "স্ক্যান হচ্ছে…" : "নিশ্চিত করুন"}
           </button>
