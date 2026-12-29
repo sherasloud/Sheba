@@ -63,6 +63,9 @@ async function handle(request: NextRequest) {
     }
   }
 
+  // Diagnostic only: statuses and score, never images or personal data.
+  console.log("[kyc-owned] selfie decision", { liveness: livenessStatus, faceMatch, hasReference: validImage(reference) })
+
   const passed = livenessStatus === "passed" || livenessStatus === "approved" ? (faceMatch ? faceMatch.status === "approved" || faceMatch.status === "passed" : true) : false
 
   let kycProof: string | null = null
