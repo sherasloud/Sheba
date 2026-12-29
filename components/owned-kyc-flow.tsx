@@ -142,7 +142,6 @@ export default function OwnedKycFlow({
 
       {step === "nid" && (
         <>
-          <p className="text-center text-sm text-[#6b7280]">NID কার্ডের সামনে ও পেছনের ছবি তুলুন</p>
           <NidCardSlot variant="front" file={front} onPick={setFront} />
           <NidCardSlot variant="back" file={back} onPick={setBack} />
           <button
