@@ -213,25 +213,30 @@ function PaymentContent() {
         return
       }
 
-      // Payment via Neon database API
+      // Payment via server-side transfer (PIN checked on server, same as Send Money)
+      const idempotencyKey = crypto.randomUUID()
       const paymentResponse = await fetch('/api/payment', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idempotencyKey },
         body: JSON.stringify({
           senderPhone,
           recipientPhone: phoneNumber,
           amount: Number(amount),
+          pin,
         }),
       })
 
       const result = await paymentResponse.json()
       console.log('[v0] Payment result:', result)
 
-      if (result.success) {
-        const txnId = result.transaction?.id || `PAY${Date.now()}`
+      if (result.success && paymentResponse.ok) {
+        const txnId = result.transaction?.reference || result.transaction?.id || `PAY${Date.now()}`
         setTransactionId(txnId)
-        await loadBalance()
         setSuccess(true)
+        void recordTransaction(senderPhone, phoneNumber, Number(amount), "payment", txnId).catch((err) => {
+          console.error('[v0] Payment history recording failed:', err)
+        })
+        void loadBalance()
       } else {
         setError(result.error || "লেনদেন ব্যর্থ হয়েছে। আবার চেষ্টা করুন।")
       }
