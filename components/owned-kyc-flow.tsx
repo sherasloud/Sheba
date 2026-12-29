@@ -66,11 +66,11 @@ function NidCardSlot({ variant, file, onPick }: { variant: "front" | "back"; fil
           <path d="M0 193 Q0 88 84.5 88 Q169 88 169 193 Z" fill="#fff" />
         </svg>
       ) : (
-        <div className="absolute inset-x-[8.5%] top-[24%] flex flex-col gap-[27%]" aria-hidden="true">
-          <div className="border-t-[3px] border-dashed border-white" />
-          <div className="border-t-[3px] border-dashed border-white" />
-          <div className="w-[88%] border-t-[3px] border-dashed border-white" />
-        </div>
+        <svg viewBox="0 0 180 100" className="absolute inset-0 h-full w-full" aria-hidden="true">
+          <line x1="16" y1="32" x2="164" y2="32" stroke="#fff" strokeWidth="3" strokeDasharray="9 6" />
+          <line x1="16" y1="52" x2="164" y2="52" stroke="#fff" strokeWidth="3" strokeDasharray="9 6" />
+          <line x1="16" y1="72" x2="164" y2="72" stroke="#fff" strokeWidth="3" strokeDasharray="9 6" />
+        </svg>
       )}
     </label>
   )
@@ -134,7 +134,7 @@ export default function OwnedKycFlow({
   }
 
   return (
-    <section className="flex flex-col items-center gap-6">
+    <section className="flex min-h-[100dvh] w-full flex-col items-center gap-8 py-6">
       <div className="flex w-full items-center justify-between">
         {onBack && step === "nid" ? (
           <button onClick={onBack} aria-label="ফিরে যান" className="text-3xl text-[#142033]">←</button>
