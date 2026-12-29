@@ -29,6 +29,7 @@ export default function SelfieVideoCapture({ onDone, onBack }: Props) {
   const [running, setRunning] = useState(false)
   const [index, setIndex] = useState(-1)
   const [error, setError] = useState("")
+  const [stepDone, setStepDone] = useState(false)
 
   const stopCamera = () => {
     streamRef.current?.getTracks().forEach((track) => track.stop())
@@ -79,6 +80,9 @@ export default function SelfieVideoCapture({ onDone, onBack }: Props) {
         return
       }
       framesRef.current.push(frame)
+      setStepDone(true)
+      await wait(700)
+      setStepDone(false)
     }
     stopCamera()
     setRunning(false)
@@ -96,6 +100,14 @@ export default function SelfieVideoCapture({ onDone, onBack }: Props) {
       </p>
       <div className="relative h-72 w-72 overflow-hidden rounded-full border-4 border-[#40b4f2] bg-[#40b4f2]">
         <video ref={videoRef} muted playsInline className="h-full w-full -scale-x-100 object-cover" />
+        {stepDone && (
+          <div className="absolute inset-0 flex items-center justify-center bg-white/70">
+            <svg viewBox="0 0 24 24" className="h-24 w-24 text-[#40b4f2]" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-label="ধাপ সম্পন্ন">
+              <circle cx="12" cy="12" r="10" fill="currentColor" fillOpacity="0.15" />
+              <path d="M7 12.5l3.2 3.2L17 9" />
+            </svg>
+          </div>
+        )}
       </div>
       {running && index >= 0 && (
         <p className="text-center text-lg font-semibold text-[#40b4f2]">
