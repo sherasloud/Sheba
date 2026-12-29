@@ -53,9 +53,11 @@ function NidCardSlot({ variant, file, onPick }: { variant: "front" | "back"; fil
       <input
         type="file"
         accept="image/*"
-        capture="environment"
         className="sr-only"
-        onChange={(e) => onPick(e.target.files?.[0] ?? null)}
+        onChange={(e) => {
+          onPick(e.target.files?.[0] ?? null)
+          e.target.value = ""
+        }}
       />
       {preview ? (
         // eslint-disable-next-line @next/next/no-img-element
