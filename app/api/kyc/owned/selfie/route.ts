@@ -19,7 +19,8 @@ export const maxDuration = 60
 //   and account creation must present it.
 async function handle(request: NextRequest) {
   const incoming = await request.formData().catch(() => null)
-  const selfie = incoming?.get("selfie") ?? null
+  // Frames captured from the 7-step selfie video (frame0..frame6). Images only; the video is not stored.
+  const frames = [0, 1, 2, 3, 4, 5, 6].map((i) => incoming?.get(`frame${i}`) ?? null).filter(validImage)
   const reference = incoming?.get("reference") ?? null
   const phoneRaw = String(incoming?.get("phone") ?? "")
   if (!phoneRaw) {
@@ -36,23 +37,30 @@ async function handle(request: NextRequest) {
     return NextResponse.json({ error: "আবার লগইন করুন।" }, { status: 401 })
   }
 
-  if (!validImage(selfie)) {
-    return NextResponse.json({ error: "সেলফির ছবি দিন।" }, { status: 400 })
+  if (frames.length < 2) {
+    return NextResponse.json({ error: "সেলফি ভিডিও থেকে ছবি পাওয়া যায়নি। আবার চেষ্টা করুন।" }, { status: 400 })
   }
 
-  const livenessForm = new FormData()
-  livenessForm.append("user_image", selfie)
-  const liveness = await diditPostForm("/passive-liveness/", livenessForm)
-  if (liveness.status === 503) return NextResponse.json({ error: "পরিচয় যাচাই এখনো চালু হয়নি।" }, { status: 503 })
-  if (!liveness.ok) return NextResponse.json({ error: "সেলফি যাচাই করা যায়নি।" }, { status: 502 })
-
-  const livenessBlock = (liveness.data.liveness ?? {}) as Record<string, unknown>
-  const livenessStatus = String(livenessBlock.status ?? "").toLowerCase()
+  // Liveness must pass on the first and the last frame of the video.
+  let livenessStatus = "passed"
+  for (const frame of [frames[0], frames[frames.length - 1]]) {
+    const livenessForm = new FormData()
+    livenessForm.append("user_image", frame)
+    const liveness = await diditPostForm("/passive-liveness/", livenessForm)
+    if (liveness.status === 503) return NextResponse.json({ error: "পরিচয় যাচাই এখনো চালু হয়নি।" }, { status: 503 })
+    if (!liveness.ok) return NextResponse.json({ error: "সেলফি যাচাই করা যায়নি।" }, { status: 502 })
+    const livenessBlock = (liveness.data.liveness ?? {}) as Record<string, unknown>
+    const status = String(livenessBlock.status ?? "").toLowerCase()
+    if (status !== "passed" && status !== "approved") {
+      livenessStatus = status
+      break
+    }
+  }
 
   let faceMatch: { status: string; score: number | null } | null = null
   if (validImage(reference)) {
     const faceForm = new FormData()
-    faceForm.append("user_image", selfie)
+    faceForm.append("user_image", frames[0])
     faceForm.append("ref_image", reference)
     const match = await diditPostForm("/face-match/", faceForm)
     if (match.ok) {
