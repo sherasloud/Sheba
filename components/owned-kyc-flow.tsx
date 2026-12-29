@@ -78,7 +78,10 @@ async function readJson(res: Response): Promise<any> {
   try {
     return JSON.parse(text)
   } catch {
-    throw new Error(res.status === 413 ? "ছবিগুলো অনেক বড়। ছোট ছবি দিয়ে আবার চেষ্টা করুন।" : "সার্ভার থেকে উত্তর আসেনি। ইন্টারনেট দেখে আবার চেষ্টা করুন।")
+    if (res.status === 413) throw new Error("ছবিগুলো অনেক বড়। ছোট ছবি দিয়ে আবার চেষ্টা করুন।")
+    if (res.status === 504 || res.status === 408) throw new Error("যাচাই বেশি সময় নিচ্ছে। ইন্টারনেট দেখে আবার চেষ্টা করুন।")
+    if (res.status >= 500) throw new Error("সার্ভারে সমস্যা হয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।")
+    throw new Error("সার্ভার থেকে উত্তর আসেনি। ইন্টারনেট দেখে আবার চেষ্টা করুন।")
   }
 }
 

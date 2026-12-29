@@ -8,6 +8,8 @@ import { appUsers } from "@/lib/db/schema"
 import { eq } from "drizzle-orm"
 
 export const runtime = "nodejs"
+// Didit scans can take a while; give the function more time than the default.
+export const maxDuration = 60
 
 // Checks that the selfie is a live person (passive liveness) and, when a reference
 // portrait is supplied, that it matches that portrait (face match). Images are not stored.
@@ -15,7 +17,7 @@ export const runtime = "nodejs"
 // - Existing account: the caller must be logged in as that phone; the account is marked verified.
 // - New account (not created yet): no login is needed; on success a signed kycProof is returned
 //   and account creation must present it.
-export async function POST(request: NextRequest) {
+async function handle(request: NextRequest) {
   const incoming = await request.formData().catch(() => null)
   const selfie = incoming?.get("selfie") ?? null
   const reference = incoming?.get("reference") ?? null
@@ -79,4 +81,14 @@ export async function POST(request: NextRequest) {
     passed,
     kycProof,
   })
+}
+
+// Always answer with JSON, so the app never receives an HTML/plain-text crash page.
+export async function POST(request: NextRequest) {
+  try {
+    return await handle(request)
+  } catch (error) {
+    console.error("[kyc-owned] unexpected error", error)
+    return NextResponse.json({ error: "সার্ভারে সমস্যা হয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।" }, { status: 500 })
+  }
 }

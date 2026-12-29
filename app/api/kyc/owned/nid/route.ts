@@ -4,10 +4,12 @@ import { createNidProof } from "@/lib/kyc/proof"
 import { normalizePhone } from "@/lib/auth/session"
 
 export const runtime = "nodejs"
+// Didit scans can take a while; give the function more time than the default.
+export const maxDuration = 60
 
 // Scans the NID card (front, optional back) and returns only the fields the app shows.
 // Images are forwarded to Didit and not stored here.
-export async function POST(request: NextRequest) {
+async function handle(request: NextRequest) {
   const incoming = await request.formData().catch(() => null)
   const front = incoming?.get("front") ?? null
   const back = incoming?.get("back") ?? null
@@ -47,4 +49,14 @@ export async function POST(request: NextRequest) {
     },
     warnings: Array.isArray(id.warnings) ? id.warnings.length : 0,
   })
+}
+
+// Always answer with JSON, so the app never receives an HTML/plain-text crash page.
+export async function POST(request: NextRequest) {
+  try {
+    return await handle(request)
+  } catch (error) {
+    console.error("[kyc-owned] unexpected error", error)
+    return NextResponse.json({ error: "সার্ভারে সমস্যা হয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।" }, { status: 500 })
+  }
 }
