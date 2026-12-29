@@ -74,12 +74,8 @@ async function handle(request: NextRequest) {
   // Diagnostic only: statuses and score, never images or personal data.
   console.log("[kyc-owned] selfie decision", { liveness: livenessStatus, faceMatch, hasReference: validImage(reference) })
 
-  // Minimum face-match similarity (0-100) accepted when liveness passed. Didit's own
-  // "In Review" band (30-60 by default) is accepted from this score upward.
-  const FACE_MATCH_MIN_SCORE = 60
-  const faceOk = faceMatch
-    ? faceMatch.status === "approved" || faceMatch.status === "passed" || (faceMatch.score !== null && faceMatch.score >= FACE_MATCH_MIN_SCORE)
-    : true
+  // Face match passes only when Didit itself returns "same person" (status approved/passed).
+  const faceOk = faceMatch ? faceMatch.status === "approved" || faceMatch.status === "passed" : true
   const passed = (livenessStatus === "passed" || livenessStatus === "approved") && faceOk
 
   let kycProof: string | null = null
