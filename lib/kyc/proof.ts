@@ -11,7 +11,7 @@ function secret(): string {
 }
 
 // purpose keeps an NID proof from being used as a full KYC proof, and vice versa.
-type Purpose = "nid" | "kyc"
+type Purpose = "nid" | "kyc" | "pin"
 
 function sign(purpose: Purpose, payload: string): string {
   return crypto.createHmac("sha256", secret()).update(`${purpose}|${payload}`).digest("hex")
@@ -41,3 +41,6 @@ export const verifyNidProof = (proof: unknown, phone: string) => verifyProof("ni
 // Issued only when NID and selfie both pass.
 export const createKycProof = (phone: string) => createProof("kyc", phone)
 export const verifyKycProof = (proof: unknown, phone: string) => verifyProof("kyc", proof, phone)
+// Issued only after a valid OTP sent to the account's own phone (PIN reset).
+export const createPinProof = (phone: string) => createProof("pin", phone)
+export const verifyPinProof = (proof: unknown, phone: string) => verifyProof("pin", proof, phone)
