@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState, useRef } from "react"
+import SelfieVideoCapture from "@/components/selfie-video-capture"
 
 type Details = { firstName: string | null; lastName: string | null; documentNumber: string | null; dateOfBirth: string | null; placeOfBirth: string | null; bloodGroup: string | null }
 type Step = "nid" | "review" | "selfie" | "done"
@@ -138,7 +139,6 @@ export default function OwnedKycFlow({
   const [step, setStep] = useState<Step>("nid")
   const [front, setFront] = useState<File | null>(null)
   const [back, setBack] = useState<File | null>(null)
-  const [selfie, setSelfie] = useState<File | null>(null)
   const [details, setDetails] = useState<Details | null>(null)
   const [proof, setProof] = useState<string | null>(null)
   const [nidProof, setNidProof] = useState<string | null>(null)
@@ -176,19 +176,15 @@ export default function OwnedKycFlow({
     } finally { busyRef.current = false; scanLock.current = false; setBusy(false) }
   }
 
-  const checkSelfie = async () => {
-    if (!selfie || !front || scanLock.current) return
+  const checkSelfie = async (frames: File[]) => {
+    if (!frames.length || !front || scanLock.current) return
     scanLock.current = true
     setError("")
-    try {
-      const selfieProblem = await checkPhotoQuality(selfie)
-      if (selfieProblem) { setError(`সেলফি: ${selfieProblem}`); return }
-    } finally { if (!busyRef.current) scanLock.current = false }
     busyRef.current = true
     setBusy(true)
     try {
       const form = new FormData()
-      form.append("selfie", await shrinkImage(selfie))
+      for (let i = 0; i < frames.length; i++) form.append(`frame${i}`, await shrinkImage(frames[i]))
       form.append("reference", await shrinkImage(front))
       form.append("phone", phone)
       form.append("nidProof", nidProof ?? "")
@@ -248,12 +244,11 @@ export default function OwnedKycFlow({
 
       {step === "selfie" && (
         <div className="flex w-full max-w-md flex-col gap-4">
-          <p className="text-center text-sm text-[#6b7280]">আপনার সেলফি তুলুন। ভালো আলোয়, সরাসরি ক্যামেরার দিকে তাকিয়ে থাকুন।</p>
-          <input type="file" accept="image/*" capture="user" onChange={(e) => setSelfie(e.target.files?.[0] ?? null)} />
-          <div className="flex gap-3">
-            <button onClick={() => setStep("review")} className="flex-1 rounded-full border border-[#38b6ff] p-4 text-[#38b6ff]">ফিরে যান</button>
-            <button disabled={!selfie || busy} onClick={checkSelfie} className="flex-1 rounded-full bg-[#38b6ff] p-4 text-white disabled:opacity-50">{busy ? "যাচাই হচ্ছে…" : "যাচাই করুন"}</button>
-          </div>
+          {busy ? (
+            <p className="text-center text-sm text-[#6b7280]">যাচাই হচ্ছে…</p>
+          ) : (
+            <SelfieVideoCapture onBack={() => setStep("review")} onDone={(frames) => void checkSelfie(frames)} />
+          )}
         </div>
       )}
 
