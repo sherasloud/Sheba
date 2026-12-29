@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { DiditSdk } from '@didit-protocol/sdk-web'
 import { useRouter } from 'next/navigation'
 import { ArrowLeft, ArrowUp, ArrowDown, LogOut, Copy, Check, Upload, User } from 'lucide-react'
 import Link from 'next/link'
@@ -406,7 +405,7 @@ export default function InboxPage() {
               <button
                 type="button"
                 onClick={() => {
-                  if (!isVerified) void DiditSdk.shared.startVerification({ url: "https://verify.didit.me/u/-nz59ozcQIevHqyp-PGeLA", configuration: { embedded: false, showCloseButton: true, defaultDocumentCamera: "back", defaultLivenessCamera: "front" } })
+                  if (!isVerified) router.push("/kyc/owned")
                 }}
                 disabled={isVerified}
                 className={`mt-6 flex items-center gap-2 text-xl font-normal ${isVerified ? "cursor-default text-[#1FBFFF]" : "text-[#1FBFFF]"}`}

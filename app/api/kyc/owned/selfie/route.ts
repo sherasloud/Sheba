@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { diditPostForm, validImage } from "@/lib/kyc/didit"
 import { isSessionFor, normalizePhone, tokenFromRequest } from "@/lib/auth/session"
 import { appUsersCollection } from "@/lib/db/mongo-repositories"
+import { createKycProof } from "@/lib/kyc/proof"
 import { db } from "@/lib/db"
 import { appUsers } from "@/lib/db/schema"
 import { eq } from "drizzle-orm"
@@ -10,15 +11,26 @@ export const runtime = "nodejs"
 
 // Checks that the selfie is a live person (passive liveness) and, when a reference
 // portrait is supplied, that it matches that portrait (face match). Images are not stored.
+//
+// - Existing account: the caller must be logged in as that phone; the account is marked verified.
+// - New account (not created yet): no login is needed; on success a signed kycProof is returned
+//   and account creation must present it.
 export async function POST(request: NextRequest) {
   const incoming = await request.formData().catch(() => null)
   const selfie = incoming?.get("selfie") ?? null
   const reference = incoming?.get("reference") ?? null
   const phoneRaw = String(incoming?.get("phone") ?? "")
-  if (!phoneRaw || !isSessionFor(tokenFromRequest(request), phoneRaw)) {
-    return NextResponse.json({ error: "আবার লগইন করুন।" }, { status: 401 })
+  if (!phoneRaw) {
+    return NextResponse.json({ error: "ফোন নম্বর পাওয়া যায়নি।" }, { status: 400 })
   }
   const phone = normalizePhone(phoneRaw)
+
+  const users = await appUsersCollection()
+  const existing = await users.findOne({ phoneNumber: phone })
+  if (existing && !isSessionFor(tokenFromRequest(request), phone)) {
+    return NextResponse.json({ error: "আবার লগইন করুন।" }, { status: 401 })
+  }
+
   if (!validImage(selfie)) {
     return NextResponse.json({ error: "সেলফির ছবি দিন।" }, { status: 400 })
   }
@@ -48,16 +60,20 @@ export async function POST(request: NextRequest) {
 
   const passed = livenessStatus === "passed" || livenessStatus === "approved" ? (faceMatch ? faceMatch.status === "approved" || faceMatch.status === "passed" : true) : false
 
+  let kycProof: string | null = null
   if (passed) {
-    // Record verification so transfers and cashout are unlocked (see requireNidVerified).
-    const users = await appUsersCollection()
-    await users.updateOne({ phoneNumber: phone }, { $set: { nidVerified: true, updatedAt: new Date() } })
-    await db.update(appUsers).set({ nidVerified: true, updatedAt: new Date() }).where(eq(appUsers.phoneNumber, phone))
+    if (existing) {
+      await users.updateOne({ phoneNumber: phone }, { $set: { nidVerified: true, updatedAt: new Date() } })
+      await db.update(appUsers).set({ nidVerified: true, updatedAt: new Date() }).where(eq(appUsers.phoneNumber, phone))
+    } else {
+      kycProof = createKycProof(phone)
+    }
   }
 
   return NextResponse.json({
     liveness: { status: livenessStatus },
     faceMatch,
     passed,
+    kycProof,
   })
 }

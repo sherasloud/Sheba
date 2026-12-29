@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { ArrowLeft, User, Phone, Lock, CheckCircle } from "lucide-react"
 import { isAdminPhone, getAccountByPhone } from "@/lib/account-manager"
+import OwnedKycFlow from "@/components/owned-kyc-flow"
 
 export default function OnboardingPage() {
   const router = useRouter()
@@ -19,6 +20,7 @@ export default function OnboardingPage() {
   const [confirmPin, setConfirmPin] = useState("")
   const [accountType, setAccountType] = useState("personal")
   const [isAdmin, setIsAdmin] = useState(false)
+  const [kycProof, setKycProof] = useState<string | null>(null)
   // Skip phone step if coming from OTP
   useEffect(() => {
     const storedPhone = sessionStorage.getItem("phoneNumber") || localStorage.getItem("phoneNumber")
@@ -98,11 +100,21 @@ export default function OnboardingPage() {
     // For regular users, go to PIN setup (step 3)
     // For admin, show account type selection first
     if (isAdmin) {
-      setStep(4) // Continue to PIN setup without KYC
+      setStep(3) // Identity check before account creation
     } else {
       setAccountType("personal") // Auto-set personal for regular users
-      setStep(4) // Go to PIN setup without KYC
+      setStep(3) // Identity check before account creation
     }
+  }
+
+  const handleKycVerified = (proof: string | null) => {
+    if (!proof) {
+      setError("পরিচয় যাচাই সম্পন্ন হয়নি। আবার চেষ্টা করুন।")
+      return
+    }
+    setKycProof(proof)
+    setError("")
+    setStep(4)
   }
 
   const handlePinSubmit = () => {
@@ -117,6 +129,11 @@ export default function OnboardingPage() {
   const handleConfirmPinSubmit = async () => {
     if (confirmPin !== pin) {
       setError("পিন মিলছে না। আবার চেষ্টা করুন।")
+      return
+    }
+    if (!kycProof) {
+      setError("আগে পরিচয় যাচাই করুন।")
+      setStep(3)
       return
     }
 
@@ -137,7 +154,7 @@ export default function OnboardingPage() {
             name: fullName.trim(),
             pin,
             accountType: accountType, // State, Personal, Business, Institution
-            nidVerified: false,
+            kycProof,
           }),
       })
 
@@ -306,6 +323,14 @@ export default function OnboardingPage() {
 
 
         {/* Step 4: Create PIN */}
+        {step === 3 && (
+          <OwnedKycFlow
+            phone={phoneNumber}
+            onVerified={handleKycVerified}
+            onBack={() => setStep(2)}
+          />
+        )}
+
         {step === 4 && (
           <div className="flex flex-col h-full">
             <div className="flex items-center mb-6">
