@@ -2,6 +2,7 @@ import { NextResponse, NextRequest } from "next/server"
 import { inArray } from "drizzle-orm"
 import { db } from "@/lib/db"
 import { appUsers } from "@/lib/db/schema"
+import { appUsersCollection } from "@/lib/db/mongo-repositories"
 
 export async function GET(request: NextRequest) {
   try {
@@ -31,7 +32,10 @@ export async function GET(request: NextRequest) {
 
     const normalizedPhone = phone.replace(/[^0-9]/g, "")
     const isDemoAccount = normalizedPhone === "01914255406" || normalizedPhone === "8801914255406"
-    const isVerified = !isDemoAccount && user?.nidVerified === true
+    // Verification is written to both stores; the Mongo record is the primary account and can exist
+    // without a Neon row, so either one being verified counts.
+    const mongoUser = await (await appUsersCollection()).findOne({ phoneNumber: { $in: phonesToTry } })
+    const isVerified = !isDemoAccount && (user?.nidVerified === true || mongoUser?.nidVerified === true)
 
     return NextResponse.json({
       success: true,
