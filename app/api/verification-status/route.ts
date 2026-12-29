@@ -1,5 +1,5 @@
 import { NextResponse, NextRequest } from "next/server"
-import { eq } from "drizzle-orm"
+import { inArray } from "drizzle-orm"
 import { db } from "@/lib/db"
 import { appUsers } from "@/lib/db/schema"
 
@@ -14,8 +14,15 @@ export async function GET(request: NextRequest) {
       )
     }
 
+    // Stored numbers may be saved as 01…, 8801… or +8801…; try every form, like get-profile does.
+    const original = phone.trim()
+    const digits = original.replace(/\D/g, "")
+    const local = digits.startsWith("880") ? `0${digits.slice(3)}` : digits
+    const withCountry = local.startsWith("0") ? `880${local.slice(1)}` : local
+    const phonesToTry = [...new Set([original, local, withCountry, `+${withCountry}`])].filter((p) => p.length >= 10)
+
     const user = await db.query.appUsers.findFirst({
-      where: eq(appUsers.phoneNumber, phone),
+      where: inArray(appUsers.phoneNumber, phonesToTry),
       columns: {
         nidVerified: true,
         nidNumber: true,
