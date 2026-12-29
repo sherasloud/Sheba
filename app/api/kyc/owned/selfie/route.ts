@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { diditPostForm, validImage } from "@/lib/kyc/didit"
 import { isSessionFor, normalizePhone, tokenFromRequest } from "@/lib/auth/session"
 import { appUsersCollection } from "@/lib/db/mongo-repositories"
-import { createKycProof } from "@/lib/kyc/proof"
+import { createKycProof, verifyNidProof } from "@/lib/kyc/proof"
 import { db } from "@/lib/db"
 import { appUsers } from "@/lib/db/schema"
 import { eq } from "drizzle-orm"
@@ -24,6 +24,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "ফোন নম্বর পাওয়া যায়নি।" }, { status: 400 })
   }
   const phone = normalizePhone(phoneRaw)
+  if (!verifyNidProof(String(incoming?.get("nidProof") ?? ""), phone)) {
+    return NextResponse.json({ error: "আগে NID যাচাই সম্পন্ন করুন।" }, { status: 403 })
+  }
 
   const users = await appUsersCollection()
   const existing = await users.findOne({ phoneNumber: phone })

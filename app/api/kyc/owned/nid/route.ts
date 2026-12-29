@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { diditPostForm, validImage } from "@/lib/kyc/didit"
+import { createNidProof } from "@/lib/kyc/proof"
+import { normalizePhone } from "@/lib/auth/session"
 
 export const runtime = "nodejs"
 
@@ -13,6 +15,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "NID-এর সামনে ও পেছনের ছবি দুটোই দিন (JPG/PNG, ৫MB-এর কম)।" }, { status: 400 })
   }
 
+  const phoneRaw = String(incoming?.get("phone") ?? "")
+  if (!phoneRaw) return NextResponse.json({ error: "ফোন নম্বর পাওয়া যায়নি।" }, { status: 400 })
+  const phone = normalizePhone(phoneRaw)
+
   const form = new FormData()
   form.append("front_image", front)
   form.append("back_image", back)
@@ -22,9 +28,15 @@ export async function POST(request: NextRequest) {
   if (!result.ok) return NextResponse.json({ error: "NID স্ক্যান করা যায়নি, আবার চেষ্টা করুন।" }, { status: 502 })
 
   const id = (result.data.id_verification ?? {}) as Record<string, unknown>
+  const status = String(id.status ?? "").toLowerCase()
+  // Only an approved NID scan may continue to the selfie step.
+  if (status !== "approved") {
+    return NextResponse.json({ error: "NID যাচাই হয়নি। ছবি স্পষ্ট ও সম্পূর্ণ NID-এর হতে হবে।" }, { status: 422 })
+  }
   return NextResponse.json({
+    nidProof: createNidProof(phone),
     requestId: result.data.request_id ?? null,
-    status: String(id.status ?? "").toLowerCase(),
+    status,
     details: {
       firstName: id.first_name ?? null,
       lastName: id.last_name ?? null,

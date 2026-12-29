@@ -93,6 +93,7 @@ export default function OwnedKycFlow({
   const [selfie, setSelfie] = useState<File | null>(null)
   const [details, setDetails] = useState<Details | null>(null)
   const [proof, setProof] = useState<string | null>(null)
+  const [nidProof, setNidProof] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
 
@@ -103,9 +104,11 @@ export default function OwnedKycFlow({
       const form = new FormData()
       form.append("front", await shrinkImage(front))
       form.append("back", await shrinkImage(back))
+      form.append("phone", phone)
       const res = await fetch("/api/kyc/owned/nid", { method: "POST", body: form })
       const data = await readJson(res)
-      if (!res.ok) throw new Error(data.error)
+      if (!res.ok || !data.nidProof) throw new Error(data.error || "NID যাচাই হয়নি।")
+      setNidProof(data.nidProof)
       setDetails(data.details)
       setStep("review")
     } catch (e) {
@@ -121,6 +124,7 @@ export default function OwnedKycFlow({
       form.append("selfie", await shrinkImage(selfie))
       form.append("reference", await shrinkImage(front))
       form.append("phone", phone)
+      form.append("nidProof", nidProof ?? "")
       const res = await fetch("/api/kyc/owned/selfie", { method: "POST", body: form })
       const data = await readJson(res)
       if (!res.ok) throw new Error(data.error)
