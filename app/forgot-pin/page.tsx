@@ -1,8 +1,7 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { ArrowLeft, CheckCircle } from "lucide-react"
-import { DiditSdk } from "@didit-protocol/sdk-web"
 import Link from "next/link"
 
 export default function ForgotPinPage() {
@@ -10,8 +9,9 @@ export default function ForgotPinPage() {
   const [phoneNumber, setPhoneNumber] = useState("")
   const [enteredPhone, setEnteredPhone] = useState("")
   const [maskedPhone, setMaskedPhone] = useState("")
-  const [kycLoading, setKycLoading] = useState(false)
-  const [accountId, setAccountId] = useState("")
+  const [otpSent, setOtpSent] = useState(false)
+  const [sendingOtp, setSendingOtp] = useState(false)
+  const [pinProof, setPinProof] = useState("")
   const [nidNumber, setNidNumber] = useState("")
   const [otpCode, setOtpCode] = useState("")
   const [newPin, setNewPin] = useState("")
@@ -42,7 +42,6 @@ export default function ForgotPinPage() {
       return
     }
     setMaskedPhone(result.maskedPhone)
-    setAccountId(result.userId)
     setPhoneNumber(result.phoneNumber || "")
   } catch {
     setError("পরিচয় যাচাই করা যাচ্ছে না। পরে আবার চেষ্টা করুন।")
@@ -67,36 +66,41 @@ export default function ForgotPinPage() {
     setStep(3)
   }
 
-  const startDiditRecovery = async () => {
-    setKycLoading(true)
+  const sendRecoveryOtp = async () => {
+    setSendingOtp(true)
     setError("")
     try {
-      const response = await fetch("/api/kyc/didit/session", {
+      const response = await fetch("/api/send-otp", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone: phoneNumber, nidNumber }),
+        body: JSON.stringify({ phone: phoneNumber }),
       })
       const result = await response.json()
-      if (!response.ok || !result.url) throw new Error()
-      await DiditSdk.shared.startVerification({
-        url: result.url,
-        configuration: { embedded: false, showCloseButton: true, defaultDocumentCamera: "back", defaultLivenessCamera: "front" },
-      })
-    } catch {
-      setKycLoading(false)
-      setError("Didit verification শুরু করা যায়নি")
+      if (!response.ok || !result.success) throw new Error(result.message || "OTP পাঠানো যায়নি")
+      setOtpSent(true)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "OTP পাঠানো যায়নি")
+    } finally {
+      setSendingOtp(false)
     }
   }
 
-  useEffect(() => {
-    DiditSdk.shared.onComplete = (result) => {
-      setKycLoading(false)
-      const status = String(result.session?.status || "").toLowerCase()
-      if (result.type === "completed" && ["approved", "completed", "success"].includes(status)) setStep(4)
-      else if (result.type !== "cancelled") setError("পরিচয় যাচাই সম্পন্ন হয়নি")
+  const verifyRecoveryOtp = async () => {
+    setError("")
+    try {
+      const response = await fetch("/api/pin-reset/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone: phoneNumber, otp: otpCode }),
+      })
+      const result = await response.json()
+      if (!response.ok || !result.success) throw new Error(result.message || "OTP সঠিক নয়")
+      setPinProof(result.pinProof)
+      setStep(4)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "OTP যাচাই করা যায়নি")
     }
-    return () => { DiditSdk.shared.onComplete = undefined }
-  }, [])
+  }
 
   const handlePinReset = async () => {
     if (!newPin) {
@@ -116,7 +120,7 @@ export default function ForgotPinPage() {
       return
     }
 
-    const response = await fetch("/api/reset-pin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ accountId, phone: phoneNumber, nidNumber, pin: newPin }) })
+    const response = await fetch("/api/reset-pin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ phone: phoneNumber, pinProof, pin: newPin }) })
     if (!response.ok) {
       setError("PIN update করা যায়নি")
       return
@@ -160,12 +164,21 @@ export default function ForgotPinPage() {
 
         {step === 3 && (
           <>
-            <div className="mb-2 text-2xl font-normal text-[#10141c]">পরিচয় যাচাই করুন</div>
-            <div className="mb-6 text-[#8c96a3]">NID ও facial verification সম্পন্ন করুন</div>
-            {error && <p className="mb-4 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">{error}</p>}
-            <button disabled={kycLoading} onClick={startDiditRecovery} className="mt-auto rounded-full bg-[#38afe8] p-4 text-xl text-white disabled:opacity-60">
-              {kycLoading ? "Verification চলছে…" : "Start Didit Verification"}
-            </button>
+            <div className="mb-2 text-2xl font-normal text-[#10141c]">OTP যাচাই করুন</div>
+            <div className="mb-6 text-[#8c96a3]">{otpSent ? "আপনার ফোনে পাঠানো OTP দিন" : "নিবন্ধিত ফোনে OTP পাঠানো হবে"}</div>
+            {otpSent && (
+              <input type="tel" inputMode="numeric" value={otpCode} onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="OTP" className="w-full rounded-2xl border border-[#b9e6fb] bg-white p-4 text-center text-2xl tracking-widest outline-none focus:border-[#38afe8]" />
+            )}
+            {error && <p className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">{error}</p>}
+            {!otpSent ? (
+              <button disabled={sendingOtp} onClick={sendRecoveryOtp} className="mt-auto rounded-full bg-[#38afe8] p-4 text-xl text-white disabled:opacity-60">
+                {sendingOtp ? "পাঠানো হচ্ছে…" : "OTP পাঠান"}
+              </button>
+            ) : (
+              <button disabled={otpCode.length < 4} onClick={verifyRecoveryOtp} className="mt-auto rounded-full bg-[#38afe8] p-4 text-xl text-white disabled:opacity-60">
+                যাচাই করুন
+              </button>
+            )}
           </>
         )}
 
