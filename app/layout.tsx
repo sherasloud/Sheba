@@ -1,14 +1,10 @@
 import type React from "react"
 import "./globals.css"
 import type { Metadata, Viewport } from "next"
-import { Noto_Sans_Bengali } from "next/font/google"
 import { OrientationLock } from "@/components/orientation-lock"
 
-const notoSansBengali = Noto_Sans_Bengali({
-  subsets: ["bengali", "latin"],
-  display: "swap",
-  preload: true,
-})
+// Loaded in the browser instead of at build time, so a font-host hiccup cannot fail the Vercel build.
+const BENGALI_FONT_URL = "https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@100..900&display=swap"
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -59,7 +55,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   // Main layout component for Sheba mobile app
   return (
     <html lang="en" className="bg-white text-gray-900">
-      <body className={`${notoSansBengali.className} antialiased bg-white min-h-screen`}>
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link rel="stylesheet" href={BENGALI_FONT_URL} />
+      </head>
+      <body style={{ fontFamily: '"Noto Sans Bengali", sans-serif' }} className="antialiased bg-white min-h-screen">
         <OrientationLock />
         <main className="app-shell flex-1">{children}</main>
       </body>
