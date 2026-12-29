@@ -1,7 +1,9 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 
+type Details = { firstName: string | null; lastName: string | null; documentNumber: string | null; dateOfBirth: string | null }
+type Step = "nid" | "review" | "selfie" | "done"
 
 // Phone photos are often 4-10 MB; the hosting platform rejects large request bodies with a
 // plain-text error, which then fails JSON parsing. Shrink to a sensible size before upload.
@@ -35,11 +37,45 @@ async function readJson(res: Response): Promise<any> {
   }
 }
 
-type Details = { firstName: string | null; lastName: string | null; documentNumber: string | null; dateOfBirth: string | null }
-type Step = "nid-front" | "nid-back" | "review" | "selfie" | "done"
+// One tappable NID card slot: shows the chosen photo, or a placeholder drawn like the card design.
+function NidCardSlot({ variant, file, onPick }: { variant: "front" | "back"; file: File | null; onPick: (f: File | null) => void }) {
+  const [preview, setPreview] = useState<string | null>(null)
 
-// Sheba-owned identity check: NID front/back scan, then selfie (liveness + face match).
-// Calls onVerified with a server-signed proof for new accounts, or null when the account already exists.
+  useEffect(() => {
+    if (!file) { setPreview(null); return }
+    const url = URL.createObjectURL(file)
+    setPreview(url)
+    return () => URL.revokeObjectURL(url)
+  }, [file])
+
+  return (
+    <label className="relative block aspect-[1.6/1] w-full max-w-md cursor-pointer overflow-hidden rounded-[28px] bg-[#38b6ff]">
+      <input
+        type="file"
+        accept="image/*"
+        capture="environment"
+        className="sr-only"
+        onChange={(e) => onPick(e.target.files?.[0] ?? null)}
+      />
+      {preview ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={preview} alt={variant === "front" ? "NID সামনের ছবি" : "NID পেছনের ছবি"} className="h-full w-full object-cover" />
+      ) : variant === "front" ? (
+        <svg viewBox="0 0 200 120" className="absolute left-[12%] top-[18%] h-[64%] w-[26%]" aria-hidden="true">
+          <circle cx="100" cy="38" r="26" fill="#fff" />
+          <path d="M40 120 Q40 70 100 70 Q160 70 160 120 Z" fill="#fff" />
+        </svg>
+      ) : (
+        <div className="absolute inset-x-[10%] top-[24%] flex flex-col gap-[14%]" aria-hidden="true">
+          <div className="border-t-2 border-dashed border-white" />
+          <div className="w-[85%] border-t-2 border-dashed border-white" />
+          <div className="w-[85%] border-t-2 border-dashed border-white" />
+        </div>
+      )}
+    </label>
+  )
+}
+
 export default function OwnedKycFlow({
   phone,
   onVerified,
@@ -49,7 +85,7 @@ export default function OwnedKycFlow({
   onVerified: (proof: string | null) => void
   onBack?: () => void
 }) {
-  const [step, setStep] = useState<Step>("nid-front")
+  const [step, setStep] = useState<Step>("nid")
   const [front, setFront] = useState<File | null>(null)
   const [back, setBack] = useState<File | null>(null)
   const [selfie, setSelfie] = useState<File | null>(null)
@@ -61,8 +97,8 @@ export default function OwnedKycFlow({
   const scanNid = async () => {
     if (!front || !back) return
     setBusy(true); setError("")
-    const form = new FormData()
     try {
+      const form = new FormData()
       form.append("front", await shrinkImage(front))
       form.append("back", await shrinkImage(back))
       const res = await fetch("/api/kyc/owned/nid", { method: "POST", body: form })
@@ -78,8 +114,8 @@ export default function OwnedKycFlow({
   const checkSelfie = async () => {
     if (!selfie || !front) return
     setBusy(true); setError("")
-    const form = new FormData()
     try {
+      const form = new FormData()
       form.append("selfie", await shrinkImage(selfie))
       form.append("reference", await shrinkImage(front))
       form.append("phone", phone)
@@ -98,58 +134,62 @@ export default function OwnedKycFlow({
   }
 
   return (
-    <section className="flex flex-col gap-5">
-      <h1 className="text-center text-2xl font-bold text-[#38afe8]">পরিচয় যাচাই</h1>
-
-      {step === "nid-front" && (
-        <div className="flex flex-col gap-4">
-          <label className="text-sm">NID কার্ডের সামনের ছবি<input className="mt-2 block w-full" type="file" accept="image/*" capture="environment" onChange={(e) => setFront(e.target.files?.[0] ?? null)} /></label>
-          <div className="flex gap-3">
-            {onBack && <button onClick={onBack} className="flex-1 rounded-full border border-[#38afe8] p-4 text-[#38afe8]">ফিরে যান</button>}
-            <button disabled={!front} onClick={() => setStep("nid-back")} className="flex-1 rounded-full bg-[#38afe8] p-4 text-white disabled:opacity-50">পরবর্তী</button>
-          </div>
+    <section className="flex flex-col items-center gap-6">
+      <div className="flex w-full items-center justify-between">
+        {onBack && step === "nid" ? (
+          <button onClick={onBack} aria-label="ফিরে যান" className="text-2xl text-[#142033]">←</button>
+        ) : <span />}
+        <div className="flex items-center gap-2 text-3xl font-bold text-[#38b6ff]">
+          সেবা
+          <svg viewBox="0 0 40 24" className="h-6 w-10" aria-hidden="true"><path d="M10 22 a8 8 0 0 1 2-15.5 a10 10 0 0 1 18 3 a6 6 0 0 1 2 12.5 Z" fill="#6cc9fb" /></svg>
         </div>
-      )}
+        <span />
+      </div>
 
-      {step === "nid-back" && (
-        <div className="flex flex-col gap-4">
-          <label className="text-sm">NID কার্ডের পেছনের ছবি (Back Face)<input className="mt-2 block w-full" type="file" accept="image/*" capture="environment" onChange={(e) => setBack(e.target.files?.[0] ?? null)} /></label>
-          <div className="flex gap-3">
-            <button onClick={() => setStep("nid-front")} className="flex-1 rounded-full border border-[#38afe8] p-4 text-[#38afe8]">ফিরে যান</button>
-            <button disabled={!back || busy} onClick={scanNid} className="flex-1 rounded-full bg-[#38afe8] p-4 text-white disabled:opacity-50">{busy ? "স্ক্যান হচ্ছে…" : "স্ক্যান করুন"}</button>
-          </div>
-        </div>
+      {step === "nid" && (
+        <>
+          <p className="text-center text-sm text-[#6b7280]">NID কার্ডের সামনে ও পেছনের ছবি তুলুন</p>
+          <NidCardSlot variant="front" file={front} onPick={setFront} />
+          <NidCardSlot variant="back" file={back} onPick={setBack} />
+          <button
+            disabled={!front || !back || busy}
+            onClick={scanNid}
+            className="w-full max-w-md rounded-full bg-[#38b6ff] p-4 text-lg text-white disabled:opacity-50"
+          >
+            {busy ? "স্ক্যান হচ্ছে…" : "নিশ্চিত করুন"}
+          </button>
+        </>
       )}
 
       {step === "review" && details && (
-        <div className="flex flex-col gap-4">
-          <div className="rounded-2xl bg-[#f4f5f7] p-4 text-sm leading-7">
+        <div className="flex w-full max-w-md flex-col gap-4">
+          <div className="rounded-2xl bg-[#f4f5f7] p-4 text-sm leading-7 text-[#142033]">
             <div>নাম: <b>{[details.firstName, details.lastName].filter(Boolean).join(" ") || "—"}</b></div>
             <div>NID নম্বর: <b>{details.documentNumber || "—"}</b></div>
             <div>জন্ম তারিখ: <b>{details.dateOfBirth || "—"}</b></div>
           </div>
           <div className="flex gap-3">
-            <button onClick={() => setStep("nid-front")} className="flex-1 rounded-full border border-[#38afe8] p-4 text-[#38afe8]">আবার স্ক্যান</button>
-            <button onClick={() => setStep("selfie")} className="flex-1 rounded-full bg-[#38afe8] p-4 text-white">নিশ্চিত করুন</button>
+            <button onClick={() => setStep("nid")} className="flex-1 rounded-full border border-[#38b6ff] p-4 text-[#38b6ff]">আবার স্ক্যান</button>
+            <button onClick={() => setStep("selfie")} className="flex-1 rounded-full bg-[#38b6ff] p-4 text-white">নিশ্চিত করুন</button>
           </div>
         </div>
       )}
 
       {step === "selfie" && (
-        <div className="flex flex-col gap-4">
-          <p className="text-sm text-[#6b7280]">আপনার সেলফি তুলুন। ভালো আলোয়, সরাসরি ক্যামেরার দিকে তাকিয়ে থাকুন।</p>
+        <div className="flex w-full max-w-md flex-col gap-4">
+          <p className="text-center text-sm text-[#6b7280]">আপনার সেলফি তুলুন। ভালো আলোয়, সরাসরি ক্যামেরার দিকে তাকিয়ে থাকুন।</p>
           <input type="file" accept="image/*" capture="user" onChange={(e) => setSelfie(e.target.files?.[0] ?? null)} />
           <div className="flex gap-3">
-            <button onClick={() => setStep("review")} className="flex-1 rounded-full border border-[#38afe8] p-4 text-[#38afe8]">ফিরে যান</button>
-            <button disabled={!selfie || busy} onClick={checkSelfie} className="flex-1 rounded-full bg-[#38afe8] p-4 text-white disabled:opacity-50">{busy ? "যাচাই হচ্ছে…" : "যাচাই করুন"}</button>
+            <button onClick={() => setStep("review")} className="flex-1 rounded-full border border-[#38b6ff] p-4 text-[#38b6ff]">ফিরে যান</button>
+            <button disabled={!selfie || busy} onClick={checkSelfie} className="flex-1 rounded-full bg-[#38b6ff] p-4 text-white disabled:opacity-50">{busy ? "যাচাই হচ্ছে…" : "যাচাই করুন"}</button>
           </div>
         </div>
       )}
 
       {step === "done" && (
         <div className="flex flex-col items-center gap-4 pt-10">
-          <p className="text-xl font-semibold text-[#38afe8]">পরিচয় যাচাই সম্পন্ন</p>
-          <button onClick={() => onVerified(proof)} className="rounded-full bg-[#38afe8] px-8 py-3 text-white">চালিয়ে যান</button>
+          <p className="text-xl font-semibold text-[#38b6ff]">পরিচয় যাচাই সম্পন্ন</p>
+          <button onClick={() => onVerified(proof)} className="rounded-full bg-[#38b6ff] px-8 py-3 text-white">চালিয়ে যান</button>
         </div>
       )}
 
