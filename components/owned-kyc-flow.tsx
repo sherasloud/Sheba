@@ -206,7 +206,7 @@ export default function OwnedKycFlow({
           <button
             disabled={busy}
             onClick={() => { if (!front || !back) { setError("সামনে ও পেছনের দুটি ছবিই দিন।"); return } void scanNid() }}
-            className="w-[30%] min-w-[130px] rounded-full bg-[#67c6f4] py-4 text-xl text-white"
+            className="w-[44%] min-w-[160px] rounded-full bg-gradient-to-r from-[#38b6ff] to-[#7fd0ff] py-4 text-xl font-semibold text-white shadow-[0_10px_25px_-5px_rgba(56,182,255,0.55)] transition active:scale-95 disabled:opacity-50 disabled:shadow-none"
           >
             {busy ? "স্ক্যান হচ্ছে…" : "নিশ্চিত করুন"}
           </button>
