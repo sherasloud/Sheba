@@ -1,172 +1,70 @@
-import { db } from '@/lib/db'
-import { appUsers, transactions, notifications } from '@/lib/db/schema'
-import { eq } from 'drizzle-orm'
 import { NextRequest, NextResponse } from 'next/server'
+import { executeTransfer, toJsonInteger, transactionIdForRequest, TransferError } from '@/lib/db/mongo-repositories'
 
+// Phone-to-phone payment. Uses the same atomic, server-side PIN-checked transfer as /api/send-money.
 export async function POST(request: NextRequest) {
   try {
-    const { senderPhone, recipientPhone, amount } = await request.json()
+    const { senderPhone, recipientPhone, amount: rawAmount, pin } = await request.json()
+    const amount = Number(rawAmount)
 
-    if (!senderPhone || !recipientPhone || !amount || amount <= 0) {
+    if (
+      typeof senderPhone !== 'string' || !senderPhone.trim() ||
+      typeof recipientPhone !== 'string' || !recipientPhone.trim() ||
+      typeof pin !== 'string' || !pin ||
+      !Number.isSafeInteger(amount) || amount <= 0
+    ) {
       return NextResponse.json(
-        { success: false, error: 'Invalid request parameters' },
+        { success: false, error: 'Valid sender, recipient, amount, and PIN are required' },
         { status: 400 }
       )
     }
 
-    const trimmedSenderPhone = senderPhone.trim()
-    const trimmedRecipientPhone = recipientPhone.trim()
+    const sender = senderPhone.trim()
+    const recipient = recipientPhone.trim()
+    if (sender === recipient) {
+      return NextResponse.json({ success: false, error: 'নিজেকে পেমেন্ট পাঠানো যায় না' }, { status: 400 })
+    }
 
-    console.log('[v0] Payment request:', {
-      senderPhone: trimmedSenderPhone,
-      recipientPhone: trimmedRecipientPhone,
+    const transactionId = transactionIdForRequest({
+      senderPhone: sender,
+      receiverPhone: recipient,
       amount,
+      idempotencyKey: request.headers.get('idempotency-key'),
     })
 
-    // Get sender from Neon database
-    const sender = await db.query.appUsers.findFirst({
-      where: eq(appUsers.phoneNumber, trimmedSenderPhone),
+    const transfer = await executeTransfer({
+      senderPhone: sender,
+      receiverPhone: recipient,
+      amount: BigInt(amount),
+      pin,
+      transactionId,
     })
 
-    if (!sender) {
-      return NextResponse.json(
-        { success: false, error: 'প্রেরকের অ্যাকাউন্ট পাওয়া যায়নি' },
-        { status: 404 }
-      )
-    }
-
-    // Check sender balance
-    const senderBalance = Number(sender.balance)
-    if (senderBalance < amount) {
-      return NextResponse.json(
-        { success: false, error: 'অপর্যাপ্ত ব্যালেন্স' },
-        { status: 400 }
-      )
-    }
-
-    // Prevent sending to self
-    if (trimmedSenderPhone === trimmedRecipientPhone) {
-      return NextResponse.json(
-        { success: false, error: 'নিজেকে পেমেন্ট পাঠানো যায় না' },
-        { status: 400 }
-      )
-    }
-
-    // Get or create recipient
-    let recipient = await db.query.appUsers.findFirst({
-      where: eq(appUsers.phoneNumber, trimmedRecipientPhone),
-    })
-
-    if (!recipient) {
-      const [newRecipient] = await db
-        .insert(appUsers)
-        .values({
-          phoneNumber: trimmedRecipientPhone,
-          fullName: `User ${trimmedRecipientPhone.slice(-4)}`,
-          pin: '123456',
-          balance: 0,
-          emailVerified: false,
-          accountType: 'personal',
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        })
-        .returning()
-
-      recipient = newRecipient
-    }
-
-    // Perform payment
-    const recipientBalance = Number(recipient.balance)
-    const newSenderBalance = senderBalance - amount
-    const newRecipientBalance = recipientBalance + amount
-
-    // Update sender balance
-    await db
-      .update(appUsers)
-      .set({
-        balance: newSenderBalance,
-        updatedAt: new Date(),
-      })
-      .where(eq(appUsers.phoneNumber, trimmedSenderPhone))
-
-    // Update recipient balance
-    await db
-      .update(appUsers)
-      .set({
-        balance: newRecipientBalance,
-        updatedAt: new Date(),
-      })
-      .where(eq(appUsers.phoneNumber, trimmedRecipientPhone))
-
-    const transactionId = `PAY${Date.now()}`
-
-    // Save payment transaction record
-    try {
-      await db.insert(transactions).values({
+    return NextResponse.json({
+      success: true,
+      transaction: {
         id: transactionId,
-        userid: sender.id,
-        phonenumber: trimmedSenderPhone,
-        amount: amount,
-        balanceBefore: senderBalance,
-        balanceAfter: newSenderBalance,
-        type: 'payment',
-        status: 'completed',
-        description: `Payment to ${trimmedRecipientPhone}`,
-      } as any)
-    } catch (txnError) {
-      console.error('[v0] Failed to save payment record:', txnError)
-    }
-
-    // Save transaction record for RECIPIENT
-    try {
-      await db.insert(transactions).values({
-        id: `${transactionId}_rcv`,
-        userid: recipient.id,
-        phonenumber: trimmedRecipientPhone,
-        amount: amount,
-        balanceBefore: recipientBalance,
-        balanceAfter: newRecipientBalance,
-        type: 'payment',
-        status: 'completed',
-        description: `Received from ${trimmedSenderPhone}`,
-      } as any)
-    } catch (txnError) {
-      console.error('[v0] Failed to save recipient payment record:', txnError)
-    }
-
-    // Save notification to recipient
-    try {
-      await db.insert(notifications).values({
-        id: `notif_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-        phonenumber: trimmedRecipientPhone.trim(),
-        message: `${sender.fullName || 'User'} আপনার কাছ থেকে ৳${amount} পেমেন্ট নিয়েছে`,
-        type: 'payment',
-        isRead: false,
-      } as any)
-    } catch (err) {
-      console.error('[v0] Failed to save payment notification:', err)
-    }
-
-    return NextResponse.json(
-      {
-        success: true,
-        transaction: {
-          id: transactionId,
-          reference: transactionId,
-          senderPhone: trimmedSenderPhone,
-          recipientPhone: trimmedRecipientPhone,
-          amount,
-        },
-        newSenderBalance,
-        newRecipientBalance,
+        reference: transactionId,
+        senderPhone: sender,
+        recipientPhone: recipient,
+        amount,
       },
-      { status: 200 }
-    )
+      newSenderBalance: toJsonInteger(transfer.senderBalance),
+      newRecipientBalance: toJsonInteger(transfer.receiverBalance),
+    })
   } catch (error) {
-    console.error('[v0] Error in payment API:', error)
-    return NextResponse.json(
-      { success: false, error: 'পেমেন্ট প্রক্রিয়াকরণে সমস্যা হয়েছে' },
-      { status: 500 }
-    )
+    if (error instanceof TransferError) {
+      const status = error.code === 'USER_NOT_FOUND' ? 404 : error.code === 'PIN_INVALID' ? 401 : error.code === 'INSUFFICIENT_BALANCE' ? 400 : 409
+      const message = error.code === 'USER_NOT_FOUND'
+        ? 'প্রেরক বা প্রাপকের অ্যাকাউন্ট পাওয়া যায়নি'
+        : error.code === 'PIN_INVALID'
+          ? 'ভুল পিন। আবার চেষ্টা করুন।'
+          : error.code === 'INSUFFICIENT_BALANCE'
+            ? 'অপর্যাপ্ত ব্যালেন্স'
+            : 'লেনদেনে দ্বন্দ্ব হয়েছে, আবার চেষ্টা করুন'
+      return NextResponse.json({ success: false, error: message }, { status })
+    }
+    console.error('[payment] Error in payment API:', error)
+    return NextResponse.json({ success: false, error: 'পেমেন্ট প্রক্রিয়াকরণে সমস্যা হয়েছে' }, { status: 500 })
   }
 }

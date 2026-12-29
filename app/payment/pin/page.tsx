@@ -68,50 +68,9 @@ export default function PaymentPinPage() {
       return
     }
 
-    setIsLoading(true)
-    setError("")
-
-    try {
-      // Simulate PIN verification
-      await new Promise((resolve) => setTimeout(resolve, 1500))
-
-      const storedPin = localStorage.getItem("userPIN") || "123456"
-      if (pin !== storedPin) {
-        setError("Incorrect PIN. Please try again.")
-        setIsLoading(false)
-        return
-      }
-
-      console.log("💰 Creating success data with EXACT amount:", paymentData.amount)
-
-      // Save payment data for success page - ONLY ONCE HERE with EXACT amount
-      const successData = {
-        storeName: paymentData.storeName,
-        amount: paymentData.amount, // Use the EXACT amount from amount page
-        orderId: paymentData.orderId,
-        transactionId: `PAY${Date.now()}${Math.floor(Math.random() * 1000)}`,
-        date: new Date().toLocaleDateString(),
-        time: new Date().toLocaleTimeString(),
-        status: "Completed",
-      }
-
-      console.log("💾 Saving success data:", successData)
-
-      // Save to localStorage for success page
-      localStorage.setItem("paymentSuccessData", JSON.stringify(successData))
-
-      // Clean up temporary data
-      localStorage.removeItem("paymentAmount")
-      localStorage.removeItem("currentPaymentAmount")
-      localStorage.removeItem("paymentOrderId")
-      localStorage.removeItem("selectedStore")
-
-      // Redirect to success page
-      router.push("/payment/success")
-    } catch (error) {
-      setError("Payment failed. Please try again.")
-      setIsLoading(false)
-    }
+    // Store payments are not connected to a merchant account yet. Never show success
+    // without a committed transfer.
+    setError("এই দোকানে পেমেন্ট এখনো চালু হয়নি। দোকানের অ্যাকাউন্ট যুক্ত হলে আবার চেষ্টা করুন।")
   }
 
   const handlePinChange = (value: string) => {
