@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 
-type Details = { firstName: string | null; lastName: string | null; documentNumber: string | null; dateOfBirth: string | null }
+type Details = { firstName: string | null; lastName: string | null; documentNumber: string | null; dateOfBirth: string | null; placeOfBirth: string | null; bloodGroup: string | null }
 type Step = "nid" | "review" | "selfie" | "done"
 
 // Phone photos are often 4-10 MB; the hosting platform rejects large request bodies with a
@@ -225,6 +225,8 @@ export default function OwnedKycFlow({
             <div>নাম: <b>{[details.firstName, details.lastName].filter(Boolean).join(" ") || "—"}</b></div>
             <div>NID নম্বর: <b>{details.documentNumber || "—"}</b></div>
             <div>জন্ম তারিখ: <b>{details.dateOfBirth || "—"}</b></div>
+            <div>Blood Group: <b>{details.bloodGroup || "—"}</b></div>
+            <div>Place of Birth: <b>{details.placeOfBirth || "—"}</b></div>
           </div>
           <div className="flex gap-3">
             <button onClick={() => setStep("nid")} className="flex-1 rounded-full border border-[#38b6ff] p-4 text-[#38b6ff]">আবার স্ক্যান</button>
