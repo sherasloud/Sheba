@@ -46,6 +46,8 @@ async function handle(request: NextRequest) {
       dateOfBirth: id.date_of_birth ?? null,
       expirationDate: id.expiration_date ?? null,
       nationality: id.nationality ?? null,
+      placeOfBirth: id.place_of_birth ?? null,
+      bloodGroup: (id.extra_fields as Record<string, unknown> | undefined)?.blood_group ?? null,
     },
     warnings: Array.isArray(id.warnings) ? id.warnings.length : 0,
   })
