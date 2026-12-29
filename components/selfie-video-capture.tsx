@@ -6,7 +6,10 @@ import { useEffect, useRef, useState } from "react"
 export const SELFIE_STEPS = [
   "সরাসরি ক্যামেরার দিকে তাকান",
   "একটু হাসুন",
-  "আবার সরাসরি ক্যামেরার দিকে তাকান",
+  "চোখ বন্ধ করে আবার খুলুন",
+  "সরাসরি ক্যামেরার দিকে তাকান",
+  "আবার একটু হাসুন",
+  "শেষবার সরাসরি তাকান",
 ]
 
 const STEP_MS = 1800
@@ -84,18 +87,21 @@ export default function SelfieVideoCapture({ onDone, onBack }: Props) {
   }
 
   return (
-    <div className="flex w-full max-w-md flex-col items-center gap-4">
-      <p className="text-center text-sm text-[#6b7280]">
-        ভালো আলোয় বসুন। নির্দেশ অনুযায়ী মুখ দেখান। নির্দেশটি স্ক্রিনে দেখানো হবে।
-      </p>
-      <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl bg-black">
-        <video ref={videoRef} muted playsInline className="h-full w-full -scale-x-100 object-cover" />
-        {running && index >= 0 && (
-          <div className="absolute inset-x-0 bottom-0 bg-black/60 p-4 text-center text-lg font-semibold text-white">
-            {SELFIE_STEPS[index]} ({index + 1}/{SELFIE_STEPS.length})
-          </div>
-        )}
+    <div className="flex w-full max-w-md flex-col items-center gap-6 bg-white">
+      <div className="text-center text-4xl font-semibold text-[#40b4f2]">
+        সেবা <span aria-hidden>☁</span>
       </div>
+      <p className="text-center text-base text-[#6b7280]">
+        ভালো আলোয় বসুন। নির্দেশ অনুযায়ী মুখ দেখান।
+      </p>
+      <div className="relative h-72 w-72 overflow-hidden rounded-full border-4 border-[#40b4f2] bg-[#40b4f2]">
+        <video ref={videoRef} muted playsInline className="h-full w-full -scale-x-100 object-cover" />
+      </div>
+      {running && index >= 0 && (
+        <p className="text-center text-lg font-semibold text-[#40b4f2]">
+          {SELFIE_STEPS[index]} ({index + 1}/{SELFIE_STEPS.length})
+        </p>
+      )}
       <canvas ref={canvasRef} className="hidden" />
       {error && <p role="alert" className="text-center text-sm text-red-600">{error}</p>}
       <div className="flex w-full gap-3">
@@ -103,7 +109,7 @@ export default function SelfieVideoCapture({ onDone, onBack }: Props) {
           type="button"
           onClick={() => { stopCamera(); onBack() }}
           disabled={running}
-          className="flex-1 rounded-full border border-[#38b6ff] p-4 text-[#38b6ff] disabled:opacity-50"
+          className="flex-1 rounded-full border border-[#40b4f2] p-4 text-[#40b4f2] disabled:opacity-50"
         >
           ফিরে যান
         </button>
@@ -111,7 +117,7 @@ export default function SelfieVideoCapture({ onDone, onBack }: Props) {
           type="button"
           onClick={start}
           disabled={running}
-          className="flex-1 rounded-full bg-[#38b6ff] p-4 text-white disabled:opacity-50"
+          className="flex-1 rounded-full bg-[#40b4f2] p-4 text-white disabled:opacity-50"
         >
           {running ? "রেকর্ড হচ্ছে…" : "শুরু করুন"}
         </button>
