@@ -5,10 +5,6 @@ import { useEffect, useRef, useState } from "react"
 // The 7 steps the user follows on camera. A frame is captured at the end of each step.
 export const SELFIE_STEPS = [
   "সরাসরি ক্যামেরার দিকে তাকান",
-  "ধীরে ডান দিকে মাথা ঘোরান",
-  "ধীরে বাম দিকে মাথা ঘোরান",
-  "ওপরের দিকে তাকান",
-  "নিচের দিকে তাকান",
   "একটু হাসুন",
   "আবার সরাসরি ক্যামেরার দিকে তাকান",
 ]
@@ -90,7 +86,7 @@ export default function SelfieVideoCapture({ onDone, onBack }: Props) {
   return (
     <div className="flex w-full max-w-md flex-col items-center gap-4">
       <p className="text-center text-sm text-[#6b7280]">
-        ভালো আলোয় বসুন। নির্দেশ অনুযায়ী মাথা ও মুখ নাড়ান। নির্দেশটি স্ক্রিনে দেখানো হবে।
+        ভালো আলোয় বসুন। নির্দেশ অনুযায়ী মুখ দেখান। নির্দেশটি স্ক্রিনে দেখানো হবে।
       </p>
       <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl bg-black">
         <video ref={videoRef} muted playsInline className="h-full w-full -scale-x-100 object-cover" />
