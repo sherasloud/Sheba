@@ -144,6 +144,13 @@ export default function OwnedKycFlow({
   const [nidProof, setNidProof] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
+
+  // After a successful check, go straight to the next page instead of waiting for a button.
+  useEffect(() => {
+    if (step !== "done") return
+    const timer = setTimeout(() => onVerified(proof), 1500)
+    return () => clearTimeout(timer)
+  }, [step, proof, onVerified])
   const busyRef = useRef(false)
   const scanLock = useRef(false)
 
