@@ -197,9 +197,12 @@ export default function OwnedKycFlow({
         setStep("done")
       } else {
         const liveOk = data.liveness?.status === "passed" || data.liveness?.status === "approved"
-        setError(liveOk
+        const detail = data.faceMatch
+          ? ` (স্ট্যাটাস: ${data.faceMatch.status || "নেই"}, স্কোর: ${data.faceMatch.score ?? "নেই"})`
+          : ""
+        setError((liveOk
           ? "সেলফির মুখ NID-এর ছবির সাথে মেলেনি। নিজের NID ও নিজের সেলফি দিয়ে আবার চেষ্টা করুন।"
-          : "লাইভনেস যাচাই হয়নি। ছবির ছবি বা স্ক্রিনের ছবি নয়, নিজের মুখ সরাসরি ক্যামেরায় তুলে আবার চেষ্টা করুন।")
+          : "লাইভনেস যাচাই হয়নি। ছবির ছবি বা স্ক্রিনের ছবি নয়, নিজের মুখ সরাসরি ক্যামেরায় তুলে আবার চেষ্টা করুন।") + detail)
       }
     } catch (e) {
       if (e instanceof Error && (e.name === "TimeoutError" || e.name === "AbortError")) {
