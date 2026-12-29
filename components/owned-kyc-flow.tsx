@@ -27,6 +27,51 @@ async function shrinkImage(file: File): Promise<File> {
   }
 }
 
+// Cheap checks in the browser, before any paid API call: rejects tiny, very dark or blurry photos.
+// Thresholds are starting values and should be tuned with real NID photos.
+const MIN_SIDE_PX = 800
+const MIN_MEAN_LUMA = 45
+const MIN_SHARPNESS = 3
+
+async function checkPhotoQuality(file: File): Promise<string | null> {
+  try {
+    const bitmap = await createImageBitmap(file)
+    if (Math.min(bitmap.width, bitmap.height) < MIN_SIDE_PX) {
+      bitmap.close?.()
+      return "ছবিটি খুব ছোট। আরও স্পষ্ট ছবি তুলুন।"
+    }
+    const size = 256
+    const canvas = document.createElement("canvas")
+    canvas.width = size
+    canvas.height = Math.round((bitmap.height / bitmap.width) * size)
+    const ctx = canvas.getContext("2d")
+    if (!ctx) { bitmap.close?.(); return null }
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+    bitmap.close?.()
+    const { data, width, height } = ctx.getImageData(0, 0, canvas.width, canvas.height)
+    const luma = new Float32Array(width * height)
+    let sum = 0
+    for (let i = 0; i < luma.length; i++) {
+      const v = 0.299 * data[i * 4] + 0.587 * data[i * 4 + 1] + 0.114 * data[i * 4 + 2]
+      luma[i] = v
+      sum += v
+    }
+    if (sum / luma.length < MIN_MEAN_LUMA) return "ছবিটি খুব অন্ধকার। ভালো আলোয় আবার তুলুন।"
+    let edge = 0
+    let count = 0
+    for (let y = 0; y < height; y++) {
+      for (let x = 1; x < width; x++) {
+        edge += Math.abs(luma[y * width + x] - luma[y * width + x - 1])
+        count++
+      }
+    }
+    if (edge / count < MIN_SHARPNESS) return "ছবিটি ঝাপসা। স্থির হয়ে স্পষ্ট ছবি তুলুন।"
+    return null
+  } catch {
+    return "ছবিটি পড়া যায়নি। অন্য ছবি দিয়ে আবার চেষ্টা করুন।"
+  }
+}
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function readJson(res: Response): Promise<any> {
   const text = await res.text()
@@ -99,7 +144,12 @@ export default function OwnedKycFlow({
 
   const scanNid = async () => {
     if (!front || !back) return
-    setBusy(true); setError("")
+    setError("")
+    const frontProblem = await checkPhotoQuality(front)
+    if (frontProblem) { setError(`সামনের ছবি: ${frontProblem}`); return }
+    const backProblem = await checkPhotoQuality(back)
+    if (backProblem) { setError(`পেছনের ছবি: ${backProblem}`); return }
+    setBusy(true)
     try {
       const form = new FormData()
       form.append("front", await shrinkImage(front))
@@ -118,7 +168,10 @@ export default function OwnedKycFlow({
 
   const checkSelfie = async () => {
     if (!selfie || !front) return
-    setBusy(true); setError("")
+    setError("")
+    const selfieProblem = await checkPhotoQuality(selfie)
+    if (selfieProblem) { setError(`সেলফি: ${selfieProblem}`); return }
+    setBusy(true)
     try {
       const form = new FormData()
       form.append("selfie", await shrinkImage(selfie))
