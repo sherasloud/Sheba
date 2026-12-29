@@ -188,7 +188,8 @@ export default function OwnedKycFlow({
       form.append("reference", await shrinkImage(front))
       form.append("phone", phone)
       form.append("nidProof", nidProof ?? "")
-      const res = await fetch("/api/kyc/owned/selfie", { method: "POST", body: form })
+      // Give up after 55s so the screen never stays on "যাচাই হচ্ছে…" forever.
+      const res = await fetch("/api/kyc/owned/selfie", { method: "POST", body: form, signal: AbortSignal.timeout(55_000) })
       const data = await readJson(res)
       if (!res.ok) throw new Error(data.error)
       if (data.passed) {
@@ -201,7 +202,11 @@ export default function OwnedKycFlow({
           : "লাইভনেস যাচাই হয়নি। ছবির ছবি বা স্ক্রিনের ছবি নয়, নিজের মুখ সরাসরি ক্যামেরায় তুলে আবার চেষ্টা করুন।")
       }
     } catch (e) {
-      setError(e instanceof Error && e.message ? e.message : "সেলফি যাচাই করা যায়নি।")
+      if (e instanceof Error && (e.name === "TimeoutError" || e.name === "AbortError")) {
+        setError("যাচাইয়ে অনেক সময় লাগছে। ইন্টারনেট দেখে আবার চেষ্টা করুন।")
+      } else {
+        setError(e instanceof Error && e.message ? e.message : "সেলফি যাচাই করা যায়নি।")
+      }
     } finally { busyRef.current = false; scanLock.current = false; setBusy(false) }
   }
 
