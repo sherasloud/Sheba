@@ -139,10 +139,7 @@ export default function OwnedKycFlow({
         {onBack && step === "nid" ? (
           <button onClick={onBack} aria-label="ফিরে যান" className="text-3xl text-[#142033]">←</button>
         ) : <span />}
-        <div className="flex items-center gap-2 text-3xl font-bold text-[#38b6ff]">
-          সেবা
-          <svg viewBox="0 0 40 24" className="h-6 w-10" aria-hidden="true"><path d="M10 22 a8 8 0 0 1 2-15.5 a10 10 0 0 1 18 3 a6 6 0 0 1 2 12.5 Z" fill="#6cc9fb" /></svg>
-        </div>
+        <img src="/sheba-logo.jpg" alt="সেবা" className="h-12 w-auto object-contain" />
         <span />
       </div>
 
