@@ -2,10 +2,11 @@ import { randomUUID } from 'node:crypto'
 import { Long } from 'mongodb'
 import { NextRequest, NextResponse } from 'next/server'
 import { appUsersCollection, toJsonInteger } from '@/lib/db/mongo-repositories'
+import { verifyKycProof } from '@/lib/kyc/proof'
 
 export async function POST(request: NextRequest) {
   try {
-    const { phone, name, pin, accountType = 'personal', nidNumber, nidVerified = false } = await request.json()
+    const { phone, name, pin, accountType = 'personal', nidNumber, kycProof } = await request.json()
     const normalizedPhone = typeof phone === 'string' ? phone.trim() : ''
     const normalizedName = typeof name === 'string' ? name.trim() : ''
     const normalizedPin = String(pin ?? '')
@@ -13,6 +14,11 @@ export async function POST(request: NextRequest) {
 
     if (!normalizedPhone || !normalizedName || !normalizedPin) {
       return NextResponse.json({ error: 'Phone, name, and PIN required' }, { status: 400 })
+    }
+
+    // Accounts are created only after a passed NID + selfie check (server-signed proof).
+    if (!verifyKycProof(kycProof, normalizedPhone)) {
+      return NextResponse.json({ success: false, error: 'NID যাচাই ছাড়া অ্যাকাউন্ট খোলা যাবে না' }, { status: 403 })
     }
 
     const users = await appUsersCollection()
@@ -54,7 +60,7 @@ export async function POST(request: NextRequest) {
       id,
       phoneNumber: normalizedPhone,
       nidNumber: normalizedNidNumber,
-      nidVerified: Boolean(nidVerified && normalizedNidNumber),
+      nidVerified: true,
       fullName: normalizedName,
       pin: normalizedPin,
       balance: Long.ZERO,
