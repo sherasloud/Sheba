@@ -10,16 +10,19 @@ function secret(): string {
   return value
 }
 
-function sign(payload: string): string {
-  return crypto.createHmac("sha256", secret()).update(payload).digest("hex")
+// purpose keeps an NID proof from being used as a full KYC proof, and vice versa.
+type Purpose = "nid" | "kyc"
+
+function sign(purpose: Purpose, payload: string): string {
+  return crypto.createHmac("sha256", secret()).update(`${purpose}|${payload}`).digest("hex")
 }
 
-export function createKycProof(phone: string): string {
+function createProof(purpose: Purpose, phone: string): string {
   const payload = `${phone}.${Date.now() + TTL_MS}`
-  return `${payload}.${sign(payload)}`
+  return `${payload}.${sign(purpose, payload)}`
 }
 
-export function verifyKycProof(proof: unknown, phone: string): boolean {
+function verifyProof(purpose: Purpose, proof: unknown, phone: string): boolean {
   if (typeof proof !== "string") return false
   const parts = proof.split(".")
   if (parts.length !== 3) return false
@@ -27,7 +30,14 @@ export function verifyKycProof(proof: unknown, phone: string): boolean {
   if (proofPhone !== phone) return false
   const expiry = Number(expiresAt)
   if (!Number.isFinite(expiry) || Date.now() > expiry) return false
-  const expected = Buffer.from(sign(`${proofPhone}.${expiresAt}`))
+  const expected = Buffer.from(sign(purpose, `${proofPhone}.${expiresAt}`))
   const given = Buffer.from(signature)
   return given.length === expected.length && crypto.timingSafeEqual(given, expected)
 }
+
+// Issued only when the NID scan is approved by the identity provider.
+export const createNidProof = (phone: string) => createProof("nid", phone)
+export const verifyNidProof = (proof: unknown, phone: string) => verifyProof("nid", proof, phone)
+// Issued only when NID and selfie both pass.
+export const createKycProof = (phone: string) => createProof("kyc", phone)
+export const verifyKycProof = (proof: unknown, phone: string) => verifyProof("kyc", proof, phone)
