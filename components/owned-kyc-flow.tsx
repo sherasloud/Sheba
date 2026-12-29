@@ -2,6 +2,39 @@
 
 import { useState } from "react"
 
+
+// Phone photos are often 4-10 MB; the hosting platform rejects large request bodies with a
+// plain-text error, which then fails JSON parsing. Shrink to a sensible size before upload.
+async function shrinkImage(file: File): Promise<File> {
+  const MAX_SIDE = 1600
+  try {
+    const bitmap = await createImageBitmap(file)
+    const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height))
+    const canvas = document.createElement("canvas")
+    canvas.width = Math.round(bitmap.width * scale)
+    canvas.height = Math.round(bitmap.height * scale)
+    const ctx = canvas.getContext("2d")
+    if (!ctx) return file
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+    bitmap.close?.()
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85))
+    if (!blob) return file
+    return new File([blob], "photo.jpg", { type: "image/jpeg" })
+  } catch {
+    return file
+  }
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function readJson(res: Response): Promise<any> {
+  const text = await res.text()
+  try {
+    return JSON.parse(text)
+  } catch {
+    throw new Error(res.status === 413 ? "ছবিগুলো অনেক বড়। ছোট ছবি দিয়ে আবার চেষ্টা করুন।" : "সার্ভার থেকে উত্তর আসেনি। ইন্টারনেট দেখে আবার চেষ্টা করুন।")
+  }
+}
+
 type Details = { firstName: string | null; lastName: string | null; documentNumber: string | null; dateOfBirth: string | null }
 type Step = "nid-front" | "nid-back" | "review" | "selfie" | "done"
 
@@ -29,11 +62,11 @@ export default function OwnedKycFlow({
     if (!front || !back) return
     setBusy(true); setError("")
     const form = new FormData()
-    form.append("front", front)
-    form.append("back", back)
     try {
+      form.append("front", await shrinkImage(front))
+      form.append("back", await shrinkImage(back))
       const res = await fetch("/api/kyc/owned/nid", { method: "POST", body: form })
-      const data = await res.json()
+      const data = await readJson(res)
       if (!res.ok) throw new Error(data.error)
       setDetails(data.details)
       setStep("review")
@@ -46,12 +79,12 @@ export default function OwnedKycFlow({
     if (!selfie || !front) return
     setBusy(true); setError("")
     const form = new FormData()
-    form.append("selfie", selfie)
-    form.append("reference", front)
-    form.append("phone", phone)
     try {
+      form.append("selfie", await shrinkImage(selfie))
+      form.append("reference", await shrinkImage(front))
+      form.append("phone", phone)
       const res = await fetch("/api/kyc/owned/selfie", { method: "POST", body: form })
-      const data = await res.json()
+      const data = await readJson(res)
       if (!res.ok) throw new Error(data.error)
       if (data.passed) {
         setProof(data.kycProof ?? null)
