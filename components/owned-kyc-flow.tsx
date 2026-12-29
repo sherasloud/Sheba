@@ -198,7 +198,7 @@ export default function OwnedKycFlow({
       } else {
         const liveOk = data.liveness?.status === "passed" || data.liveness?.status === "approved"
         const detail = data.faceMatch
-          ? ` (স্ট্যাটাস: ${data.faceMatch.status || "নেই"}, স্কোর: ${data.faceMatch.score ?? "নেই"})`
+          ? ` (স্ট্যাটাস: ${data.faceMatch.status || "নেই"}, স্কোর: ${data.faceMatch.score ?? "নেই"}, কী: ${data.faceMatch.keys ?? ""})`
           : ""
         setError((liveOk
           ? "সেলফির মুখ NID-এর ছবির সাথে মেলেনি। নিজের NID ও নিজের সেলফি দিয়ে আবার চেষ্টা করুন।"
