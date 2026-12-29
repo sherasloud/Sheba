@@ -57,15 +57,23 @@ async function handle(request: NextRequest) {
     }
   }
 
-  let faceMatch: { status: string; score: number | null; warnings: string } | null = null
+  let faceMatch: { status: string; score: number | null; warnings: string; keys: string } | null = null
   if (validImage(reference)) {
     const faceForm = new FormData()
     faceForm.append("user_image", frames[0])
     faceForm.append("ref_image", reference)
     const match = await diditPostForm("/face-match/", faceForm)
     if (match.ok) {
-      const score = typeof match.data.score === "number" ? match.data.score : null
-      faceMatch = { status: String(match.data.status ?? "").toLowerCase(), score, warnings: JSON.stringify(match.data.warnings ?? []).slice(0, 300) }
+      // Didit nests each check under its own key (liveness, face_search, ...). Read the nested
+      // face_match block when present, otherwise the top level, so a correct "Approved" is not lost.
+      const block = ((match.data.face_match ?? match.data) ?? {}) as Record<string, unknown>
+      const score = typeof block.score === "number" ? block.score : null
+      faceMatch = {
+        status: String(block.status ?? "").toLowerCase(),
+        score,
+        warnings: JSON.stringify(block.warnings ?? []).slice(0, 300),
+        keys: Object.keys(match.data).join(","),
+      }
     } else {
       return NextResponse.json({ error: "মুখ মেলানো যায়নি, আবার চেষ্টা করুন।" }, { status: 502 })
     }
