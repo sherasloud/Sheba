@@ -164,8 +164,8 @@ export default function CardCheckoutForm({
         <p role="status" className="mt-5 text-center text-sm text-[#485163]">{notice}</p>
       </div>
 
-      <div className="px-5 pb-[calc(20px+env(safe-area-inset-bottom))] pt-3">
-        <button type="submit" disabled={busy} className="h-14 w-full rounded-full bg-[#38afe8] text-xl font-semibold text-white disabled:opacity-60">
+      <div className="px-5 pb-[calc(72px+env(safe-area-inset-bottom))] pt-3">
+        <button type="submit" disabled={busy} className="h-12 w-full rounded-full bg-[#38afe8] text-lg font-semibold text-white disabled:opacity-60">
           {busy ? "অপেক্ষা করুন..." : `${taka} যোগ করুন`}
         </button>
       </div>
