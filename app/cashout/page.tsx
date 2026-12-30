@@ -496,15 +496,6 @@ function CashoutContent() {
             <p className="text-gray-600 text-sm">State: <span className="font-bold text-sky-500">{agentName}</span></p>
           </div>
 
-          {fromQR && (
-            <div className="bg-green-50 border border-green-200 rounded-lg p-3 mb-4">
-              <div className="text-sm text-green-800 flex items-center">
-                <span className="mr-2">✅</span>
-                <span>QR কোড থেকে স্ক্যান করা হয়েছে</span>
-              </div>
-            </div>
-          )}
-
           {/* Display current amount */}
           {amount && (
             <div className="text-center mb-6 py-4 bg-sky-50 rounded-lg">
