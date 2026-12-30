@@ -54,7 +54,7 @@ export async function POST(request: NextRequest) {
 
     // Recovery also needs at least one transaction on this account in the last 30 days.
     const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
-    const recent = await (await transactionsCollection()).countDocuments({ phonenumber: normalizedPhone, createdAt: { $gte: since } }, { limit: 1 })
+    const recent = await (await transactionsCollection()).countDocuments({ phonenumber: { $in: [normalizedPhone, `88${normalizedPhone}`, `+88${normalizedPhone}`] }, createdAt: { $gte: since } }, { limit: 1 })
     if (recent < 1) {
       return NextResponse.json({ success: false, message: "গত ৩০ দিনে এই অ্যাকাউন্টে কোনো লেনদেন নেই" }, { status: 403 })
     }
