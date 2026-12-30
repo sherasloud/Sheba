@@ -19,11 +19,9 @@ export async function GET(request: NextRequest) {
     const withCountry = local.startsWith("0") ? `880${local.slice(1)}` : local
     const phonesToTry = [...new Set([original, local, withCountry, `+${withCountry}`])].filter((p) => p.length >= 10)
 
-    const normalizedPhone = phone.replace(/[^0-9]/g, "")
-    const isDemoAccount = normalizedPhone === "01914255406" || normalizedPhone === "8801914255406"
     // Mongo is the only account store.
     const mongoUser = await (await appUsersCollection()).findOne({ phoneNumber: { $in: phonesToTry } })
-    const isVerified = !isDemoAccount && mongoUser?.nidVerified === true
+    const isVerified = mongoUser?.nidVerified === true
 
     return NextResponse.json({
       success: true,
