@@ -498,7 +498,7 @@ function QRScanner({ onBack }: { onBack: () => void }) {
   }
 
   return (
-    <div className="flex flex-col h-screen bg-black">
+    <div className="flex flex-col h-screen bg-white">
       <div className="bg-[#29a9eb] text-white p-4 flex items-center">
         <button onClick={onBack} className="mr-4">
           <ArrowLeft size={24} />
@@ -506,50 +506,35 @@ function QRScanner({ onBack }: { onBack: () => void }) {
         <div className="text-xl font-medium">Scan QR Code</div>
       </div>
 
-      <div className="flex-1 relative">
-        <video ref={videoRef} className="w-full h-full object-cover" playsInline muted />
-        <canvas ref={canvasRef} className="hidden" />
+      <div className="flex-1 flex flex-col items-center justify-center gap-6 bg-white p-6">
+        <div className="flex items-center rounded-full border border-[#b9e6fb] bg-white px-4 py-2 text-sm text-[#29a9eb] shadow-sm">
+          <div className="mr-2 h-2 w-2 rounded-full bg-green-500 animate-pulse"></div>
+          {isProcessing ? `Processing ${detectedType}...` : "Ready to scan"}
+        </div>
 
-        <div className="absolute inset-0 flex items-center justify-center">
-          <div className="relative">
-            <div className="w-64 h-64 border-2 border-white rounded-lg relative">
-              <div className="absolute top-0 left-0 w-8 h-8 border-t-4 border-l-4 border-green-500 rounded-tl-lg"></div>
-              <div className="absolute top-0 right-0 w-8 h-8 border-t-4 border-r-4 border-green-500 rounded-tr-lg"></div>
-              <div className="absolute bottom-0 left-0 w-8 h-8 border-b-4 border-l-4 border-green-500 rounded-bl-lg"></div>
-              <div className="absolute bottom-0 right-0 w-8 h-8 border-b-4 border-r-4 border-green-500 rounded-br-lg"></div>
+        <div className="relative h-72 w-72 overflow-hidden rounded-3xl border-4 border-[#40b4f2] bg-white">
+          <video ref={videoRef} className="h-full w-full object-cover" playsInline muted />
+          <canvas ref={canvasRef} className="hidden" />
 
-              <div className="absolute inset-0 overflow-hidden rounded-lg">
-                <div className="w-full h-0.5 bg-green-500 animate-pulse"></div>
-              </div>
+          <div className="absolute inset-0 flex items-center justify-center">
+            <div className="relative h-56 w-56 rounded-2xl border-2 border-white">
+              <div className="absolute top-0 left-0 h-8 w-8 rounded-tl-lg border-t-4 border-l-4 border-green-500"></div>
+              <div className="absolute top-0 right-0 h-8 w-8 rounded-tr-lg border-t-4 border-r-4 border-green-500"></div>
+              <div className="absolute bottom-0 left-0 h-8 w-8 rounded-bl-lg border-b-4 border-l-4 border-green-500"></div>
+              <div className="absolute bottom-0 right-0 h-8 w-8 rounded-br-lg border-b-4 border-r-4 border-green-500"></div>
             </div>
-
-            <p className="text-white text-center mt-4 bg-black bg-opacity-50 px-4 py-2 rounded">
-              {isProcessing ? `Processing ${detectedType} QR...` : "Scan QR Code"}
-            </p>
           </div>
         </div>
 
+        <p className="text-center text-base text-[#6b7280]">
+          QR কোডটি বাক্সের মধ্যে রাখুন
+        </p>
+
         {error && (
-          <div className="absolute bottom-6 left-4 right-4 rounded-lg bg-red-600 px-4 py-3 text-center text-sm text-white">
+          <div className="w-full max-w-sm rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-center text-sm text-red-700">
             {error}
           </div>
         )}
-
-        <div className="absolute top-4 left-4 right-4">
-          <div className="bg-black bg-opacity-50 text-white px-4 py-2 rounded-lg text-center">
-            {isProcessing ? (
-              <div className="flex items-center justify-center">
-                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                Processing {detectedType}...
-              </div>
-            ) : (
-              <div className="flex items-center justify-center">
-                <div className="w-2 h-2 bg-green-500 rounded-full mr-2 animate-pulse"></div>
-                Ready to scan
-              </div>
-            )}
-          </div>
-        </div>
       </div>
     </div>
   )
