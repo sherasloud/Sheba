@@ -1,7 +1,4 @@
 import { NextResponse, NextRequest } from "next/server"
-import { inArray } from "drizzle-orm"
-import { db } from "@/lib/db"
-import { appUsers } from "@/lib/db/schema"
 import { appUsersCollection } from "@/lib/db/mongo-repositories"
 
 export async function GET(request: NextRequest) {
@@ -22,20 +19,11 @@ export async function GET(request: NextRequest) {
     const withCountry = local.startsWith("0") ? `880${local.slice(1)}` : local
     const phonesToTry = [...new Set([original, local, withCountry, `+${withCountry}`])].filter((p) => p.length >= 10)
 
-    const user = await db.query.appUsers.findFirst({
-      where: inArray(appUsers.phoneNumber, phonesToTry),
-      columns: {
-        nidVerified: true,
-        nidNumber: true,
-      },
-    })
-
     const normalizedPhone = phone.replace(/[^0-9]/g, "")
     const isDemoAccount = normalizedPhone === "01914255406" || normalizedPhone === "8801914255406"
-    // Verification is written to both stores; the Mongo record is the primary account and can exist
-    // without a Neon row, so either one being verified counts.
+    // Mongo is the only account store.
     const mongoUser = await (await appUsersCollection()).findOne({ phoneNumber: { $in: phonesToTry } })
-    const isVerified = !isDemoAccount && (user?.nidVerified === true || mongoUser?.nidVerified === true)
+    const isVerified = !isDemoAccount && mongoUser?.nidVerified === true
 
     return NextResponse.json({
       success: true,
@@ -44,7 +32,7 @@ export async function GET(request: NextRequest) {
         nidVerified: isVerified,
         faceVerified: false,
         verifiedAt: null,
-        nidNumber: user?.nidNumber ?? null,
+        nidNumber: mongoUser?.nidNumber ?? null,
       },
     })
   } catch (error) {

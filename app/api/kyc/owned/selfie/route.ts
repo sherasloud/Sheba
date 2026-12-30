@@ -3,9 +3,6 @@ import { diditPostForm, validImage } from "@/lib/kyc/didit"
 import { isSessionFor, normalizePhone, tokenFromRequest } from "@/lib/auth/session"
 import { appUsersCollection } from "@/lib/db/mongo-repositories"
 import { createKycProof, verifyNidProof } from "@/lib/kyc/proof"
-import { db } from "@/lib/db"
-import { appUsers } from "@/lib/db/schema"
-import { eq } from "drizzle-orm"
 
 export const runtime = "nodejs"
 // Didit scans can take a while; give the function more time than the default.
@@ -90,7 +87,6 @@ async function handle(request: NextRequest) {
   if (passed) {
     if (existing) {
       await users.updateOne({ phoneNumber: phone }, { $set: { nidVerified: true, updatedAt: new Date() } })
-      await db.update(appUsers).set({ nidVerified: true, updatedAt: new Date() }).where(eq(appUsers.phoneNumber, phone))
     } else {
       kycProof = createKycProof(phone)
     }

@@ -1,6 +1,3 @@
-import { inArray } from "drizzle-orm"
-import { db } from "@/lib/db"
-import { appUsers } from "@/lib/db/schema"
 import { appUsersCollection } from "@/lib/db/mongo-repositories"
 
 // Stored numbers may be saved as 01…, 8801… or +8801…; check every form.
@@ -12,14 +9,8 @@ export function phoneForms(phone: string): string[] {
   return [...new Set([original, local, withCountry, `+${withCountry}`])].filter((p) => p.length >= 10)
 }
 
-// A user counts as NID-verified if either store records it. Verification is written to both.
+// NID-verified status lives on the Mongo account record.
 export async function isNidVerified(phone: string): Promise<boolean> {
-  const forms = phoneForms(phone)
-  const mongoUser = await (await appUsersCollection()).findOne({ phoneNumber: { $in: forms } })
-  if (mongoUser?.nidVerified === true) return true
-  const neonUser = await db.query.appUsers.findFirst({
-    where: inArray(appUsers.phoneNumber, forms),
-    columns: { nidVerified: true },
-  })
-  return neonUser?.nidVerified === true
+  const user = await (await appUsersCollection()).findOne({ phoneNumber: { $in: phoneForms(phone) } })
+  return user?.nidVerified === true
 }
