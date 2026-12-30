@@ -5,13 +5,13 @@ import { useEffect, useRef, useState } from "react"
 type Check = "look" | "smile" | "blink"
 
 // Six simple steps. Each one moves on automatically when the face shows the action.
-export const SELFIE_STEPS: { text: string; emoji: string; check: Check }[] = [
-  { text: "ক্যামেরার দিকে তাকান", emoji: "👀", check: "look" },
-  { text: "একটু হাসুন", emoji: "😊", check: "smile" },
-  { text: "চোখ বন্ধ করে খুলুন", emoji: "😌", check: "blink" },
-  { text: "ক্যামেরার দিকে তাকান", emoji: "👀", check: "look" },
-  { text: "আবার একটু হাসুন", emoji: "😊", check: "smile" },
-  { text: "শেষবার ক্যামেরার দিকে তাকান", emoji: "👀", check: "look" },
+export const SELFIE_STEPS: { text: string; check: Check }[] = [
+  { text: "ক্যামেরার দিকে তাকান", check: "look" },
+  { text: "একটু হাসুন", check: "smile" },
+  { text: "চোখ বন্ধ করে খুলুন", check: "blink" },
+  { text: "ক্যামেরার দিকে তাকান", check: "look" },
+  { text: "আবার একটু হাসুন", check: "smile" },
+  { text: "শেষবার ক্যামেরার দিকে তাকান", check: "look" },
 ]
 
 // MediaPipe Face Landmarker, loaded in the browser only when the user starts.
@@ -70,7 +70,7 @@ export default function SelfieVideoCapture({ onDone, onBack }: Props) {
   const [demo, setDemo] = useState(0)
   const [error, setError] = useState("")
 
-  // Demo: cycle the emoji guide while the camera is not running.
+  // Demo: cycle the text guide while the camera is not running.
   useEffect(() => {
     if (running) return
     const timer = setInterval(() => setDemo((d) => (d + 1) % SELFIE_STEPS.length), DEMO_MS)
@@ -207,7 +207,6 @@ export default function SelfieVideoCapture({ onDone, onBack }: Props) {
 
         {!running && (
           <div className="absolute inset-0 flex flex-col items-center justify-center bg-white/85" aria-label="নির্দেশিকা">
-            <div className="text-7xl" aria-hidden>{guide.emoji}</div>
             <div className="mt-3 px-6 text-center text-lg font-semibold text-[#40b4f2]">{guide.text}</div>
           </div>
         )}
@@ -225,7 +224,7 @@ export default function SelfieVideoCapture({ onDone, onBack }: Props) {
       {running && index >= 0 && (
         <div className="flex flex-col items-center gap-2">
           <p className="text-center text-lg font-semibold text-[#40b4f2]">
-            {SELFIE_STEPS[index].emoji} {SELFIE_STEPS[index].text} ({index + 1}/{SELFIE_STEPS.length})
+            {SELFIE_STEPS[index].text} ({index + 1}/{SELFIE_STEPS.length})
           </p>
           {hint && <p className="text-center text-sm text-[#6b7280]">মুখ ক্যামেরার মাঝখানে রাখুন, আলো সামনে থেকে দিন।</p>}
           {scores && (
