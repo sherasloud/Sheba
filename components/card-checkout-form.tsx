@@ -123,12 +123,7 @@ export default function CardCheckoutForm({
 
   return (
     <form onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col">
-      <div className="flex-1 overflow-y-auto px-5 pb-6">
-        <div className="mb-7 rounded-2xl bg-[#38afe8] px-5 py-5 text-white">
-          <p className="text-base">সেবা অ্যাকাউন্টে যোগ হবে</p>
-          <p className="mt-1 text-4xl font-semibold">{taka}</p>
-        </div>
-
+      <div className="flex-1 overflow-y-auto px-5 pb-6 pt-4">
         <div className="flex flex-col gap-5">
           {field("number", "কার্ড নম্বর", {
             value: groupNumber(card.number, brand),
