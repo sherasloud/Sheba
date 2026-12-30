@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { sendTransactionSMS } from '@/lib/services/sms'
 import { isNidVerified } from '@/lib/kyc/verified'
 import { appUsersCollection, executeTransfer, toJsonInteger, transactionIdForRequest, TransferError } from '@/lib/db/mongo-repositories'
+import { getDatabase } from '@/lib/db/mongodb'
 
 export async function POST(request: NextRequest) {
   try {
@@ -40,6 +41,18 @@ export async function POST(request: NextRequest) {
       pin,
       transactionId,
     })
+    // State accounts: record Sheba's commission (৳5 per ৳1000) in a ledger. The sender's balance is not charged.
+    // Keyed by transactionId, so a retry does not record it twice.
+    if (senderDoc?.accountType === 'state') {
+      const commission = Math.ceil(amount / 1000) * 5
+      const db = await getDatabase()
+      await db.collection('commissions').updateOne(
+        { _id: transactionId as never },
+        { $setOnInsert: { _id: transactionId, senderPhone: sender, receiverPhone: receiver, amount, commission, transactionId, createdAt: new Date() } },
+        { upsert: true }
+      )
+    }
+
     const newSenderBalance = toJsonInteger(transfer.senderBalance)
     const newReceiverBalance = toJsonInteger(transfer.receiverBalance)
 

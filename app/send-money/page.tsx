@@ -191,11 +191,7 @@ function SendMoneyContent() {
           const data = await response.json()
           const senderProfile = data.user
           
-          // Calculate commission if State account (5 BDT per 1000 BDT)
-          if (senderProfile?.accountType === "state") {
-            const commission = Math.ceil(Number(amount) / 1000) * 5
-            totalDebit = Number(amount) + commission
-          }
+          // No charge is taken from the sender. State sends are recorded as commission on the server.
         }
       } catch (error) {
         console.error('[v0] Error fetching sender profile:', error)
