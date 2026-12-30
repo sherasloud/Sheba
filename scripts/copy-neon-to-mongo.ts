@@ -85,6 +85,16 @@ async function main() {
       const found = await collection.findOne(filter)
       if (found) {
         already++
+        // Verification written only to Neon must reach Mongo, because the app now reads Mongo only.
+        if (spec.table === "appUsers") {
+          const set: Record<string, unknown> = {}
+          if (row.nidVerified === true && found.nidVerified !== true) set.nidVerified = true
+          if (row.nidNumber && !found.nidNumber) set.nidNumber = row.nidNumber
+          if (Object.keys(set).length) {
+            report.push(`   verification copied: ${keyValue} ${JSON.stringify(set)}`)
+            if (apply) await collection.updateOne({ _id: found._id }, { $set: set })
+          }
+        }
         if (spec.table === "appUsers" && String(found.balance ?? 0) !== String(row.balance ?? 0)) {
           balanceNotes.push(`${keyValue}: Neon ${row.balance} / Mongo ${String(found.balance ?? 0)}`)
         }
