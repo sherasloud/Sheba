@@ -17,7 +17,6 @@ export default function ForgotPinPage() {
   const [error, setError] = useState("")
   const [success, setSuccess] = useState("")
 
-  const [fullName, setFullName] = useState("")
   const [sheba, setSheba] = useState("")
 
   // Step 1: NID, Sheba number and name must match one verified account, with activity in the last 30 days.
@@ -31,17 +30,13 @@ export default function ForgotPinPage() {
       setError("সঠিক Sheba নম্বর দিন")
       return
     }
-    if (!fullName.trim()) {
-      setError("Sheba account-এর নাম দিন")
-      return
-    }
     setError("")
     setKycLoading(true)
     try {
       const response = await fetch("/api/forgot-pin/lookup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ nidNumber, phone: normalizedSheba, name: fullName }),
+        body: JSON.stringify({ nidNumber, phone: normalizedSheba }),
       })
       const result = await response.json().catch(() => ({}))
       if (!response.ok || result.success !== true) {
@@ -146,11 +141,10 @@ export default function ForgotPinPage() {
         {step === 1 && (
           <>
             <div className="mb-2 text-2xl font-normal text-[#10141c]">পরিচয় যাচাই করুন</div>
-            <div className="mb-6 text-[#8c96a3]">NID, Sheba নম্বর ও নাম দিন</div>
+            <div className="mb-6 text-[#8c96a3]">NID ও Sheba নম্বর দিন</div>
             <div className="flex flex-col gap-4">
               <input type="text" inputMode="numeric" className="w-full rounded-2xl border border-[#b9e6fb] bg-white p-4 text-lg outline-none focus:border-[#38afe8] focus:ring-2 focus:ring-[#b9e6fb]" value={nidNumber} onChange={(e) => setNidNumber(e.target.value.replace(/\D/g, '').slice(0, 17))} placeholder="NID নম্বর" maxLength={17} />
               <input type="tel" inputMode="numeric" className="w-full rounded-2xl border border-[#b9e6fb] bg-white p-4 text-lg outline-none focus:border-[#38afe8]" value={sheba} onChange={(e) => setSheba(e.target.value.replace(/\D/g, '').slice(0, 11))} placeholder="Sheba নম্বর (01XXXXXXXXX)" />
-              <input type="text" className="w-full rounded-2xl border border-[#b9e6fb] bg-white p-4 text-lg outline-none focus:border-[#38afe8]" value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Sheba অ্যাকাউন্টের নাম" />
             </div>
             {error && <p className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">{error}</p>}
             <button disabled={kycLoading} onClick={handleLookupSubmit} className="mt-auto rounded-full bg-[#38afe8] p-4 text-xl text-white shadow-sm transition-transform active:scale-[0.98] disabled:opacity-60">{kycLoading ? "যাচাই হচ্ছে…" : "Next"}</button>
