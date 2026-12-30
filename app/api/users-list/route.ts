@@ -11,6 +11,9 @@ export async function GET() {
       balance: toJsonInteger(user.balance),
       account_type: user.accountType || 'personal',
       created_at: user.createdAt.toISOString(),
+      // NID and face are verified in one step, which sets nidVerified on the account.
+      is_nid_verified: user.nidVerified === true,
+      face_verified: user.nidVerified === true,
     }))
     return NextResponse.json(accounts)
   } catch (error) {
