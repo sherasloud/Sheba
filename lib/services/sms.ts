@@ -114,10 +114,16 @@ export async function sendTransactionSMS({
   peerPhone?: string
   timestamp?: Date
 }): Promise<SMSResult> {
+  // Transactions below 200 Tk do not send an SMS.
+  if (amount < 200) {
+    return { success: true, message: "SMS skipped: amount below 200 Tk" }
+  }
+
   const label = direction === "sent" ? "Send Money Successful!" : "Money Received Successfully!"
   const currency = "Tk"
-  const formattedAmount = String(amount)
-  const formattedBalance = String(balance)
+  // Thousands separators stop iPhone from turning the balance into a blue phone-number link.
+  const formattedAmount = amount.toLocaleString("en-US")
+  const formattedBalance = balance.toLocaleString("en-US")
   const formattedTime = timestamp.toLocaleString("en-GB", {
     timeZone: "Asia/Dhaka",
     day: "2-digit",
