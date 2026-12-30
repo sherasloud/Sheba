@@ -452,7 +452,7 @@ function SendMoneyContent() {
   {step === 2 && (
   <div className="mobile-content bg-white flex flex-col items-center justify-center">
     {/* Header with decorative lines */}
-    <div className="text-center mb-8 pt-6">
+    <div className="text-center mb-4 pt-2">
       <p className="text-4xl font-bold text-sky-500">Amount দিন</p>
     </div>
 
@@ -476,20 +476,20 @@ function SendMoneyContent() {
           <button
             key={num}
             onClick={() => setAmount(amount + num.toString())}
-            className="w-16 h-16 rounded-xl text-3xl font-bold text-sky-500 bg-gray-100 hover:bg-gray-200 active:scale-90 transition-all"
+            className="w-14 h-14 rounded-xl text-3xl font-bold text-sky-500 bg-gray-100 hover:bg-gray-200 active:scale-90 transition-all"
           >
             {num}
           </button>
         ))}
         <button
           onClick={() => setAmount(amount + '0')}
-          className="w-16 h-16 rounded-xl text-3xl font-bold text-sky-500 bg-gray-100 hover:bg-gray-200 active:scale-90 transition-all"
+          className="w-14 h-14 rounded-xl text-3xl font-bold text-sky-500 bg-gray-100 hover:bg-gray-200 active:scale-90 transition-all"
         >
           0
         </button>
         <button
           onClick={() => setAmount(amount.slice(0, -1))}
-          className="w-16 h-16 rounded-xl bg-gray-100 hover:bg-gray-200 active:scale-90 transition-all flex items-center justify-center"
+          className="w-14 h-14 rounded-xl bg-gray-100 hover:bg-gray-200 active:scale-90 transition-all flex items-center justify-center"
         >
           <ArrowLeft size={20} />
         </button>
@@ -500,7 +500,7 @@ function SendMoneyContent() {
 
     {/* Action buttons */}
     <div className="w-full flex justify-center">
-      <div className="flex gap-3 mt-6 mb-4 w-full max-w-xs">
+      <div className="flex gap-3 mt-4 mb-6 w-full max-w-xs">
         <button 
           className="flex-1 py-3 px-4 bg-gray-300 text-gray-700 rounded-full font-medium hover:bg-gray-400 active:scale-95 transition-all"
           onClick={() => setStep(1)}
@@ -526,7 +526,7 @@ function SendMoneyContent() {
       {step === 3 && (
   <div className="mobile-content bg-white flex flex-col items-center justify-center">
     {/* Header */}
-    <div className="text-center mb-8 pt-6">
+    <div className="text-center mb-4 pt-2">
       <p className="text-4xl font-bold text-sky-500">PIN দিন</p>
     </div>
 
@@ -577,7 +577,7 @@ function SendMoneyContent() {
     {/* Action Buttons */}
     {error && <div className="text-red-500 mb-4 text-sm text-center">{error}</div>}
 
-    <div className="flex gap-3 mt-6 mb-4 w-full max-w-md px-4">
+    <div className="flex gap-3 mt-4 mb-6 w-full max-w-md px-4">
       <button 
         className="flex-1 py-3 px-4 bg-gray-300 text-gray-700 rounded-full font-medium hover:bg-gray-400 active:scale-95 transition-all"
         onClick={() => setStep(2)}
