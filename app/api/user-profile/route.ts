@@ -38,6 +38,7 @@ export async function POST(request: NextRequest) {
         balance: toJsonInteger(user.balance),
         accountType: user.accountType,
         createdAt: user.createdAt,
+        profilePic: user.profilePic ?? null,
       },
     }, { status: 200 })
   } catch (error) {
