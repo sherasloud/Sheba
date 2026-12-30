@@ -20,6 +20,7 @@ export default function DevelopmentAppPage() {
   const [phoneNumber, setPhoneNumber] = useState("")
   const [isAdmin, setIsAdmin] = useState(false)
   const [searchQuery, setSearchQuery] = useState("")
+  const [typeFilter, setTypeFilter] = useState<"all" | "personal" | "state" | "business" | "institution">("all")
   const [activeTab, setActiveTab] = useState<"accounts" | "bills" | "donations">("accounts")
   const [showAddModal, setShowAddModal] = useState<"state" | "business" | "institution" | "bill" | "donation" | "balance" | null>(null)
   const [accountPhone, setAccountPhone] = useState("")
@@ -206,10 +207,15 @@ export default function DevelopmentAppPage() {
     }
   }
 
+  // Tapping a summary card shows only that account type; tapping it again shows all.
+  const pickType = (type: "personal" | "state" | "business" | "institution") =>
+    setTypeFilter((current) => (current === type ? "all" : type))
+
   const filteredAccounts = accounts.filter(
     (account) =>
-      account.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      account.phone.includes(searchQuery)
+      (typeFilter === "all" || account.account_type === typeFilter) &&
+      (account.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        account.phone.includes(searchQuery))
   )
 
   const stats = {
@@ -322,22 +328,22 @@ export default function DevelopmentAppPage() {
       {/* Stats - Only for Accounts Tab */}
       {activeTab === "accounts" && (
         <div className="grid grid-cols-4 gap-2 p-3 bg-white border-b">
-          <div className="text-center p-2 bg-gray-50 rounded-lg">
+          <button type="button" onClick={() => pickType("personal")} className={`rounded-lg bg-gray-50 p-2 text-center ${typeFilter === "personal" ? "ring-2 ring-gray-500" : ""}`}>
             <div className="text-lg font-bold text-gray-700">{stats.personal}</div>
             <div className="text-xs text-gray-500">Personal</div>
-          </div>
-          <div className="text-center p-2 bg-green-50 rounded-lg">
+          </button>
+          <button type="button" onClick={() => pickType("state")} className={`rounded-lg bg-green-50 p-2 text-center ${typeFilter === "state" ? "ring-2 ring-green-500" : ""}`}>
             <div className="text-lg font-bold text-green-700">{stats.state}</div>
             <div className="text-xs text-green-600">State</div>
-          </div>
-          <div className="text-center p-2 bg-blue-50 rounded-lg">
+          </button>
+          <button type="button" onClick={() => pickType("business")} className={`rounded-lg bg-blue-50 p-2 text-center ${typeFilter === "business" ? "ring-2 ring-blue-500" : ""}`}>
             <div className="text-lg font-bold text-blue-700">{stats.business}</div>
             <div className="text-xs text-blue-600">Business</div>
-          </div>
-          <div className="text-center p-2 bg-purple-50 rounded-lg">
+          </button>
+          <button type="button" onClick={() => pickType("institution")} className={`rounded-lg bg-purple-50 p-2 text-center ${typeFilter === "institution" ? "ring-2 ring-purple-500" : ""}`}>
             <div className="text-lg font-bold text-purple-700">{stats.institution}</div>
             <div className="text-xs text-purple-600">Institution</div>
-          </div>
+          </button>
         </div>
       )}
 
