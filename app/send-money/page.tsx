@@ -46,7 +46,6 @@ function SendMoneyContent() {
   const [error, setError] = useState("")
   const [success, setSuccess] = useState(false)
   const [balance, setBalance] = useState(0)
-  const [checkoutFee, setCheckoutFee] = useState(0)
   const [checkoutTotal, setCheckoutTotal] = useState(0)
   const [isVerified, setIsVerified] = useState(false)
   const [recipientName, setRecipientName] = useState("")
@@ -178,7 +177,7 @@ function SendMoneyContent() {
       // Refresh balance from Neon before checking
       await loadBalance()
 
-      // Fetch sender profile from Neon to check account type and calculate commission
+      // Fetch sender profile to confirm the account; Send Money has no charge.
       let totalDebit = Number(amount)
       try {
         const response = await fetch('/api/user-profile', {
@@ -203,7 +202,6 @@ function SendMoneyContent() {
         return
       }
 
-      setCheckoutFee(totalDebit - Number(amount))
       setCheckoutTotal(totalDebit)
       setStep(3)
     }
@@ -626,10 +624,6 @@ function SendMoneyContent() {
       <div className="flex justify-between mb-2 text-sm">
         <span className="text-gray-600">পরিমাণ:</span>
         <span className="font-bold">৳ {Number(amount).toLocaleString()}</span>
-      </div>
-      <div className="flex justify-between mb-2 text-sm">
-        <span className="text-gray-600">চার্জ:</span>
-        <span className="font-bold">৳ {checkoutFee.toLocaleString()}</span>
       </div>
       <div className="flex justify-between mb-2 text-sm border-t pt-2">
         <span className="text-gray-600">মোট কাটা হবে:</span>
