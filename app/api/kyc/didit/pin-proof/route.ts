@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { appUsersCollection } from "@/lib/db/mongo-repositories"
+import { appUsersCollection, transactionsCollection } from "@/lib/db/mongo-repositories"
 import { createPinProof } from "@/lib/kyc/proof"
 import { DIDIT_BASE } from "@/lib/kyc/didit"
 
@@ -50,6 +50,13 @@ export async function POST(request: NextRequest) {
     const documentNumbers = ids.map((item) => digitsOnly(item.document_number)).filter(Boolean)
     if (!documentNumbers.includes(digitsOnly(user.nidNumber))) {
       return NextResponse.json({ success: false, message: "NID মেলেনি" }, { status: 403 })
+    }
+
+    // Recovery also needs at least one transaction on this account in the last 30 days.
+    const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
+    const recent = await (await transactionsCollection()).countDocuments({ phonenumber: normalizedPhone, createdAt: { $gte: since } }, { limit: 1 })
+    if (recent < 1) {
+      return NextResponse.json({ success: false, message: "গত ৩০ দিনে এই অ্যাকাউন্টে কোনো লেনদেন নেই" }, { status: 403 })
     }
 
     return NextResponse.json({ success: true, pinProof: createPinProof(normalizedPhone) })
