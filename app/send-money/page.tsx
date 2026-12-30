@@ -480,20 +480,20 @@ function SendMoneyContent() {
           <button
             key={num}
             onClick={() => setAmount(amount + num.toString())}
-            className="w-14 h-14 rounded-xl text-3xl font-bold text-sky-500 bg-gray-100 hover:bg-gray-200 active:scale-90 transition-all"
+            className="w-20 h-20 rounded-xl text-4xl font-bold text-sky-500 bg-gray-100 hover:bg-gray-200 active:scale-90 transition-all"
           >
             {num}
           </button>
         ))}
         <button
           onClick={() => setAmount(amount + '0')}
-          className="w-14 h-14 rounded-xl text-3xl font-bold text-sky-500 bg-gray-100 hover:bg-gray-200 active:scale-90 transition-all"
+          className="w-20 h-20 rounded-xl text-4xl font-bold text-sky-500 bg-gray-100 hover:bg-gray-200 active:scale-90 transition-all"
         >
           0
         </button>
         <button
           onClick={() => setAmount(amount.slice(0, -1))}
-          className="w-14 h-14 rounded-xl bg-gray-100 hover:bg-gray-200 active:scale-90 transition-all flex items-center justify-center"
+          className="w-20 h-20 rounded-xl bg-gray-100 hover:bg-gray-200 active:scale-90 transition-all flex items-center justify-center"
         >
           <ArrowLeft size={20} />
         </button>
