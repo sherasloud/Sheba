@@ -23,7 +23,7 @@ export async function POST(request: Request) {
         fullName: user.fullName || 'Unknown User',
         balance: toJsonInteger(user.balance),
         accountType: user.accountType || 'personal',
-        isVerified: user.diditVerified,
+        isVerified: user.nidVerified === true || user.diditVerified === true,
         createdAt: user.createdAt,
       })),
       count: users.length,
