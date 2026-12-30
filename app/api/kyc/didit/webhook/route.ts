@@ -1,8 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
 import crypto from "node:crypto"
-import { db } from "@/lib/db"
-import { appUsers } from "@/lib/db/schema"
-import { eq } from "drizzle-orm"
 import { appUsersCollection } from "@/lib/db/mongo-repositories"
 
 export const runtime = "nodejs"
@@ -43,12 +40,7 @@ export async function POST(request: NextRequest) {
     const nidNumber = String(vendorData.nidNumber || "").replace(/\D/g, "")
 
     if (phoneNumber) {
-      await db.update(appUsers).set({
-        nidVerified: true,
-        ...(nidNumber ? { nidNumber } : {}),
-        updatedAt: new Date(),
-      }).where(eq(appUsers.phoneNumber, phoneNumber))
-      // Transfers check the Mongo user record, so mark it verified there too.
+      // Verification is stored in Mongo only.
       await (await appUsersCollection()).updateOne(
         { phoneNumber },
         { $set: { nidVerified: true, ...(nidNumber ? { nidNumber } : {}), updatedAt: new Date() } }
