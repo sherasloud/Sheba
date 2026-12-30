@@ -19,6 +19,7 @@ export interface AppUserDocument {
   diditVerified: boolean
   nidNumber: string | null
   nidVerified: boolean | null
+  profilePic?: string | null
 }
 
 export interface TransactionDocument {

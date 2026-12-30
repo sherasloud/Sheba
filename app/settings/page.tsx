@@ -100,16 +100,32 @@ const SettingsPage = () => {
     }
   }
 
-  const handleNameChange = () => {
-    if (newName.trim()) {
+  const handleNameChange = async () => {
+    const name = newName.trim().replace(/\s+/g, " ")
+    if (!name) return
+    try {
+      const response = await fetch("/api/profile", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone, fullName: name }),
+      })
+      const data = await response.json()
+      if (!response.ok || !data.success) {
+        alert(data.error || "নাম সংরক্ষণ করা যায়নি")
+        return
+      }
       const userData = localStorage.getItem("userData")
       if (userData) {
         const user = JSON.parse(userData)
-        user.name = newName
+        user.name = data.fullName
         localStorage.setItem("userData", JSON.stringify(user))
-        setUserName(newName)
       }
+      localStorage.setItem("userName", data.fullName)
+      setUserName(data.fullName)
+      setNewName(data.fullName)
       setShowNameModal(false)
+    } catch {
+      alert("নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন")
     }
   }
 

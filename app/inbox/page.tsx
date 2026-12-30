@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { compressProfileImage } from '@/lib/profile/compress-image'
 import { useRouter } from 'next/navigation'
 import { ArrowLeft, ArrowUp, ArrowDown, LogOut, Copy, Check, Upload, User } from 'lucide-react'
 import Link from 'next/link'
@@ -76,11 +77,26 @@ export default function InboxPage() {
     }
   }
 
-  const handleNameChange = () => {
-    if (newName.trim()) {
-      localStorage.setItem('userName', newName)
-      setUserName(newName)
+  const handleNameChange = async () => {
+    const name = newName.trim().replace(/\s+/g, ' ')
+    if (!name) return
+    try {
+      const response = await fetch('/api/profile', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone: userPhone, fullName: name }),
+      })
+      const data = await response.json()
+      if (!response.ok || !data.success) {
+        alert(data.error || 'নাম সংরক্ষণ করা যায়নি')
+        return
+      }
+      localStorage.setItem('userName', data.fullName)
+      setUserName(data.fullName)
+      setNewName(data.fullName)
       setShowNameModal(false)
+    } catch {
+      alert('নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন')
     }
   }
 
@@ -153,48 +169,75 @@ export default function InboxPage() {
 
   const handleProfilePicUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
-    if (!file) return
+    if (!file || !userPhone) return
 
     setUploadingProfile(true)
     try {
-      const reader = new FileReader()
-      reader.onload = (event) => {
-        const base64String = event.target?.result as string
-        localStorage.setItem(`profilePic_${userPhone}`, base64String)
-        setProfilePic(base64String)
-        console.log('[v0] Profile pic uploaded successfully')
+      const dataUrl = await compressProfileImage(file)
+      const response = await fetch('/api/profile', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone: userPhone, profilePic: dataUrl }),
+      })
+      const data = await response.json()
+      if (!response.ok || !data.success) {
+        alert(data.error || 'ছবি সংরক্ষণ করা যায়নি')
+        return
       }
-      reader.readAsDataURL(file)
-    } catch (err) {
-      console.error('[v0] Error uploading profile pic:', err)
+      setProfilePic(dataUrl)
+    } catch {
+      alert('ছবি আপলোড করা যায়নি')
     } finally {
       setUploadingProfile(false)
+      e.target.value = ''
     }
   }
 
+  // Own photo and name come from the server, so they show on every device.
   useEffect(() => {
-    if (userPhone && transactions.length > 0) {
-      const savedPic = localStorage.getItem(`profilePic_${userPhone}`)
-      if (savedPic) {
-        setProfilePic(savedPic)
-      }
-
-      // Load profile pics for all transaction users
-      const pics: Record<string, string | null> = {}
-      transactions.forEach((tx: any) => {
-        const otherPhone = tx.type === 'transfer' && tx.toPhone
-          ? tx.toPhone
-          : tx.type === 'receive'
-            ? tx.fromPhone || 'Unknown'
-            : tx.toPhone || 'System'
-        
-        const savedUserPic = localStorage.getItem(`profilePic_${otherPhone}`)
-        if (savedUserPic) {
-          pics[otherPhone] = savedUserPic
-        }
+    if (!userPhone) return
+    fetch('/api/user-profile', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phone: userPhone }),
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.user?.profilePic) setProfilePic(d.user.profilePic)
+        if (d?.user?.fullName) setUserName(d.user.fullName)
       })
-      setTransactionProfilePics(pics)
+      .catch(() => {})
+  }, [userPhone])
+
+  // Photos of people in this user's transactions, fetched from the server.
+  useEffect(() => {
+    if (!userPhone || transactions.length === 0) return
+    const normalize = (value: string) => {
+      let digits = value.replace(/\D/g, '')
+      if (digits.startsWith('880')) digits = digits.slice(3)
+      if (digits.length === 10 && digits.startsWith('1')) digits = `0${digits}`
+      return digits
     }
+    const others = [...new Set(
+      transactions.map((tx: any) => tx.description?.split(' ')?.pop()).filter(Boolean)
+    )] as string[]
+
+    fetch('/api/profile/pictures', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phone: userPhone, phones: others }),
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!d?.pictures) return
+        const pics: Record<string, string | null> = {}
+        for (const other of others) {
+          const pic = d.pictures[normalize(other)]
+          if (pic) pics[other] = pic
+        }
+        setTransactionProfilePics(pics)
+      })
+      .catch(() => {})
   }, [userPhone, transactions])
 
   return (

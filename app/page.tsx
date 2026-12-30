@@ -322,11 +322,17 @@ export default function AppPage() {
       setBalance(currentBalance)
       setPhoneNumber(phone)
       
-      // Load profile pic from localStorage
-      const savedPic = localStorage.getItem(`profilePic_${phone}`)
-      if (savedPic) {
-        setProfilePic(savedPic)
-      }
+      // Profile photo comes from the server so it shows on every device
+      fetch('/api/user-profile', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone: phone.trim() }),
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (d?.user?.profilePic) setProfilePic(d.user.profilePic)
+        })
+        .catch(() => {})
 
       // Fetch real name from database
       try {
