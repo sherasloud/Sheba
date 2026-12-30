@@ -208,8 +208,9 @@ const SettingsPage = () => {
         {emailSaved && <p className="mt-2 text-sm text-green-600">Email saved. Transaction notifications are enabled.</p>}
       </div>
 
-      {/* NID Verification Status */}
-      <div className={`border rounded-lg p-4 mb-4 ${isNidVerified ? "bg-green-50 border-green-200" : "bg-orange-50 border-orange-200"}`}>
+      {/* NID Verification Status: shown only to unverified users */}
+      {!isNidVerified && (
+      <div className="border rounded-lg p-4 mb-4 bg-orange-50 border-orange-200">
         <div className="flex items-center justify-between">
           <div className="flex items-center">
             <div className="mr-3">
@@ -241,6 +242,7 @@ const SettingsPage = () => {
           )}
         </div>
       </div>
+      )}
 
       <div className="space-y-3">
         <div className="border rounded-lg p-4">
