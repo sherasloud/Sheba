@@ -6,7 +6,6 @@ import CardCheckoutForm from "@/components/card-checkout-form"
 export default function CardCheckoutPreview() {
   return (
     <div className="mx-auto flex h-[100dvh] max-w-md flex-col bg-white">
-      <p className="bg-amber-100 px-4 py-2 text-center text-sm text-amber-900">ডিজাইন নমুনা। আসল কার্ড নম্বর দেবেন না।</p>
       <header className="flex items-center justify-center py-4">
         <img src="/images/sheba-headline-logo.jpeg" alt="সেবা" className="h-10 w-auto object-contain" />
       </header>
