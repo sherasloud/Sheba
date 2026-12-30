@@ -36,7 +36,7 @@ async function handle(request: NextRequest) {
     return NextResponse.json({ error: "NID যাচাই হয়নি। ছবি স্পষ্ট ও সম্পূর্ণ NID-এর হতে হবে।" }, { status: 422 })
   }
   return NextResponse.json({
-    nidProof: createNidProof(phone),
+    nidProof: createNidProof(phone, String(id.document_number ?? "").replace(/\D/g, "")),
     requestId: result.data.request_id ?? null,
     status,
     details: {
