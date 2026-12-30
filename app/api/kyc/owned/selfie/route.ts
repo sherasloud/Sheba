@@ -24,7 +24,8 @@ async function handle(request: NextRequest) {
     return NextResponse.json({ error: "ফোন নম্বর পাওয়া যায়নি।" }, { status: 400 })
   }
   const phone = normalizePhone(phoneRaw)
-  if (!verifyNidProof(String(incoming?.get("nidProof") ?? ""), phone)) {
+  const proofNid = verifyNidProof(String(incoming?.get("nidProof") ?? ""), phone)
+  if (!proofNid) {
     return NextResponse.json({ error: "আগে NID যাচাই সম্পন্ন করুন।" }, { status: 403 })
   }
 
@@ -86,7 +87,8 @@ async function handle(request: NextRequest) {
   let kycProof: string | null = null
   if (passed) {
     if (existing) {
-      await users.updateOne({ phoneNumber: phone }, { $set: { nidVerified: true, updatedAt: new Date() } })
+      // Store the NID number from the signed NID proof, so PIN recovery can match it later.
+      await users.updateOne({ phoneNumber: phone }, { $set: { nidVerified: true, nidNumber: proofNid, updatedAt: new Date() } })
     } else {
       kycProof = createKycProof(phone)
     }

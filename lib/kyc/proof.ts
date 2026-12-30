@@ -35,9 +35,24 @@ function verifyProof(purpose: Purpose, proof: unknown, phone: string): boolean {
   return given.length === expected.length && crypto.timingSafeEqual(given, expected)
 }
 
-// Issued only when the NID scan is approved by the identity provider.
-export const createNidProof = (phone: string) => createProof("nid", phone)
-export const verifyNidProof = (proof: unknown, phone: string) => verifyProof("nid", proof, phone)
+// Issued only when the NID scan is approved by the identity provider. It carries the NID number
+// read from the card, so the selfie step can store it on the account.
+export function createNidProof(phone: string, nidNumber: string): string {
+  const payload = `${phone}.${nidNumber}.${Date.now() + TTL_MS}`
+  return `${payload}.${sign("nid", payload)}`
+}
+export function verifyNidProof(proof: unknown, phone: string): string | null {
+  if (typeof proof !== "string") return null
+  const parts = proof.split(".")
+  if (parts.length !== 4) return null
+  const [proofPhone, nidNumber, expiresAt, signature] = parts
+  if (proofPhone !== phone || !/^\d{10,17}$/.test(nidNumber)) return null
+  const expiry = Number(expiresAt)
+  if (!Number.isFinite(expiry) || Date.now() > expiry) return null
+  const expected = Buffer.from(sign("nid", `${proofPhone}.${nidNumber}.${expiresAt}`))
+  const given = Buffer.from(signature)
+  return given.length === expected.length && crypto.timingSafeEqual(given, expected) ? nidNumber : null
+}
 // Issued only when NID and selfie both pass.
 export const createKycProof = (phone: string) => createProof("kyc", phone)
 export const verifyKycProof = (proof: unknown, phone: string) => verifyProof("kyc", proof, phone)
