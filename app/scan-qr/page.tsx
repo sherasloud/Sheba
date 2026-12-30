@@ -523,7 +523,7 @@ function QRScanner({ onBack }: { onBack: () => void }) {
       <div className="flex-1 flex flex-col items-center justify-center gap-6 bg-white p-6">
         <div className="flex items-center rounded-full border border-[#b9e6fb] bg-white px-4 py-2 text-sm text-[#29a9eb] shadow-sm">
           <div className="mr-2 h-2 w-2 rounded-full bg-green-500 animate-pulse"></div>
-          {isProcessing ? `Processing ${detectedType}...` : "Ready to scan"}
+          {isProcessing ? "Processing..." : "Ready to scan"}
         </div>
 
         <div className="relative h-72 w-72 overflow-hidden rounded-3xl border-4 border-[#40b4f2] bg-white">
