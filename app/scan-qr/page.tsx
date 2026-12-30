@@ -57,6 +57,16 @@ export default function ScanQRPage() {
     setPhoneNumber(phone)
     setUserName(name)
 
+    // localStorage can be stale (e.g. an old "false"), so the server's record decides.
+    if (phone && !isAdminPhone(phone)) {
+      fetch(`/api/verification-status?phone=${encodeURIComponent(phone)}`)
+        .then((response) => (response.ok ? response.json() : null))
+        .then((result) => {
+          if (result?.success === true) setIsVerified(result.data?.nidVerified === true)
+        })
+        .catch(() => {})
+    }
+
     // If mode is "scan", show scanner immediately
     if (mode === "scan") {
       setShowScanner(true)
