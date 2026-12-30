@@ -325,12 +325,16 @@ function QRScanner({ onBack }: { onBack: () => void }) {
           console.error("[v0] Video play error:", playErr)
         }
 
-        // Start scanning after video is ready
+        // Start scanning. The metadata event can fire before this handler is attached (play() resolves
+        // after it), so scanning also starts directly here; scanQRCode ignores the second call.
         videoRef.current.onloadedmetadata = () => {
           setTimeout(() => {
             scanQRCode()
-          }, 1000)
+          }, 300)
         }
+        setTimeout(() => {
+          scanQRCode()
+        }, 500)
       }
       setHasPermission(true)
       setError("")
