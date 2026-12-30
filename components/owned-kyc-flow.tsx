@@ -4,7 +4,7 @@ import { useEffect, useState, useRef } from "react"
 import SelfieVideoCapture from "@/components/selfie-video-capture"
 
 type Details = { firstName: string | null; lastName: string | null; documentNumber: string | null; dateOfBirth: string | null; placeOfBirth: string | null; bloodGroup: string | null }
-type Step = "nid" | "review" | "selfie" | "done"
+type Step = "nid" | "review" | "selfie" | "done" | "failed"
 
 // Phone photos are often 4-10 MB; the hosting platform rejects large request bodies with a
 // plain-text error, which then fails JSON parsing. Shrink to a sensible size before upload.
@@ -144,6 +144,7 @@ export default function OwnedKycFlow({
   const [nidProof, setNidProof] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
+  const [failMessage, setFailMessage] = useState("")
 
   // After a successful check, go straight to the next page instead of waiting for a button.
   useEffect(() => {
@@ -187,6 +188,7 @@ export default function OwnedKycFlow({
     if (!frames.length || !front || scanLock.current) return
     scanLock.current = true
     setError("")
+    setFailMessage("")
     busyRef.current = true
     setBusy(true)
     try {
@@ -207,16 +209,18 @@ export default function OwnedKycFlow({
         const detail = data.faceMatch
           ? ` (স্ট্যাটাস: ${data.faceMatch.status || "নেই"}, স্কোর: ${data.faceMatch.score ?? "নেই"}, কী: ${data.faceMatch.keys ?? ""})`
           : ""
-        setError((liveOk
+        setFailMessage((liveOk
           ? "সেলফির মুখ NID-এর ছবির সাথে মেলেনি। নিজের NID ও নিজের সেলফি দিয়ে আবার চেষ্টা করুন।"
           : "লাইভনেস যাচাই হয়নি। ছবির ছবি বা স্ক্রিনের ছবি নয়, নিজের মুখ সরাসরি ক্যামেরায় তুলে আবার চেষ্টা করুন।") + detail)
+        setStep("failed")
       }
     } catch (e) {
       if (e instanceof Error && (e.name === "TimeoutError" || e.name === "AbortError")) {
-        setError("যাচাইয়ে অনেক সময় লাগছে। ইন্টারনেট দেখে আবার চেষ্টা করুন।")
+        setFailMessage("যাচাইয়ে অনেক সময় লাগছে। ইন্টারনেট দেখে আবার চেষ্টা করুন।")
       } else {
-        setError(e instanceof Error && e.message ? e.message : "সেলফি যাচাই করা যায়নি।")
+        setFailMessage(e instanceof Error && e.message ? e.message : "সেলফি যাচাই করা যায়নি।")
       }
+      setStep("failed")
     } finally { busyRef.current = false; scanLock.current = false; setBusy(false) }
   }
 
@@ -264,6 +268,17 @@ export default function OwnedKycFlow({
           ) : (
             <SelfieVideoCapture onBack={() => setStep("review")} onDone={(frames) => void checkSelfie(frames)} />
           )}
+        </div>
+      )}
+
+      {step === "failed" && (
+        <div className="flex w-full max-w-md flex-col items-center gap-6 pt-6">
+          <p className="text-xl font-semibold text-[#142033]">পরিচয় যাচাই হয়নি</p>
+          <p className="text-center text-sm leading-7 text-red-700">{failMessage}</p>
+          <div className="flex w-full gap-3">
+            <button onClick={() => { setFailMessage(""); setStep("review") }} className="flex-1 rounded-full border border-[#38b6ff] p-4 text-[#38b6ff]">NID আবার দেখুন</button>
+            <button onClick={() => { setFailMessage(""); setError(""); setStep("selfie") }} className="flex-1 rounded-full bg-[#38b6ff] p-4 text-white">আবার চেষ্টা করুন</button>
+          </div>
         </div>
       )}
 
