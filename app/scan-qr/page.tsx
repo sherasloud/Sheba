@@ -530,14 +530,6 @@ function QRScanner({ onBack }: { onBack: () => void }) {
           <video ref={videoRef} className="h-full w-full object-cover" playsInline muted />
           <canvas ref={canvasRef} className="hidden" />
 
-          <div className="absolute inset-0 flex items-center justify-center">
-            <div className="relative h-56 w-56 rounded-2xl border-2 border-white">
-              <div className="absolute top-0 left-0 h-8 w-8 rounded-tl-lg border-t-4 border-l-4 border-green-500"></div>
-              <div className="absolute top-0 right-0 h-8 w-8 rounded-tr-lg border-t-4 border-r-4 border-green-500"></div>
-              <div className="absolute bottom-0 left-0 h-8 w-8 rounded-bl-lg border-b-4 border-l-4 border-green-500"></div>
-              <div className="absolute bottom-0 right-0 h-8 w-8 rounded-br-lg border-b-4 border-r-4 border-green-500"></div>
-            </div>
-          </div>
         </div>
 
         <p className="text-center text-base text-[#6b7280]">
