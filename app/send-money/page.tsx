@@ -46,6 +46,8 @@ function SendMoneyContent() {
   const [error, setError] = useState("")
   const [success, setSuccess] = useState(false)
   const [balance, setBalance] = useState(0)
+  const [checkoutFee, setCheckoutFee] = useState(0)
+  const [checkoutTotal, setCheckoutTotal] = useState(0)
   const [isVerified, setIsVerified] = useState(false)
   const [recipientName, setRecipientName] = useState("")
   const [isTransferring, setIsTransferring] = useState(false)
@@ -205,6 +207,8 @@ function SendMoneyContent() {
         return
       }
 
+      setCheckoutFee(totalDebit - Number(amount))
+      setCheckoutTotal(totalDebit)
       setStep(3)
     }
   }
@@ -590,10 +594,10 @@ function SendMoneyContent() {
             ? 'bg-sky-500 hover:bg-sky-600'
             : 'bg-gray-400 cursor-not-allowed'
         }`}
-        onClick={handleSendMoney}
+        onClick={() => { if (pin.length === 6) { setError(""); setStep(4) } else setError("৬ সংখ্যার পিন দিন") }}
         disabled={pin.length !== 6 || isTransferring}
       >
-        {isTransferring ? "প্রক্রিয়াকরণ..." : "সম্পূর্ণ করি"}
+        পরবর্তী
       </button>
     </div>
 
@@ -604,6 +608,61 @@ function SendMoneyContent() {
     >
       মুছে ফেলুন
     </button>
+  </div>
+)}
+
+{step === 4 && (
+  <div className="mobile-content bg-white flex flex-col items-center justify-center">
+    <div className="text-center mb-4 pt-2">
+      <h1 className="text-2xl font-bold text-sky-500">Checkout</h1>
+      <p className="text-gray-600 mt-1 text-sm">পাঠানোর আগে তথ্যগুলো দেখে নিন</p>
+    </div>
+
+    <div className="bg-gray-100 w-full max-w-md rounded-lg p-4 mb-4">
+      <div className="flex justify-between mb-2 text-sm">
+        <span className="text-gray-600">প্রাপক:</span>
+        <span className="font-bold">{recipientName || phoneNumber}</span>
+      </div>
+      <div className="flex justify-between mb-2 text-sm">
+        <span className="text-gray-600">ফোন:</span>
+        <span className="font-bold">{phoneNumber}</span>
+      </div>
+      <div className="flex justify-between mb-2 text-sm">
+        <span className="text-gray-600">পরিমাণ:</span>
+        <span className="font-bold">৳ {Number(amount).toLocaleString()}</span>
+      </div>
+      <div className="flex justify-between mb-2 text-sm">
+        <span className="text-gray-600">চার্জ:</span>
+        <span className="font-bold">৳ {checkoutFee.toLocaleString()}</span>
+      </div>
+      <div className="flex justify-between mb-2 text-sm border-t pt-2">
+        <span className="text-gray-600">মোট কাটা হবে:</span>
+        <span className="font-bold">৳ {checkoutTotal.toLocaleString()}</span>
+      </div>
+      <div className="flex justify-between text-sm">
+        <span className="text-gray-600">পাঠানোর পর ব্যালেন্স:</span>
+        <span className="font-bold text-green-600">৳ {(balance - checkoutTotal).toLocaleString()}</span>
+      </div>
+    </div>
+
+    {error && <div className="text-red-500 mb-3 text-sm text-center">{error}</div>}
+
+    <div className="flex gap-3 mt-4 mb-6 w-full max-w-md px-4">
+      <button
+        className="flex-1 py-3 px-4 bg-gray-300 text-gray-700 rounded-full font-medium hover:bg-gray-400 active:scale-95 transition-all"
+        onClick={() => setStep(3)}
+        disabled={isTransferring}
+      >
+        ফিরে যান
+      </button>
+      <button
+        className="flex-1 py-4 px-4 rounded-full font-bold text-white bg-sky-500 hover:bg-sky-600 active:scale-95 transition-all disabled:bg-gray-400"
+        onClick={handleSendMoney}
+        disabled={isTransferring}
+      >
+        {isTransferring ? "প্রক্রিয়াকরণ..." : "নিশ্চিত করে পাঠান"}
+      </button>
+    </div>
   </div>
 )}
     </div>
