@@ -23,6 +23,7 @@ export default function AddMoneyPage() {
   const [cardBalance, setCardBalance] = useState(0)
   const [isLoading, setIsLoading] = useState(false)
   const [redirecting, setRedirecting] = useState(false)
+  const checkoutAttemptRef = useRef(0)
   const [checkoutUrl, setCheckoutUrl] = useState("")
   const checkoutStartedRef = useRef(false)
   const [transactionIdCopied, setTransactionIdCopied] = useState(false)
@@ -46,6 +47,15 @@ export default function AddMoneyPage() {
   useEffect(() => {
     const searchParams = new URLSearchParams(window.location.search)
     const paymentStatus = searchParams.get("payment")
+    // Returning from the embedded card form: leave the frame before showing the result.
+    if (paymentStatus && window.top && window.top !== window.self) {
+      try {
+        window.top.location.assign(window.location.href)
+        return
+      } catch {
+        // Parent is on another origin; show the result inside the frame instead.
+      }
+    }
     if (paymentStatus === "success") {
       const returnedAmount = searchParams.get("amount") || localStorage.getItem("paystationAmount")
       if (returnedAmount) setAmount(returnedAmount)
@@ -170,7 +180,8 @@ if (Number(amount) > 9000000) {
 
     setError("")
     if (selectedMethod === "card") {
-      setStep(6) // Checkout summary, then PayStation's secure card page
+      setStep(6) // Sheba checkout with PayStation's card form inside it
+      void startPayStationCheckout(true)
       return
     }
     if (selectedMethod === "bank") {
@@ -257,7 +268,17 @@ if (Number(amount) > 9000000) {
     return true
   }
 
-  const startPayStationCheckout = async () => {
+  const leaveCheckout = () => {
+    checkoutAttemptRef.current += 1 // ignore a response that arrives after leaving
+    checkoutStartedRef.current = false
+    setCheckoutUrl("")
+    setIsLoading(false)
+    setRedirecting(false)
+    setError("")
+    setStep(3)
+  }
+
+  const startPayStationCheckout = async (embedded = false) => {
     if (checkoutStartedRef.current || isLoading) return
 
     const storedUserData = JSON.parse(localStorage.getItem("userData") || "{}")
@@ -267,6 +288,7 @@ if (Number(amount) > 9000000) {
       return
     }
 
+    const attempt = ++checkoutAttemptRef.current
     checkoutStartedRef.current = true
     setIsLoading(true)
     setRedirecting(true)
@@ -288,6 +310,7 @@ if (Number(amount) > 9000000) {
         }),
       })
       const result = await response.json().catch(() => ({ success: false, message: "পেমেন্ট শুরু করা যাচ্ছে না। আবার চেষ্টা করুন।" }))
+      if (attempt !== checkoutAttemptRef.current) return
       if (!response.ok || !result.success || !result.redirectUrl) {
         setError(result.message || "পেমেন্ট শুরু করা যাচ্ছে না। আবার চেষ্টা করুন।")
         checkoutStartedRef.current = false
@@ -298,9 +321,16 @@ if (Number(amount) > 9000000) {
 
       localStorage.setItem("paystationInvoice", result.invoiceNumber)
       localStorage.setItem("paystationAmount", String(amount))
+      if (embedded) {
+        setCheckoutUrl(result.redirectUrl)
+        setIsLoading(false)
+        setRedirecting(false)
+        return
+      }
       // Full-page redirect to PayStation (no iframe).
       window.location.assign(result.redirectUrl)
     } catch {
+      if (attempt !== checkoutAttemptRef.current) return
       checkoutStartedRef.current = false
       setIsLoading(false)
       setRedirecting(false)
@@ -331,7 +361,7 @@ if (Number(amount) > 9000000) {
 
   const handleBackStep = () => {
     if (step === 6) {
-      setStep(3) // From Checkout back to Amount
+      leaveCheckout() // From Checkout back to Amount
       return
     }
     if (step === 5) {
@@ -519,7 +549,7 @@ if (Number(amount) > 9000000) {
   return (
     <div className="flex h-[100dvh] flex-col overflow-hidden bg-white text-[#38afe8]">
       <div className="flex items-center bg-white px-5 py-5">
-        <button onClick={() => router.push("/")} className="text-[#38afe8]" aria-label="Back">
+        <button onClick={() => (step === 6 ? leaveCheckout() : router.push("/"))} className="text-[#38afe8]" aria-label="Back">
           <ArrowLeft size={24} />
         </button>
         {step !== 3 && <div className="ml-auto mr-auto text-lg font-medium text-[#38afe8]">Add Money</div>}
@@ -715,47 +745,56 @@ if (Number(amount) > 9000000) {
       )}
 
       {step === 6 && selectedMethod === "card" && (
-        <div className="flex flex-1 flex-col overflow-y-auto bg-white px-6 pb-8 pt-6">
-          <h1 className="mb-2 text-center text-3xl font-normal text-[#142033]">Checkout</h1>
-          <p className="mb-6 text-center text-sm text-gray-500">আপনার কার্ড থেকে Sheba অ্যাকাউন্টে টাকা যোগ হবে</p>
-
-          <div className="rounded-2xl border border-gray-200 bg-[#f5fbff] p-5">
-            <div className="mb-3 flex items-center justify-between text-sm">
-              <span className="text-gray-600">কার্ড</span>
-              <span className="font-semibold text-[#142033]">{selectedCardType || "Card"}</span>
+        <div className="flex min-h-0 flex-1 flex-col bg-white">
+          <div className="mx-4 mb-3 flex items-center justify-between rounded-2xl bg-[#38afe8] px-5 py-4 text-white">
+            <div>
+              <p className="text-sm">সেবা অ্যাকাউন্টে যোগ হবে</p>
+              <p className="text-3xl font-semibold">৳ {Number(amount || 0).toLocaleString("en-US")}</p>
             </div>
-            <div className="mb-3 flex items-center justify-between text-sm">
-              <span className="text-gray-600">পরিমাণ</span>
-              <span className="font-semibold text-[#142033]">৳ {Number(amount || 0).toLocaleString("en-US")}</span>
-            </div>
-            <div className="flex items-center justify-between border-t border-gray-200 pt-3">
-              <span className="font-semibold text-gray-700">মোট</span>
-              <span className="text-xl font-bold text-[#142033]">৳ {Number(amount || 0).toLocaleString("en-US")}</span>
-            </div>
+            <span className="text-sm font-medium">{selectedCardType}</span>
           </div>
 
-          <div className="mt-5 rounded-xl bg-white p-4 text-sm leading-relaxed text-gray-600 shadow-sm">
-            🔒 পরের ধাপে PayStation-এর নিরাপদ পাতায় কার্ডের নম্বর, মেয়াদ ও CVV দিতে হবে। Sheba আপনার কার্ডের তথ্য দেখে না বা সংরক্ষণ করে না।
-          </div>
-
-          {error && <div className="mt-4 text-center text-red-500">{error}</div>}
-
-          <div className="mt-auto flex gap-3 pt-8">
-            <button
-              className="flex-1 rounded-md border border-gray-300 p-4 touch-manipulation"
-              onClick={() => setStep(3)}
-              disabled={isLoading}
-            >
-              ফিরে যান
-            </button>
-            <button
-              className="mobile-button flex-1 rounded-full bg-[#38afe8] font-semibold shadow-[0_6px_16px_rgba(56,175,232,0.24)] hover:bg-[#249bd4]"
-              onClick={() => void startPayStationCheckout()}
-              disabled={isLoading}
-            >
-              {isLoading ? "অপেক্ষা করুন..." : "নিশ্চিত করে এগিয়ে যান"}
-            </button>
-          </div>
+          {checkoutUrl ? (
+            <>
+              <iframe
+                src={checkoutUrl}
+                title="PayStation card payment"
+                allow="payment"
+                onLoad={handlePayStationFrameLoad}
+                className="min-h-0 w-full flex-1 border-0 bg-white"
+              />
+              <div className="px-4 pb-[calc(12px+env(safe-area-inset-bottom))] pt-2 text-center text-xs text-gray-500">
+                <p>কার্ডের তথ্য নিরাপদে নিচ্ছে PayStation</p>
+                <button
+                  type="button"
+                  className="min-h-11 text-sm font-medium text-[#1683b5] underline"
+                  onClick={() => window.location.assign(checkoutUrl)}
+                >
+                  ফর্ম দেখা যাচ্ছে না? পুরো পাতায় খুলুন
+                </button>
+              </div>
+            </>
+          ) : (
+            <div className="flex flex-1 flex-col items-center justify-center px-6 text-center" aria-live="polite">
+              {error ? (
+                <>
+                  <p className="mb-5 text-red-600">{error}</p>
+                  <button
+                    type="button"
+                    className="rounded-full bg-[#38afe8] px-8 py-3 font-semibold text-white"
+                    onClick={() => void startPayStationCheckout(true)}
+                  >
+                    আবার চেষ্টা করুন
+                  </button>
+                </>
+              ) : (
+                <>
+                  <div className="h-10 w-10 animate-spin rounded-full border-4 border-[#d8f0fb] border-t-[#38afe8]" />
+                  <p className="mt-4 text-sm text-gray-500">কার্ড ফর্ম খুলছে...</p>
+                </>
+              )}
+            </div>
+          )}
         </div>
       )}
 
