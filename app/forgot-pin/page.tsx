@@ -8,12 +8,8 @@ import Link from "next/link"
 export default function ForgotPinPage() {
   const [step, setStep] = useState(1)
   const [phoneNumber, setPhoneNumber] = useState("")
-  const [enteredPhone, setEnteredPhone] = useState("")
-  const [maskedPhone, setMaskedPhone] = useState("")
   const [kycLoading, setKycLoading] = useState(false)
-  const [accountId, setAccountId] = useState("")
   const [nidNumber, setNidNumber] = useState("")
-  const [otpCode, setOtpCode] = useState("")
   const [newPin, setNewPin] = useState("")
   const [pinProof, setPinProof] = useState("")
   const diditSessionRef = useRef("")
@@ -21,52 +17,44 @@ export default function ForgotPinPage() {
   const [error, setError] = useState("")
   const [success, setSuccess] = useState("")
 
-  const handleNidSubmit = async () => {
-  if (!nidNumber) {
-      setError("Please enter your NID number")
-      return
-    }
-    if (nidNumber.length < 10) {
-      setError("Please enter a valid NID number")
-      return
-    }
+  const [fullName, setFullName] = useState("")
+  const [sheba, setSheba] = useState("")
 
-  setError("")
-  try {
-    const response = await fetch("/api/identity/match", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ nidNumber }),
-    })
-    const result = await response.json()
-    if (!response.ok || !result.matched) {
-      setError("এই NID-এর সঙ্গে কোনো Sheba account পাওয়া যায়নি")
+  // Step 1: NID, Sheba number and name must match one verified account, with activity in the last 30 days.
+  const handleLookupSubmit = async () => {
+    const normalizedSheba = sheba.replace(/\D/g, "")
+    if (!nidNumber || nidNumber.length < 10) {
+      setError("সঠিক NID নম্বর দিন")
       return
     }
-    setMaskedPhone(result.maskedPhone)
-    setAccountId(result.userId)
-    setPhoneNumber(result.phoneNumber || "")
-  } catch {
-    setError("পরিচয় যাচাই করা যাচ্ছে না। পরে আবার চেষ্টা করুন।")
-    return
-  }
-
-    setStep(2)
-  }
-
-  const handlePhoneSubmit = async () => {
-    const normalizedPhone = enteredPhone.replace(/\D/g, "")
-    if (!/^01\d{9}$/.test(normalizedPhone)) {
-      setError("সঠিক ফোন নম্বর দিন")
+    if (!/^01\d{9}$/.test(normalizedSheba)) {
+      setError("সঠিক Sheba নম্বর দিন")
       return
     }
-    const normalizedLinkedPhone = phoneNumber.replace(/\D/g, "")
-    if (normalizedPhone !== normalizedLinkedPhone) {
-      setError("এই NID-এর সঙ্গে যুক্ত ফোন নম্বরটি সঠিক নয়")
+    if (!fullName.trim()) {
+      setError("Sheba account-এর নাম দিন")
       return
     }
     setError("")
-    setStep(3)
+    setKycLoading(true)
+    try {
+      const response = await fetch("/api/forgot-pin/lookup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ nidNumber, phone: normalizedSheba, name: fullName }),
+      })
+      const result = await response.json().catch(() => ({}))
+      if (!response.ok || result.success !== true) {
+        setError(result.message || "তথ্য মিলছে না")
+        return
+      }
+      setPhoneNumber(normalizedSheba)
+      setStep(3)
+    } catch {
+      setError("এখন যাচাই করা যাচ্ছে না। পরে আবার চেষ্টা করুন।")
+    } finally {
+      setKycLoading(false)
+    }
   }
 
   const startDiditRecovery = async () => {
@@ -158,20 +146,14 @@ export default function ForgotPinPage() {
         {step === 1 && (
           <>
             <div className="mb-2 text-2xl font-normal text-[#10141c]">পরিচয় যাচাই করুন</div>
-            <div className="mb-6 text-[#8c96a3]">আপনার NID দিন এবং facial verification সম্পন্ন করুন</div>
-            <input type="text" inputMode="numeric" className="w-full rounded-2xl border border-[#b9e6fb] bg-white p-4 text-lg outline-none focus:border-[#38afe8] focus:ring-2 focus:ring-[#b9e6fb]" value={nidNumber} onChange={(e) => setNidNumber(e.target.value.replace(/\D/g, '').slice(0, 17))} placeholder="NID Number" maxLength={17} />
+            <div className="mb-6 text-[#8c96a3]">NID, Sheba নম্বর ও নাম দিন</div>
+            <div className="flex flex-col gap-4">
+              <input type="text" inputMode="numeric" className="w-full rounded-2xl border border-[#b9e6fb] bg-white p-4 text-lg outline-none focus:border-[#38afe8] focus:ring-2 focus:ring-[#b9e6fb]" value={nidNumber} onChange={(e) => setNidNumber(e.target.value.replace(/\D/g, '').slice(0, 17))} placeholder="NID নম্বর" maxLength={17} />
+              <input type="tel" inputMode="numeric" className="w-full rounded-2xl border border-[#b9e6fb] bg-white p-4 text-lg outline-none focus:border-[#38afe8]" value={sheba} onChange={(e) => setSheba(e.target.value.replace(/\D/g, '').slice(0, 11))} placeholder="Sheba নম্বর (01XXXXXXXXX)" />
+              <input type="text" className="w-full rounded-2xl border border-[#b9e6fb] bg-white p-4 text-lg outline-none focus:border-[#38afe8]" value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Sheba অ্যাকাউন্টের নাম" />
+            </div>
             {error && <p className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">{error}</p>}
-            <button onClick={handleNidSubmit} className="mt-auto rounded-full bg-[#38afe8] p-4 text-xl text-white shadow-sm transition-transform active:scale-[0.98]">Next</button>
-          </>
-        )}
-
-        {step === 2 && (
-          <>
-            <div className="mb-2 text-2xl font-normal text-[#10141c]">ফোন নম্বর দিন</div>
-            <div className="mb-6 text-[#8c96a3]">NID-এর সঙ্গে নিবন্ধিত ফোন নম্বর দিন</div>
-            <input type="tel" inputMode="numeric" value={enteredPhone} onChange={(event) => setEnteredPhone(event.target.value.replace(/\D/g, '').slice(0, 11))} placeholder="01XXXXXXXXX" className="w-full rounded-2xl border border-[#b9e6fb] bg-white p-4 text-lg outline-none focus:border-[#38afe8]" />
-            {error && <p className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">{error}</p>}
-            <button onClick={handlePhoneSubmit} className="mt-auto rounded-full bg-[#38afe8] p-4 text-xl text-white">Next</button>
+            <button disabled={kycLoading} onClick={handleLookupSubmit} className="mt-auto rounded-full bg-[#38afe8] p-4 text-xl text-white shadow-sm transition-transform active:scale-[0.98] disabled:opacity-60">{kycLoading ? "যাচাই হচ্ছে…" : "Next"}</button>
           </>
         )}
 
