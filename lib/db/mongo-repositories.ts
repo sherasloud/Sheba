@@ -270,3 +270,62 @@ export async function executeTransfer(input: {
     await session.endSession()
   }
 }
+
+/**
+ * Adds a verified incoming payment to a wallet exactly once. transactionId must be stable for
+ * the payment: the balance change and the record keyed by it commit together or not at all.
+ */
+export async function creditWalletOnce(input: {
+  transactionId: string
+  phone: string
+  amount: MongoAmount
+  type: string
+  description: string
+}): Promise<'credited' | 'already_credited' | 'user_not_found'> {
+  const amount = toBigInt(input.amount)
+  if (amount <= BigInt(0)) throw new RangeError('Credit amount must be positive')
+
+  const digits = input.phone.replace(/\D/g, '')
+  const local = digits.startsWith('880') ? digits.slice(2) : digits
+  const { client, db } = await connectToDatabase()
+  const session = client.startSession()
+  try {
+    const outcome = await session.withTransaction(async () => {
+      const users = db.collection<AppUserDocument>('appUsers')
+      const transactions = db.collection<TransactionDocument>('transactions')
+      if (await transactions.findOne({ _id: input.transactionId }, { session })) return 'already_credited' as const
+
+      let user = null
+      for (const phoneNumber of [local, `88${local}`, `+88${local}`]) {
+        user = await users.findOne({ phoneNumber }, { session })
+        if (user) break
+      }
+      if (!user) return 'user_not_found' as const
+
+      const before = toBigInt(user.balance)
+      const after = before + amount
+      const now = new Date()
+      // A concurrent write to this account or the same _id aborts and retries the transaction.
+      await users.updateOne({ _id: user._id }, { $set: { balance: toLong(after), updatedAt: now } }, { session })
+      await transactions.insertOne({
+        _id: input.transactionId,
+        id: input.transactionId,
+        userid: user.id,
+        phonenumber: user.phoneNumber,
+        type: input.type,
+        amount: toLong(amount),
+        balanceBefore: toLong(before),
+        balanceAfter: toLong(after),
+        status: 'completed',
+        description: input.description,
+        createdAt: now,
+      }, { session })
+      return 'credited' as const
+    }, { readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' } })
+
+    if (!outcome) throw new Error('Wallet credit returned no result')
+    return outcome
+  } finally {
+    await session.endSession()
+  }
+}

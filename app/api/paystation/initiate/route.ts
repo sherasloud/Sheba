@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+import { normalizePhone } from "@/lib/auth/session"
 
 // Set PAYSTATION_BASE_URL=https://sandbox.paystation.com.bd for test runs; defaults to live.
 const PAYSTATION_BASE_URL = (process.env.PAYSTATION_BASE_URL || "https://api.paystation.com.bd").replace(/\/$/, "")
@@ -8,11 +9,11 @@ export async function POST(request: Request) {
   try {
     const body = await request.json()
     const amount = Number(body.amount)
-    const phoneNumber = String(body.phoneNumber || "").trim()
+    const phoneNumber = normalizePhone(String(body.phoneNumber || ""))
     const userName = String(body.userName || "Customer").trim()
     const userEmail = String(body.userEmail || "customer@sheba.com").trim()
 
-    if (!Number.isInteger(amount) || amount < 10 || amount > 9000000 || !phoneNumber) {
+    if (!Number.isInteger(amount) || amount < 10 || amount > 9000000 || !/^01\d{9}$/.test(phoneNumber)) {
       return NextResponse.json({ success: false, message: "Amount must be a whole number between 10 and 9,000,000, and phone number is required" }, { status: 400 })
     }
 

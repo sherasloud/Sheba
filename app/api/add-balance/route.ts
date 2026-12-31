@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { isAdminPhone } from '@/lib/account-manager'
+import { ADMIN_PIN_REQUIRED, adminFromRequest } from '@/lib/auth/admin'
 import { adjustUserBalance, appUsersCollection, toBigInt, toJsonInteger } from '@/lib/db/mongo-repositories'
 
 export async function POST(request: NextRequest) {
   try {
-    const { adminPhone, phone, amount: rawAmount } = await request.json()
-    if (typeof adminPhone !== 'string' || !isAdminPhone(adminPhone)) {
-      return NextResponse.json({ success: false, error: 'Admin access required' }, { status: 403 })
+    if (!adminFromRequest(request)) {
+      return NextResponse.json({ success: false, error: ADMIN_PIN_REQUIRED }, { status: 401 })
     }
+    const { phone, amount: rawAmount } = await request.json()
 
     const amount = Number(rawAmount)
     if (typeof phone !== 'string' || !phone.trim() || !Number.isSafeInteger(amount) || amount <= 0) {

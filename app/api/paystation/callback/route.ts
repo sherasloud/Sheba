@@ -1,10 +1,63 @@
 import { NextResponse } from "next/server"
-import { db } from "@/lib/db"
-import { appUsers, transactions } from "@/lib/db/schema"
 import { eq } from "drizzle-orm"
+import { db } from "@/lib/db"
+import { transactions } from "@/lib/db/schema"
+import { creditWalletOnce } from "@/lib/db/mongo-repositories"
 
 // Set PAYSTATION_BASE_URL=https://sandbox.paystation.com.bd for test runs; defaults to live.
 const PAYSTATION_BASE_URL = (process.env.PAYSTATION_BASE_URL || "https://api.paystation.com.bd").replace(/\/$/, "")
+
+// Invoices are created by /api/paystation/initiate as SHEBA-<phone>-<ms timestamp>-<random>[-<brand>].
+const INVOICE_PATTERN = /^SHEBA-(\d{10,15})-(\d{13})-[A-Z0-9]+(?:-(VISA|MASTERCARD|AMEX))?$/
+
+// Before this moment top-ups were credited in Neon. Older invoices are checked there first,
+// so reopening an old callback link cannot credit the same payment again in MongoDB.
+const MONGO_CREDIT_START = Date.parse("2026-12-31T04:00:00Z")
+
+type Payment = { status: string; amount: number }
+
+async function lookUp(path: string, init: RequestInit, invoiceNumber: string): Promise<Payment | null> {
+  try {
+    const response = await fetch(`${PAYSTATION_BASE_URL}${path}`, {
+      ...init,
+      method: "POST",
+      cache: "no-store",
+      signal: AbortSignal.timeout(15_000),
+    })
+    const payload = await response.json().catch(() => null)
+    const data = payload?.data
+    // The payment must belong to this exact invoice, otherwise one paid transaction id
+    // could be reused to credit many made-up invoices.
+    if (!response.ok || !data || String(data.invoice_number ?? "").trim() !== invoiceNumber) return null
+    return {
+      status: String(data.trx_status ?? "").trim().toLowerCase(),
+      amount: Number(data.payment_amount),
+    }
+  } catch (error) {
+    console.error("[v0] PayStation status check failed", { path, invoiceNumber, error })
+    return null
+  }
+}
+
+async function verifyPayment(invoiceNumber: string, trxId: string): Promise<Payment | null> {
+  const merchantId = process.env.PAYSTATION_MERCHANT_ID || process.env.PAYSTATION_STORE_ID || process.env.PAYSTATTION_MERCHANT_ID
+  const password = process.env.PAYSTATION_PASSWORD
+  if (!merchantId || !password) {
+    console.error("[v0] PayStation merchant credentials are not configured")
+    return null
+  }
+
+  const byInvoice = await lookUp("/transaction-status", {
+    headers: { Accept: "application/json", merchantId, password },
+    body: new URLSearchParams({ invoice_number: invoiceNumber }),
+  }, invoiceNumber)
+  if (byInvoice || !trxId) return byInvoice
+
+  return lookUp("/v2/transaction-status", {
+    headers: { Accept: "application/json", "Content-Type": "application/json", merchantId, password },
+    body: JSON.stringify({ trxId }),
+  }, invoiceNumber)
+}
 
 async function handleCallback(request: Request, callbackData: Record<string, unknown> = {}) {
   const url = new URL(request.url)
@@ -15,113 +68,61 @@ async function handleCallback(request: Request, callbackData: Record<string, unk
     }
     return ""
   }
-  const status = getValue("status", "payment_status", "transaction_status").toLowerCase()
   const invoiceNumber = getValue("invoice_number", "invoiceNumber", "invoice", "invoice_id", "order_id", "orderId")
-  const transactionId = getValue("trx_id", "trxId", "transaction_id", "transactionId", "transaction_ref")
+  const trxId = getValue("trx_id", "trxId", "transaction_id", "transactionId", "transaction_ref")
 
-  const acceptedStatuses = ["1", "true", "success", "successful", "completed", "complete", "paid", "approved"]
-  // Some PayStation callbacks omit status and only provide the invoice/trx id;
-  // verification below is the source of truth in that case.
-  if (status && !acceptedStatuses.includes(status)) {
-    return NextResponse.redirect(new URL(`/add-money?payment=failed&invoice=${encodeURIComponent(invoiceNumber)}`, url.origin))
+  const finish = (payment: "success" | "failed" | "pending", amount?: number) => {
+    const target = new URL("/add-money", url.origin)
+    target.searchParams.set("payment", payment)
+    if (invoiceNumber) target.searchParams.set("invoice", invoiceNumber)
+    if (amount !== undefined) target.searchParams.set("amount", String(amount))
+    return NextResponse.redirect(target, 303)
   }
 
-  const merchantId = process.env.PAYSTATION_MERCHANT_ID || process.env.PAYSTATION_STORE_ID || process.env.PAYSTATTION_MERCHANT_ID
-  const password = process.env.PAYSTATION_PASSWORD
-  if (!merchantId || !password || !invoiceNumber) {
-    return NextResponse.redirect(new URL(`/add-money?payment=failed`, url.origin))
+  const invoice = INVOICE_PATTERN.exec(invoiceNumber)
+  if (!invoice) return finish("failed")
+  const [, phone, createdAt, brand] = invoice
+
+  // Phone comes from our own invoice and the amount from PayStation, never from the callback URL.
+  const payment = await verifyPayment(invoiceNumber, trxId)
+  if (!payment) {
+    console.error("[v0] PayStation payment could not be verified", { invoiceNumber, trxId })
+    return finish("failed")
+  }
+  if (payment.status === "processing") return finish("pending")
+  if (payment.status !== "success") return finish("failed")
+  if (!Number.isSafeInteger(payment.amount) || payment.amount <= 0) {
+    console.error("[v0] PayStation amount needs manual review", { invoiceNumber, amount: payment.amount })
+    return finish("pending")
   }
 
-  const verificationRequests = transactionId
-    ? [
-        fetch(`${PAYSTATION_BASE_URL}/v2/transaction-status`, {
-          method: "POST",
-          headers: { Accept: "application/json", "Content-Type": "application/json", merchantId, password },
-          body: JSON.stringify({ merchantId, password, trxId: transactionId }),
-          cache: "no-store",
-        }),
-        fetch(`${PAYSTATION_BASE_URL}/transaction-status`, {
-          method: "POST",
-          headers: { Accept: "application/json", "Content-Type": "application/json", merchantId, password },
-          body: JSON.stringify({ merchantId, password, invoice_number: invoiceNumber }),
-          cache: "no-store",
-        }),
-      ]
-    : [
-        fetch(`${PAYSTATION_BASE_URL}/transaction-status`, {
-          method: "POST",
-          headers: { Accept: "application/json", "Content-Type": "application/json", merchantId, password },
-          body: JSON.stringify({ merchantId, password, invoice_number: invoiceNumber }),
-          cache: "no-store",
-        }),
-      ]
-
-  let verificationResponse: Response | undefined
-  let verification: any = null
-  for (const candidate of verificationRequests) {
-    const response = await candidate
-    const payload = await response.json().catch(() => null)
-    const payloadData = payload?.data || payload?.result || payload
-    const candidateStatus = String(payloadData?.trx_status || payloadData?.transaction_status || payloadData?.payment_status || payloadData?.status || (payloadData?.success === true ? "success" : "")).trim().toLowerCase()
-    if (response.ok && ["1", "true", "success", "successful", "completed", "complete", "paid", "approved"].includes(candidateStatus)) {
-      verificationResponse = response
-      verification = payloadData
-      break
+  const transactionId = `PAYSTATION-${invoiceNumber}`
+  try {
+    if (Number(createdAt) < MONGO_CREDIT_START) {
+      const oldCredit = await db.query.transactions.findFirst({ where: eq(transactions.id, transactionId) })
+      if (oldCredit) {
+        console.error("[v0] PayStation payment was credited in Neon; needs manual review", { invoiceNumber })
+        return finish("pending")
+      }
     }
-    verificationResponse = response
-    verification = payloadData
-  }
 
-  const verifiedStatus = String(verification?.trx_status || verification?.transaction_status || verification?.payment_status || verification?.status || (verification?.success === true ? "success" : "")).toLowerCase()
-  if (!verificationResponse?.ok || !["1", "true", "success", "successful", "completed", "complete", "paid", "approved"].includes(verifiedStatus)) {
-    console.error("[v0] PayStation verification failed", { invoiceNumber, transactionId, verifiedStatus, verification })
-    return NextResponse.redirect(new URL(`/add-money?payment=failed&invoice=${encodeURIComponent(invoiceNumber)}`, url.origin))
-  }
-
-  const phoneNumber = verification?.cust_phone || verification?.customer_phone || url.searchParams.get("cust_phone") || url.searchParams.get("phoneNumber") || invoiceNumber.match(/^SHEBA-(\d{10,15})-/)?.[1]
-  const verifiedAmount = Number(verification?.payment_amount || verification?.amount || verification?.transaction_amount || url.searchParams.get("payment_amount") || url.searchParams.get("amount"))
-  if (!phoneNumber || !Number.isFinite(verifiedAmount) || verifiedAmount <= 0) {
-    return NextResponse.redirect(new URL(`/add-money?payment=failed`, url.origin))
-  }
-
-  const paymentTransactionId = `PAYSTATION-${invoiceNumber}`
-  const existingPayment = await db.query.transactions.findFirst({
-    where: eq(transactions.id, paymentTransactionId),
-  })
-
-  if (!existingPayment) {
-    const credited = await db.transaction(async (tx) => {
-      const user = await tx.query.appUsers.findFirst({
-        where: eq(appUsers.phoneNumber, String(phoneNumber).trim()),
-      })
-      if (!user) return false
-
-      const currentBalance = Number(user.balance ?? 0)
-      const nextBalance = currentBalance + verifiedAmount
-      await tx.update(appUsers).set({ balance: nextBalance, updatedAt: new Date() }).where(eq(appUsers.id, user.id))
-      await tx.insert(transactions).values({
-        id: paymentTransactionId,
-        userid: user.id,
-        phonenumber: String(phoneNumber).trim(),
-        amount: verifiedAmount,
-        balanceBefore: currentBalance,
-        balanceAfter: nextBalance,
-        type: "add_money",
-        status: "completed",
-        description: `PayStation ${invoiceNumber.match(/-(VISA|MASTERCARD|AMEX)$/)?.[1] ?? "card"} top-up ${invoiceNumber}`,
-      })
-      return true
+    const result = await creditWalletOnce({
+      transactionId,
+      phone,
+      amount: payment.amount,
+      type: "add_money",
+      description: `PayStation ${brand ?? "card"} top-up ${invoiceNumber}`,
     })
-
-    if (!credited) {
-      console.error("[v0] PayStation user not found", { invoiceNumber, phoneNumber })
-      return NextResponse.redirect(new URL(`/add-money?payment=pending&invoice=${encodeURIComponent(invoiceNumber)}`, url.origin))
+    if (result === "user_not_found") {
+      console.error("[v0] PayStation payment has no Sheba account", { invoiceNumber, phone })
+      return finish("pending")
     }
+    return finish("success", payment.amount)
+  } catch (error) {
+    // Paid but not credited: reopening the same callback link is safe and retries the credit.
+    console.error("[v0] PayStation payment verified but wallet credit failed", { invoiceNumber, error })
+    return finish("pending")
   }
-
-  const successUrl = new URL(`/add-money?payment=success&invoice=${encodeURIComponent(invoiceNumber)}`, url.origin)
-  successUrl.searchParams.set("amount", String(verifiedAmount))
-  return NextResponse.redirect(successUrl)
 }
 
 export async function GET(request: Request) {
@@ -132,19 +133,16 @@ export async function POST(request: Request) {
   const body = await request.text()
   const contentType = request.headers.get("content-type") || ""
   if (contentType.includes("application/json")) {
+    let data: Record<string, unknown>
     try {
-      return handleCallback(request, JSON.parse(body))
+      data = JSON.parse(body)
     } catch {
       return NextResponse.json({ success: false, message: "Invalid callback payload" }, { status: 400 })
     }
+    return handleCallback(request, data ?? {})
   }
-
-  const params = new URLSearchParams(body)
-  const callbackData: Record<string, string> = {}
-  for (const [key, value] of params.entries()) callbackData[key] = value
-  return handleCallback(request, callbackData)
+  return handleCallback(request, Object.fromEntries(new URLSearchParams(body)))
 }
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
-
