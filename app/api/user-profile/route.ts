@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from 'next/server'
-import { appUsersCollection, toJsonInteger } from '@/lib/db/mongo-repositories'
+import { appUsersCollection, profilePhotosCollection, toJsonInteger } from '@/lib/db/mongo-repositories'
 import { isSessionFor, normalizePhone, tokenFromRequest } from '@/lib/auth/session'
 
 export async function POST(request: NextRequest) {
@@ -10,11 +10,8 @@ export async function POST(request: NextRequest) {
     }
 
     const original = phone.trim()
-    const phonesToTry = [...new Set([
-      original,
-      original.replace(/^0/, '88'),
-      original.replace(/^88/, '0'),
-    ].filter((candidate) => candidate.length >= 10))]
+    const local = normalizePhone(original)
+    const phonesToTry = [...new Set([original, local, `88${local}`, `+88${local}`])]
     const users = await appUsersCollection()
     const user = await users.findOne({ phoneNumber: { $in: phonesToTry } })
 
@@ -29,6 +26,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: true, user: { fullName: user.fullName ?? null } }, { status: 200 })
     }
 
+    // A photo problem must never block the account itself.
+    const photo = await profilePhotosCollection()
+      .then((photos) => photos.findOne({ _id: normalizePhone(user.phoneNumber) }))
+      .catch((error) => {
+        console.error('[v0] Could not load profile photo:', error)
+        return null
+      })
+
     return NextResponse.json({
       success: true,
       user: {
@@ -38,7 +43,7 @@ export async function POST(request: NextRequest) {
         balance: toJsonInteger(user.balance),
         accountType: user.accountType,
         createdAt: user.createdAt,
-        profilePic: user.profilePic ?? null,
+        profilePic: photo?.photo ?? null,
       },
     }, { status: 200 })
   } catch (error) {

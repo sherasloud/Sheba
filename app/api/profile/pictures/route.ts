@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from 'next/server'
-import { appUsersCollection, transactionsCollection } from '@/lib/db/mongo-repositories'
+import { profilePhotosCollection, transactionsCollection } from '@/lib/db/mongo-repositories'
 import { isSessionFor, normalizePhone, tokenFromRequest } from '@/lib/auth/session'
 
 const PHONE_PATTERN = /^01\d{9}$/
@@ -45,19 +45,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: true, pictures: {} })
     }
 
-    const users = await appUsersCollection()
-    const people = await users
-      .find(
-        { phoneNumber: { $in: allowed.flatMap((p) => [p, `88${p}`, `+88${p}`]) } },
-        { projection: { phoneNumber: 1, profilePic: 1 } },
-      )
-      .toArray()
-
-    const pictures: Record<string, string> = {}
-    for (const person of people) {
-      const key = normalizePhone(person.phoneNumber)
-      if (person.profilePic) pictures[key] = person.profilePic
-    }
+    const photos = await (await profilePhotosCollection()).find({ _id: { $in: allowed } }).toArray()
+    const pictures: Record<string, string> = Object.fromEntries(photos.map((p) => [p._id, p.photo]))
 
     return NextResponse.json({ success: true, pictures })
   } catch (error) {

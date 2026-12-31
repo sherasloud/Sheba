@@ -19,7 +19,6 @@ export interface AppUserDocument {
   diditVerified: boolean
   nidNumber: string | null
   nidVerified: boolean | null
-  profilePic?: string | null
 }
 
 export interface TransactionDocument {
@@ -59,6 +58,18 @@ export async function transactionsCollection(): Promise<Collection<TransactionDo
 export async function notificationsCollection(): Promise<Collection<NotificationDocument>> {
   const db = await getDatabase()
   return db.collection<NotificationDocument>('notifications')
+}
+
+/** Photos live outside appUsers: its schema validator rejects fields that were not in the original table. */
+export interface ProfilePhotoDocument {
+  _id: string // local phone, 01XXXXXXXXX
+  photo: string
+  updatedAt: Date
+}
+
+export async function profilePhotosCollection(): Promise<Collection<ProfilePhotoDocument>> {
+  const db = await getDatabase()
+  return db.collection<ProfilePhotoDocument>('profilePhotos')
 }
 
 export function toBigInt(value: MongoAmount | null | undefined): bigint {
