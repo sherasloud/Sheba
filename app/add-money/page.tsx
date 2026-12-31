@@ -169,11 +169,7 @@ if (Number(amount) > 9000000) {
     }
 
     setError("")
-    if (selectedMethod === "card") {
-      setStep(6) // Checkout summary, then PayStation's secure card page
-      return
-    }
-    if (selectedMethod === "bank") {
+    if (selectedMethod === "card" || selectedMethod === "bank") {
       void startPayStationCheckout()
       return
     }
@@ -330,10 +326,6 @@ if (Number(amount) > 9000000) {
   }
 
   const handleBackStep = () => {
-    if (step === 6) {
-      setStep(3) // From Checkout back to Amount
-      return
-    }
     if (step === 5) {
       setStep(4) // From PIN to Details
     } else if (step === 4) {
@@ -630,7 +622,7 @@ if (Number(amount) > 9000000) {
                 <span className="add-money-amount-currency shrink-0 font-normal leading-none">৳</span>
               </div>
               {error && <div className="mb-4 text-center text-red-500">{error}</div>}
-              <div className="flex justify-center"><button className="mobile-button w-full max-w-sm rounded-full py-5 text-5xl font-normal" onClick={handleAmountNext}>Next</button></div>
+              <div className="flex justify-center"><button className={`mobile-button w-full max-w-sm rounded-full py-5 font-normal disabled:opacity-60 ${isLoading ? "text-2xl" : "text-5xl"}`} onClick={handleAmountNext} disabled={isLoading}>{isLoading ? "অপেক্ষা করুন..." : "Next"}</button></div>
             </>
           ) : (
             <>
@@ -649,7 +641,7 @@ if (Number(amount) > 9000000) {
                 <span className="add-money-amount-currency shrink-0 font-normal leading-none">৳</span>
               </div>
               {error && <div className="mb-4 text-center text-red-500">{error}</div>}
-              <div className="flex justify-center"><button className="mobile-button w-full max-w-sm rounded-full py-5 text-5xl font-normal" onClick={handleAmountNext}>Next</button></div>
+              <div className="flex justify-center"><button className={`mobile-button w-full max-w-sm rounded-full py-5 font-normal disabled:opacity-60 ${isLoading ? "text-2xl" : "text-5xl"}`} onClick={handleAmountNext} disabled={isLoading}>{isLoading ? "অপেক্ষা করুন..." : "Next"}</button></div>
             </>
           )}
         </div>
@@ -709,51 +701,6 @@ if (Number(amount) > 9000000) {
             </button>
             <button className="flex-1 mobile-button" onClick={handleDetailsNext}>
               Next
-            </button>
-          </div>
-        </div>
-      )}
-
-      {step === 6 && selectedMethod === "card" && (
-        <div className="flex flex-1 flex-col overflow-y-auto bg-white px-6 pb-8 pt-6">
-          <h1 className="mb-2 text-center text-3xl font-normal text-[#142033]">Checkout</h1>
-          <p className="mb-6 text-center text-sm text-gray-500">আপনার কার্ড থেকে Sheba অ্যাকাউন্টে টাকা যোগ হবে</p>
-
-          <div className="rounded-2xl border border-gray-200 bg-[#f5fbff] p-5">
-            <div className="mb-3 flex items-center justify-between text-sm">
-              <span className="text-gray-600">কার্ড</span>
-              <span className="font-semibold text-[#142033]">{selectedCardType || "Card"}</span>
-            </div>
-            <div className="mb-3 flex items-center justify-between text-sm">
-              <span className="text-gray-600">পরিমাণ</span>
-              <span className="font-semibold text-[#142033]">৳ {Number(amount || 0).toLocaleString("en-US")}</span>
-            </div>
-            <div className="flex items-center justify-between border-t border-gray-200 pt-3">
-              <span className="font-semibold text-gray-700">মোট</span>
-              <span className="text-xl font-bold text-[#142033]">৳ {Number(amount || 0).toLocaleString("en-US")}</span>
-            </div>
-          </div>
-
-          <div className="mt-5 rounded-xl bg-white p-4 text-sm leading-relaxed text-gray-600 shadow-sm">
-            🔒 পরের ধাপে PayStation-এর নিরাপদ পাতায় কার্ডের নম্বর, মেয়াদ ও CVV দিতে হবে। Sheba আপনার কার্ডের তথ্য দেখে না বা সংরক্ষণ করে না।
-          </div>
-
-          {error && <div className="mt-4 text-center text-red-500">{error}</div>}
-
-          <div className="mt-auto flex gap-3 pt-8">
-            <button
-              className="flex-1 rounded-md border border-gray-300 p-4 touch-manipulation"
-              onClick={() => setStep(3)}
-              disabled={isLoading}
-            >
-              ফিরে যান
-            </button>
-            <button
-              className="mobile-button flex-1 rounded-full bg-[#38afe8] font-semibold shadow-[0_6px_16px_rgba(56,175,232,0.24)] hover:bg-[#249bd4]"
-              onClick={() => void startPayStationCheckout()}
-              disabled={isLoading}
-            >
-              {isLoading ? "অপেক্ষা করুন..." : "নিশ্চিত করে এগিয়ে যান"}
             </button>
           </div>
         </div>
