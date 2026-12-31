@@ -1,15 +1,15 @@
 import { randomUUID } from 'node:crypto'
 import { Long } from 'mongodb'
 import { NextRequest, NextResponse } from 'next/server'
-import { isAdminPhone } from '@/lib/account-manager'
+import { ADMIN_PIN_REQUIRED, adminFromRequest } from '@/lib/auth/admin'
 import { appUsersCollection } from '@/lib/db/mongo-repositories'
 
 export async function POST(request: NextRequest) {
   try {
-    const { adminPhone, phone, name, accountType } = await request.json()
-    if (typeof adminPhone !== 'string' || !isAdminPhone(adminPhone)) {
-      return NextResponse.json({ error: 'Admin access required' }, { status: 403 })
+    if (!adminFromRequest(request)) {
+      return NextResponse.json({ success: false, error: ADMIN_PIN_REQUIRED }, { status: 401 })
     }
+    const { phone, name, accountType } = await request.json()
 
     const normalizedPhone = typeof phone === 'string' ? phone.replace(/\D/g, '') : ''
     const normalizedName = typeof name === 'string' ? name.trim() : ''

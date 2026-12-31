@@ -190,7 +190,8 @@ export default function DevelopmentAppPage() {
       await loadAccounts()
     } catch (error) {
       console.error(`[v0] Error adding ${type} account:`, error)
-      setAddError("অ্যাকাউন্ট যোগ করতে সমস্যা হয়েছে")
+      const message = error instanceof Error ? error.message : ""
+      setAddError(message.includes("PIN") ? message : type === "balance" ? "টাকা যোগ করতে সমস্যা হয়েছে" : "অ্যাকাউন্ট যোগ করতে সমস্যা হয়েছে")
     }
   }
 

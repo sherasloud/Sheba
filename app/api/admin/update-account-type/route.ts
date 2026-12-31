@@ -1,17 +1,13 @@
-import { isAdminPhone } from '@/lib/account-manager'
+import type { NextRequest } from 'next/server'
+import { ADMIN_PIN_REQUIRED, adminFromRequest } from '@/lib/auth/admin'
 import { appUsersCollection } from '@/lib/db/mongo-repositories'
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   try {
-    const { adminPhone, userPhone, newAccountType } = await request.json()
-
-    // Verify admin
-    if (!adminPhone || !isAdminPhone(adminPhone)) {
-      return Response.json(
-        { success: false, error: 'Unauthorized - admin access required' },
-        { status: 403 }
-      )
+    if (!adminFromRequest(request)) {
+      return Response.json({ success: false, error: ADMIN_PIN_REQUIRED }, { status: 401 })
     }
+    const { userPhone, newAccountType } = await request.json()
 
     const allowedAccountTypes = new Set(['personal', 'regular', 'state', 'business', 'institution', 'agent', 'admin'])
     if (typeof userPhone !== 'string' || !allowedAccountTypes.has(newAccountType)) {
