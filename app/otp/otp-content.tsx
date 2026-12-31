@@ -8,6 +8,11 @@ const RESEND_SECONDS = 120
 
 type ApiResult = { success?: boolean; exists?: boolean; message?: string }
 
+/** Android browsers that can hand over the SMS code through Google's consent prompt. */
+function supportsSmsConsent() {
+  return /Android/i.test(navigator.userAgent) && "OTPCredential" in window && Boolean(navigator.credentials)
+}
+
 async function postJson(url: string, body: Record<string, string>) {
   const res = await fetch(url, {
     method: "POST",
@@ -30,10 +35,14 @@ export default function OTPContent() {
   const [timeLeft, setTimeLeft] = useState(RESEND_SECONDS)
   const [error, setError] = useState("")
   const [isFocused, setIsFocused] = useState(false)
+  // When true the code can only come from Google's consent prompt: no input is rendered.
+  const [consentOnly, setConsentOnly] = useState<boolean | null>(null)
+  const [consentRefused, setConsentRefused] = useState(false)
 
   const inputRef = useRef<HTMLInputElement>(null)
   const initialOtpRequestedRef = useRef(false)
   const isVerifyingRef = useRef(false)
+  const consentRequestRef = useRef<AbortController | null>(null)
 
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -117,58 +126,45 @@ export default function OTPContent() {
     [phoneNumber, router],
   )
 
-  // Send the first code once per visit.
-  useEffect(() => {
-    if (!phoneNumber || initialOtpRequestedRef.current) return
-    initialOtpRequestedRef.current = true
-    void sendOtp()
-  }, [phoneNumber, sendOtp])
-
-  // Android Chrome: fill the code from the SMS automatically, when supported.
-  useEffect(() => {
-    if (!phoneNumber) return
-    if (!("OTPCredential" in window) || !navigator.credentials) return
-
+  // Ask Google for the SMS code. Only one request may be open at a time.
+  const listenForSms = useCallback(() => {
+    consentRequestRef.current?.abort()
     const controller = new AbortController()
-    const options = {
-      otp: { transport: ["sms"] },
-      signal: controller.signal,
-    } as unknown as CredentialRequestOptions
+    consentRequestRef.current = controller
+    setConsentRefused(false)
 
     navigator.credentials
-      .get(options)
+      .get({ otp: { transport: ["sms"] }, signal: controller.signal } as unknown as CredentialRequestOptions)
       .then((credential) => {
-        const code = (credential as (Credential & { code?: string }) | null)?.code
-        if (controller.signal.aborted || !code || !/^\d{6}$/.test(code)) return
+        if (controller.signal.aborted) return
+        const code = (credential as (Credential & { code?: string }) | null)?.code ?? ""
+        if (!/^\d{6}$/.test(code)) {
+          setConsentRefused(true)
+          return
+        }
         setOtp(code)
         void verifyOTP(code)
       })
       .catch(() => {
-        // Declined or unsupported: typing the code still works.
+        if (!controller.signal.aborted) setConsentRefused(true)
       })
-
-    return () => controller.abort()
-  }, [phoneNumber, verifyOTP])
-
-  // Android Chrome: read the SMS code directly (Web OTP API) when the browser supports it.
-  useEffect(() => {
-    if (typeof window === "undefined" || !("OTPCredential" in window) || !navigator.credentials) return
-    const controller = new AbortController()
-    navigator.credentials
-      .get({ otp: { transport: ["sms"] }, signal: controller.signal } as CredentialRequestOptions)
-      .then((credential) => {
-        const code = (credential as unknown as { code?: string } | null)?.code
-        if (code) {
-          const digits = code.replace(/\D/g, "").slice(0, OTP_LENGTH)
-          setOtp(digits)
-          if (digits.length === OTP_LENGTH) void verifyOTP(digits)
-        }
-      })
-      .catch(() => {
-        // Not supported or cancelled: the normal input still works.
-      })
-    return () => controller.abort()
   }, [verifyOTP])
+
+  // The prompt only appears for an SMS that arrives after listening started, so listen first.
+  const requestCode = useCallback(() => {
+    if (supportsSmsConsent()) listenForSms()
+    void sendOtp()
+  }, [listenForSms, sendOtp])
+
+  // Send the first code once per visit.
+  useEffect(() => {
+    if (!phoneNumber || initialOtpRequestedRef.current) return
+    initialOtpRequestedRef.current = true
+    setConsentOnly(supportsSmsConsent())
+    requestCode()
+  }, [phoneNumber, requestCode])
+
+  useEffect(() => () => consentRequestRef.current?.abort(), [])
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const digits = e.target.value.replace(/\D/g, "").slice(0, OTP_LENGTH)
@@ -180,7 +176,7 @@ export default function OTPContent() {
   const handleResend = () => {
     setOtp("")
     inputRef.current?.focus()
-    void sendOtp()
+    requestCode()
   }
 
   const formatTime = (seconds: number) => {
@@ -220,7 +216,9 @@ export default function OTPContent() {
           <div className="mb-4 w-full text-left">
             <h1 className="text-3xl font-bold tracking-tight">যাচাইকরণ কোড</h1>
             <p className="mt-3 text-sm text-[#8d929d]">
-              SMS-এ পাঠানো ৬ সংখ্যার কোডটি লিখুন।
+              {consentOnly
+                ? "SMS এলে Google অনুমতি চাইবে। Allow চাপলে কোড নিজে থেকে বসবে।"
+                : "SMS-এ পাঠানো ৬ সংখ্যার কোডটি লিখুন।"}
             </p>
           </div>
 
@@ -241,7 +239,8 @@ export default function OTPContent() {
 
           {isSending && <p className="mb-3 text-sm text-[#8d929d]">কোড পাঠানো হচ্ছে…</p>}
 
-          {/* A real input sits invisibly over the boxes, so typing, paste and SMS autofill all work. */}
+          {/* Where consent is supported the boxes are display only. Elsewhere (iPhone, desktop) a real
+              input sits invisibly over them, so typing, paste and SMS autofill work. */}
           <div className="relative w-full" onClick={() => inputRef.current?.focus()}>
             <div className="pointer-events-none flex w-full justify-between gap-3" aria-hidden="true">
               {Array.from({ length: OTP_LENGTH }, (_, index) => {
@@ -260,25 +259,35 @@ export default function OTPContent() {
                 )
               })}
             </div>
-            <input
-              ref={inputRef}
-              value={otp}
-              onChange={handleChange}
-              onFocus={() => setIsFocused(true)}
-              onBlur={() => setIsFocused(false)}
-              type="text"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              pattern="[0-9]*"
-              maxLength={OTP_LENGTH}
-              autoFocus
-              disabled={isVerifying}
-              aria-label="৬ সংখ্যার যাচাইকরণ কোড"
-              aria-invalid={hasError}
-              name="one-time-code"
-              className="absolute inset-0 z-10 h-full w-full cursor-text bg-transparent text-base text-transparent caret-transparent outline-none"
-            />
+            {consentOnly === false && (
+              <input
+                ref={inputRef}
+                value={otp}
+                onChange={handleChange}
+                onFocus={() => setIsFocused(true)}
+                onBlur={() => setIsFocused(false)}
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                pattern="[0-9]*"
+                maxLength={OTP_LENGTH}
+                autoFocus
+                disabled={isVerifying}
+                aria-label="৬ সংখ্যার যাচাইকরণ কোড"
+                aria-invalid={hasError}
+                name="one-time-code"
+                className="absolute inset-0 z-10 h-full w-full cursor-text bg-transparent text-base text-transparent caret-transparent outline-none"
+              />
+            )}
           </div>
+
+          {consentOnly && !hasError && !isSending && (
+            <p role="status" className="mt-3 w-full text-center text-sm text-[#8d929d]">
+              {consentRefused
+                ? "কোড পাওয়া যায়নি। আবার কোড পাঠিয়ে Google-এর বার্তায় Allow চাপুন।"
+                : "SMS-এর জন্য অপেক্ষা করা হচ্ছে…"}
+            </p>
+          )}
 
           {hasError && (
             <p role="alert" className="mt-3 w-full text-sm text-red-600">
@@ -290,7 +299,7 @@ export default function OTPContent() {
             <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full border-2 border-[#38afe8] text-xs text-[#8d929d]">
               {formatTime(Math.max(timeLeft, 0))}
             </div>
-            {timeLeft > 0 ? (
+            {timeLeft > 0 && !(consentOnly && timeLeft <= RESEND_SECONDS - 60 && (consentRefused || hasError)) ? (
               <p className="text-sm text-[#8d929d]">কিছুক্ষণ পর আবার কোড পাঠাতে পারবেন</p>
             ) : (
               <button
@@ -304,14 +313,16 @@ export default function OTPContent() {
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={() => void verifyOTP(otp)}
-            disabled={otp.length !== OTP_LENGTH || isVerifying}
-            className="mt-auto w-full rounded-xl bg-[#38afe8] px-6 py-4 text-base font-semibold text-white transition hover:bg-[#249bd4] disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {isVerifying ? "যাচাই হচ্ছে…" : "যাচাই করুন"}
-          </button>
+          {consentOnly === false && (
+            <button
+              type="button"
+              onClick={() => void verifyOTP(otp)}
+              disabled={otp.length !== OTP_LENGTH || isVerifying}
+              className="mt-auto w-full rounded-xl bg-[#38afe8] px-6 py-4 text-base font-semibold text-white transition hover:bg-[#249bd4] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {isVerifying ? "যাচাই হচ্ছে…" : "যাচাই করুন"}
+            </button>
+          )}
         </div>
       </div>
 
