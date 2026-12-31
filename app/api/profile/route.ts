@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from 'next/server'
-import { type AppUserDocument, appUsersCollection } from '@/lib/db/mongo-repositories'
+import { appUsersCollection, profilePhotosCollection } from '@/lib/db/mongo-repositories'
 import { isSessionFor, normalizePhone, tokenFromRequest } from '@/lib/auth/session'
 
 // Profile photos are stored as small JPEG/PNG/WebP data URLs (the client shrinks them to 256px).
@@ -15,53 +15,64 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'Phone number required' }, { status: 400 })
     }
     if (!isSessionFor(tokenFromRequest(request), phone)) {
-      return NextResponse.json({ success: false, error: 'PIN verification required' }, { status: 401 })
+      return NextResponse.json({ success: false, error: 'PIN দিয়ে আবার লগইন করে চেষ্টা করুন' }, { status: 401 })
     }
 
-    const update: Partial<AppUserDocument> = {}
+    let fullName: string | undefined
+    let profilePic: string | null | undefined
 
     if (body.fullName !== undefined) {
       const name = typeof body.fullName === 'string' ? body.fullName.trim().replace(/\s+/g, ' ') : ''
       if (name.length < 2 || name.length > 60) {
         return NextResponse.json({ success: false, error: 'নাম ২ থেকে ৬০ অক্ষরের মধ্যে হতে হবে' }, { status: 400 })
       }
-      update.fullName = name
+      fullName = name
     }
 
     if (body.profilePic !== undefined) {
       if (body.profilePic === null) {
-        update.profilePic = null
+        profilePic = null
       } else if (
         typeof body.profilePic === 'string' &&
         body.profilePic.length <= MAX_PIC_LENGTH &&
         PIC_PATTERN.test(body.profilePic)
       ) {
-        update.profilePic = body.profilePic
+        profilePic = body.profilePic
       } else {
         return NextResponse.json({ success: false, error: 'ছবিটি খুব বড় বা সঠিক ফরম্যাটে নেই' }, { status: 400 })
       }
     }
 
-    if (Object.keys(update).length === 0) {
+    if (fullName === undefined && profilePic === undefined) {
       return NextResponse.json({ success: false, error: 'Nothing to update' }, { status: 400 })
     }
 
     const users = await appUsersCollection()
-    const result = await users.updateOne(
-      { phoneNumber: { $in: [phone, `88${phone}`, `+88${phone}`] } },
-      { $set: update },
-    )
-    if (result.matchedCount === 0) {
+    const user = await users.findOne({ phoneNumber: { $in: [phone, `88${phone}`, `+88${phone}`] } }, { projection: { _id: 1 } })
+    if (!user) {
       return NextResponse.json({ success: false, error: 'User not found' }, { status: 404 })
+    }
+
+    if (fullName !== undefined) {
+      await users.updateOne({ _id: user._id }, { $set: { fullName, updatedAt: new Date() } })
+    }
+    if (profilePic === null) {
+      await (await profilePhotosCollection()).deleteOne({ _id: phone })
+    } else if (profilePic !== undefined) {
+      await (await profilePhotosCollection()).updateOne(
+        { _id: phone },
+        { $set: { photo: profilePic, updatedAt: new Date() } },
+        { upsert: true },
+      )
     }
 
     return NextResponse.json({
       success: true,
-      fullName: update.fullName ?? undefined,
-      profilePic: update.profilePic ?? undefined,
+      fullName,
+      profilePic: profilePic ?? undefined,
     })
   } catch (error) {
     console.error('[v0] Error updating profile:', error)
-    return NextResponse.json({ success: false, error: 'Database connection error' }, { status: 500 })
+    return NextResponse.json({ success: false, error: 'সংরক্ষণ করা যায়নি, একটু পরে আবার চেষ্টা করুন' }, { status: 500 })
   }
 }
