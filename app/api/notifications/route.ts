@@ -1,61 +1,39 @@
-import { NextResponse } from "next/server"
+import { type NextRequest, NextResponse } from "next/server"
+import { notificationsCollection } from "@/lib/db/mongo-repositories"
+import { readSession, tokenFromRequest } from "@/lib/auth/session"
 
-// Real-time notification system
-export async function POST(request: Request) {
+/** The signed-in user's own unread notifications, in any stored phone format. */
+function unreadFilter(request: NextRequest) {
+  const session = readSession(tokenFromRequest(request))
+  if (!session) return null
+  const { phone } = session
+  return { phonenumber: { $in: [phone, `88${phone}`, `+88${phone}`] }, isRead: { $ne: true } }
+}
+
+const pinRequired = () => NextResponse.json({ success: false, message: "PIN দিয়ে আবার লগইন করুন" }, { status: 401 })
+
+/** Unread count for the bell on Home. */
+export async function GET(request: NextRequest) {
+  const filter = unreadFilter(request)
+  if (!filter) return pinRequired()
   try {
-    const body = await request.json()
-    const { phoneNumber, type, data } = body
-
-    // In a real system, this would send push notifications
-    // For now, we'll simulate real-time updates
-
-    const notification = {
-      id: Date.now().toString(),
-      phoneNumber,
-      type, // 'money_received', 'money_sent', 'recharge_success', etc.
-      data,
-      timestamp: new Date().toISOString(),
-      read: false,
-    }
-
-    // In real implementation, you would:
-    // 1. Save to database
-    // 2. Send push notification
-    // 3. Send SMS notification
-    // 4. Update user's notification list
-
-    return NextResponse.json({
-      success: true,
-      notification,
-      message: "Notification sent successfully",
-    })
+    const unread = await (await notificationsCollection()).countDocuments(filter, { limit: 100 })
+    return NextResponse.json({ success: true, unread }, { headers: { "Cache-Control": "no-store" } })
   } catch (error) {
-    console.error("Notification API error:", error)
-    return NextResponse.json({ success: false, message: "Failed to send notification" }, { status: 500 })
+    console.error("[v0] Error counting notifications:", error)
+    return NextResponse.json({ success: false }, { status: 500 })
   }
 }
 
-export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url)
-  const phoneNumber = searchParams.get("phoneNumber")
-
-  if (!phoneNumber) {
-    return NextResponse.json({ success: false, message: "Phone number required" }, { status: 400 })
+/** Marks everything as read, called when the user opens the Notifications tab. */
+export async function POST(request: NextRequest) {
+  const filter = unreadFilter(request)
+  if (!filter) return pinRequired()
+  try {
+    await (await notificationsCollection()).updateMany(filter, { $set: { isRead: true } })
+    return NextResponse.json({ success: true })
+  } catch (error) {
+    console.error("[v0] Error marking notifications as read:", error)
+    return NextResponse.json({ success: false }, { status: 500 })
   }
-
-  // In real implementation, fetch from database
-  const notifications = [
-    {
-      id: "1",
-      type: "money_received",
-      data: { amount: 500, from: "01XXXXXXXXX" },
-      timestamp: new Date().toISOString(),
-      read: false,
-    },
-  ]
-
-  return NextResponse.json({
-    success: true,
-    notifications,
-  })
 }

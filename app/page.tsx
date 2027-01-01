@@ -12,6 +12,27 @@ import BottomNavigation from "@/components/bottom-navigation"
 
 export default function AppPage() {
   const router = useRouter()
+  const [unreadCount, setUnreadCount] = useState(0)
+
+  // Real unread count for the bell, refreshed while Home is on screen.
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState !== "visible") return
+      fetch("/api/notifications", { cache: "no-store" })
+        .then((response) => (response.ok ? response.json() : null))
+        .then((data) => {
+          if (typeof data?.unread === "number") setUnreadCount(data.unread)
+        })
+        .catch(() => {})
+    }
+    refresh()
+    const timer = setInterval(refresh, 30_000)
+    document.addEventListener("visibilitychange", refresh)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener("visibilitychange", refresh)
+    }
+  }, [])
   const [balance, setBalance] = useState(0)
   const [showBalance, setShowBalance] = useState(false)
   const [userName, setUserName] = useState("User")
@@ -514,9 +535,18 @@ export default function AppPage() {
         <div className="flex items-center justify-between">
           <div className="w-10" />
           <img src="/images/sheba-headline-logo.jpeg" alt="সেবা" className="h-11 w-auto object-contain" />
-          <button type="button" aria-label="Notifications" className="relative flex h-11 w-11 items-center justify-center text-[#142033]">
+          <button
+            type="button"
+            onClick={() => router.push("/inbox?tab=notifications")}
+            aria-label={unreadCount > 0 ? `${unreadCount}টি নতুন বিজ্ঞপ্তি` : "বিজ্ঞপ্তি"}
+            className="relative flex h-11 w-11 items-center justify-center text-[#142033]"
+          >
             <Bell size={30} strokeWidth={1.8} />
-            <span className="absolute right-0 top-0 h-4 w-4 rounded-full bg-[#ef4b55]" />
+            {unreadCount > 0 && (
+              <span className="absolute right-0 top-0 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#d92d3a] px-1 text-xs font-semibold text-white">
+                {unreadCount > 9 ? "9+" : unreadCount}
+              </span>
+            )}
           </button>
         </div>
 
