@@ -496,6 +496,13 @@ export default function InboxPage() {
                   <span className="text-right">Logout</span>
                 </button>
               </div>
+
+              <address className="mt-20 flex flex-col items-center gap-3 text-center text-lg not-italic leading-normal">
+                <span>Gulshan 2, Dhaka</span>
+                <a href="https://shebabd.org" target="_blank" rel="noopener noreferrer">shebabd.org</a>
+                <a href="mailto:contact@shebabd.org">contact@shebabd.org</a>
+                <a href="tel:77977">77977</a>
+              </address>
             </div>
           </div>
         )}
