@@ -347,7 +347,7 @@ export default function BankTransferPage() {
 
   // Show verification required screen for unverified users
   if (!isVerified) {
-    return <VerificationRequired title="Bank Transfer" />
+    return <VerificationRequired title="Bank Transfer" onVerified={() => setIsVerified(true)} />
   }
 
   if (success) {

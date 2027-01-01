@@ -218,7 +218,7 @@ export default function ShebaToCardPage() {
 
   // Show verification required screen for unverified users
   if (!isVerified) {
-    return <VerificationRequired title="Sheba to Card" />
+    return <VerificationRequired title="Sheba to Card" onVerified={() => setIsVerified(true)} />
   }
 
   if (success) {

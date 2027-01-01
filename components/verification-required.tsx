@@ -7,11 +7,14 @@ import Link from "next/link"
 interface VerificationRequiredProps {
   title: string
   backUrl?: string
+  /** Called when the server says the user is verified, so the page can show its real content. */
+  onVerified?: () => void
 }
 
-export default function VerificationRequired({ title, backUrl = "/" }: VerificationRequiredProps) {
+export default function VerificationRequired({ title, backUrl = "/", onVerified }: VerificationRequiredProps) {
   const [isVerified, setIsVerified] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
+  const [checkFailed, setCheckFailed] = useState(false)
 
   useEffect(() => {
     const userData = localStorage.getItem("userData")
@@ -24,9 +27,14 @@ export default function VerificationRequired({ title, backUrl = "/" }: Verificat
     }
 
     fetch(`/api/verification-status?phone=${encodeURIComponent(phone)}`)
-      .then((response) => response.ok ? response.json() : null)
-      .then((result) => setIsVerified(result?.success === true && result.data?.nidVerified === true))
-      .catch(() => setIsVerified(false))
+      .then((response) => response.json())
+      .then((result) => {
+        if (result?.success !== true) throw new Error("Verification status unavailable")
+        const verified = result.data?.nidVerified === true
+        setIsVerified(verified)
+        if (verified) onVerified?.()
+      })
+      .catch(() => setCheckFailed(true))
       .finally(() => setIsLoading(false))
   }, [])
 
@@ -41,6 +49,22 @@ export default function VerificationRequired({ title, backUrl = "/" }: Verificat
       <div className="flex flex-col h-screen bg-white items-center justify-center">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#29a9eb]"></div>
         <p className="mt-2 text-gray-600">Loading...</p>
+      </div>
+    )
+  }
+
+  // A failed check is not the same as being unverified.
+  if (checkFailed) {
+    return (
+      <div className="flex h-screen flex-col items-center justify-center bg-white p-6 text-center">
+        <p className="mb-5 text-gray-700">তথ্য আনা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।</p>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="rounded-full bg-[#29a9eb] px-6 py-3 font-semibold text-white"
+        >
+          আবার চেষ্টা করুন
+        </button>
       </div>
     )
   }

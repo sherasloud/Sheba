@@ -211,12 +211,9 @@ export default function AppPage() {
         if (response.ok && result.success && result.data) {
           const isFullyVerified = result.data.isVerified === true
           setIsVerified(isFullyVerified)
-        } else {
-          setIsVerified(false)
         }
       } catch (error) {
         console.error("[v0] Error fetching verification status:", error)
-        setIsVerified(false)
       }
     }
   }, [getLatestBalance])
@@ -444,9 +441,24 @@ export default function AppPage() {
     return amount.toLocaleString("en-US")
   }
 
-  const handleProfileClick = () => {
-    if (isVerified) {
+  // null means the check itself failed, which must not be shown as "not verified".
+  const fetchVerified = async (phone: string): Promise<boolean | null> => {
+    try {
+      const response = await fetch(`/api/verification-status?phone=${encodeURIComponent(phone)}`, { cache: "no-store" })
+      const result = await response.json()
+      return response.ok && result.success ? result.data?.isVerified === true : null
+    } catch {
+      return null
+    }
+  }
+
+  const handleProfileClick = async () => {
+    const verified = isVerified || (phoneNumber ? await fetchVerified(phoneNumber) : null)
+    if (verified) {
+      setIsVerified(true)
       router.push("/scan-qr?mode=share")
+    } else if (verified === null) {
+      alert("তথ্য আনা যায়নি। একটু পরে আবার চেষ্টা করুন।")
     } else {
       alert("এই সুবিধা পেতে আগে আপনার অ্যাকাউন্ট যাচাই করুন")
     }

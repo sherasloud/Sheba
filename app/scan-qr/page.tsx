@@ -83,7 +83,7 @@ export default function ScanQRPage() {
 
   // Show verification required screen for unverified users
   if (!isVerified) {
-    return <VerificationRequired title="QR Code" />
+    return <VerificationRequired title="QR Code" onVerified={() => setIsVerified(true)} />
   }
 
   if (showScanner) {

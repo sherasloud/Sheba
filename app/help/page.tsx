@@ -25,7 +25,7 @@ export default function HelpPage() {
 
   // Show verification required screen for unverified users
   if (!isVerified) {
-    return <VerificationRequired title="Help & Support" />
+    return <VerificationRequired title="Help & Support" onVerified={() => setIsVerified(true)} />
   }
 
   return (
