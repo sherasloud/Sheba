@@ -22,7 +22,7 @@ export default function DevelopmentAppPage() {
   const [searchQuery, setSearchQuery] = useState("")
   const [typeFilter, setTypeFilter] = useState<"all" | "personal" | "state" | "business" | "institution">("all")
   const [activeTab, setActiveTab] = useState<"accounts" | "bills" | "donations">("accounts")
-  const [showAddModal, setShowAddModal] = useState<"state" | "business" | "institution" | "bill" | "donation" | "balance" | null>(null)
+  const [showAddModal, setShowAddModal] = useState<"state" | "business" | "institution" | "bill" | "donation" | null>(null)
   const [accountPhone, setAccountPhone] = useState("")
   const [accountName, setAccountName] = useState("")
   const [isLoading, setIsLoading] = useState(true)
@@ -109,7 +109,7 @@ export default function DevelopmentAppPage() {
     setDonations(donations.filter(d => d.id !== id))
   }
 
-  const handleAddAccount = async (type: "state" | "business" | "institution" | "balance") => {
+  const handleAddAccount = async (type: "state" | "business" | "institution") => {
     if (!accountPhone.trim() || !accountName.trim()) return
     if (accountPhone.length !== 11) {
       setAddError("সঠিক ১১ সংখ্যার ফোন নম্বর দিন")
@@ -119,37 +119,6 @@ export default function DevelopmentAppPage() {
     setAddError("")
 
     try {
-      // Handle balance addition separately
-      if (type === 'balance') {
-        console.log(`[v0] Adding balance: ${accountPhone} - ৳${accountName}`)
-        
-        const response = await fetch('/api/add-balance', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            adminPhone: phoneNumber,
-            phone: accountPhone,
-            amount: parseInt(accountName),
-          }),
-        })
-        
-        const result = await response.json()
-        console.log('[v0] Add-balance API response:', result)
-        
-        if (!response.ok || !result.success) {
-          throw new Error(result.error || 'Failed to add balance')
-        }
-        
-        console.log('[v0] Balance added successfully')
-        setAccountPhone("")
-        setAccountName("")
-        setShowAddModal(null)
-        
-        await new Promise(resolve => setTimeout(resolve, 500))
-        await loadAccounts()
-        return
-      }
-
       // Handle account creation
       console.log(`[v0] Adding ${type} account: ${accountPhone} - ${accountName}`)
       
@@ -191,7 +160,7 @@ export default function DevelopmentAppPage() {
     } catch (error) {
       console.error(`[v0] Error adding ${type} account:`, error)
       const message = error instanceof Error ? error.message : ""
-      setAddError(message.includes("PIN") ? message : type === "balance" ? "টাকা যোগ করতে সমস্যা হয়েছে" : "অ্যাকাউন্ট যোগ করতে সমস্যা হয়েছে")
+      setAddError(message.includes("PIN") ? message : "অ্যাকাউন্ট যোগ করতে সমস্যা হয়েছে")
     }
   }
 
@@ -315,13 +284,6 @@ export default function DevelopmentAppPage() {
           >
             <Plus size={14} />
             Institution
-          </button>
-          <button
-            onClick={() => setShowAddModal("balance")}
-            className="flex items-center gap-1 bg-orange-500 text-white px-3 py-2 rounded-lg whitespace-nowrap text-sm"
-          >
-            <Plus size={14} />
-            Balance
           </button>
         </div>
       )}
@@ -529,7 +491,6 @@ export default function DevelopmentAppPage() {
               {showAddModal === "institution" && "Institution যোগ করুন"}
               {showAddModal === "bill" && "বিল পেমেন্ট যোগ করুন"}
               {showAddModal === "donation" && "দান সংস্থা যোগ করুন"}
-              {showAddModal === "balance" && "ব্যালেন্স যোগ করুন"}
             </h2>
             <p className="text-sm text-gray-600 mb-4">
               {showAddModal === "state" && "Cashout এর জন্য (৳৫ কমিশন প্রতি ৳১০০০)"}
@@ -537,7 +498,6 @@ export default function DevelopmentAppPage() {
               {showAddModal === "institution" && "Institution পার্টনারদের জন্য"}
               {showAddModal === "bill" && "বিল পেমেন্ট সেবা যোগ করুন"}
               {showAddModal === "donation" && "দান সেবা যোগ করুন"}
-              {showAddModal === "balance" && "কোনো account এ ব্যালেন্স যোগ করুন"}
             </p>
             
             <div className="space-y-3">
@@ -587,33 +547,6 @@ export default function DevelopmentAppPage() {
                       </select>
                     </div>
                   )}
-                </>
-              )}
-
-              {/* Balance fields */}
-              {showAddModal === "balance" && (
-                <>
-                  <div>
-                    <label className="text-sm font-medium text-gray-700">ফোন নম্বর</label>
-                    <input
-                      type="tel"
-                      value={accountPhone}
-                      onChange={(e) => setAccountPhone(e.target.value.replace(/\D/g, "").slice(0, 11))}
-                      placeholder="01XXXXXXXXX"
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg mt-1 text-base"
-                      maxLength={11}
-                    />
-                  </div>
-                  <div>
-                    <label className="text-sm font-medium text-gray-700">ব্যালেন্স যোগ করুন (টাকা)</label>
-                    <input
-                      type="number"
-                      value={accountName}
-                      onChange={(e) => setAccountName(e.target.value.replace(/\D/g, ""))}
-                      placeholder="উদাহরণ: 709"
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg mt-1 text-base"
-                    />
-                  </div>
                 </>
               )}
 
