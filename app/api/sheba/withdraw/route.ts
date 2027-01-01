@@ -2,17 +2,12 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { serviceProviders, transactions } from '@/lib/db/schema'
 import { eq } from 'drizzle-orm'
-
-// Only shusto.com can use this API
-const SHUSTO_API_KEY = process.env.SHUSTO_API_KEY || 'shusto_secure_key_2026'
+import { hasServiceKey, serviceKey } from '@/lib/auth/service-key'
 
 export async function POST(req: NextRequest) {
   try {
-    // Verify API Key - Only authorized sources can access
-    const apiKey = req.headers.get('x-api-key')
-    const origin = req.headers.get('origin')
-    
-    if (!apiKey || apiKey !== SHUSTO_API_KEY) {
+    // Only Shusto's server, holding SHUSTO_API_KEY, can use this API
+    if (!hasServiceKey('SHUSTO_API_KEY', req.headers.get('x-api-key'))) {
       return NextResponse.json(
         { error: 'Unauthorized - Invalid or missing API Key' },
         { status: 401 }
@@ -21,7 +16,7 @@ export async function POST(req: NextRequest) {
 
     const { phone, amount, bankName } = await req.json()
 
-    if (!phone || !amount || amount <= 0) {
+    if (!phone || !Number.isSafeInteger(amount) || amount <= 0) {
       return NextResponse.json(
         { error: 'Invalid request parameters' },
         { status: 400 }
@@ -84,7 +79,7 @@ export async function POST(req: NextRequest) {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'x-sheba-secret': process.env.SHEBA_API_SECRET || 'sheba_secret_key_2026',
+          'x-sheba-secret': serviceKey('SHEBA_API_SECRET') ?? '',
         },
         body: JSON.stringify({
           phone: trimmedPhone,

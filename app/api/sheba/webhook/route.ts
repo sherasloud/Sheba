@@ -2,12 +2,22 @@ import { db } from '@/lib/db'
 import { appUsers, serviceProviders, servicePayments } from '@/lib/db/schema'
 import { eq } from 'drizzle-orm'
 import { NextRequest, NextResponse } from 'next/server'
-import crypto from 'crypto'
+import { hasServiceKey } from '@/lib/auth/service-key'
 
 export async function POST(req: NextRequest) {
   try {
+    // This moves a customer's money, so only Shusto's server may call it
+    if (!hasServiceKey('SHUSTO_API_KEY', req.headers.get('x-api-key'))) {
+      return NextResponse.json({ error: 'Unauthorized - Invalid or missing API Key' }, { status: 401 })
+    }
+
     const body = await req.json()
     const { userPhone, providerId, amount, description } = body
+
+    // A negative amount would add money to the customer
+    if (!userPhone || !providerId || !Number.isSafeInteger(amount) || amount <= 0) {
+      return NextResponse.json({ error: 'Invalid payment details' }, { status: 400 })
+    }
 
     // Verify provider exists and is verified
     const provider = await db.query.serviceProviders.findFirst({
