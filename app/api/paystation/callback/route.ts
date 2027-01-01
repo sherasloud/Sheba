@@ -15,8 +15,8 @@ async function handleCallback(request: Request, callbackData: Record<string, unk
 
   const result = await settleInvoice(invoiceNumber, trxId)
   const target = new URL("/add-money", url.origin)
-  // "pending" makes the page keep checking; only a clear "not paid" answer is shown as failed.
-  target.searchParams.set("payment", result.state === "success" || result.state === "failed" ? result.state : "pending")
+  // PayStation can still say "failed" seconds after the bank debit, so the page checks again before saying so.
+  target.searchParams.set("payment", result.state === "success" ? "success" : "pending")
   if (invoiceNumber) target.searchParams.set("invoice", invoiceNumber)
   if (result.amount !== undefined) target.searchParams.set("amount", String(result.amount))
   return NextResponse.redirect(target, 303)

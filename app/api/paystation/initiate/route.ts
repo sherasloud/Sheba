@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { normalizePhone } from "@/lib/auth/session"
+import { recordStartedPayment } from "@/lib/paystation"
 
 // Set PAYSTATION_BASE_URL=https://sandbox.paystation.com.bd for test runs; defaults to live.
 const PAYSTATION_BASE_URL = (process.env.PAYSTATION_BASE_URL || "https://api.paystation.com.bd").replace(/\/$/, "")
@@ -29,7 +30,7 @@ export async function POST(request: Request) {
     const cardBrand = rawCardType === "VISA" ? "VISA" : rawCardType === "MASTERCARD" ? "MASTERCARD" : rawCardType === "AMERICANEXPRESS" || rawCardType === "AMEX" ? "AMEX" : ""
     const invoiceNumber = `SHEBA-${phoneNumber}-${Date.now()}-${cryptoRandomSuffix()}${cardBrand ? `-${cardBrand}` : ""}`
     const origin = new URL(request.url).origin
-    const callbackUrl = new URL("/api/paystation/callback", process.env.NEXT_PUBLIC_APP_URL || origin).toString()
+    const callbackUrl = new URL("/api/paystation/callback", origin).toString()
     const payload = new URLSearchParams({
       merchantId,
       password,
@@ -102,6 +103,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, message: providerMessage }, { status: 502 })
     }
 
+    // No checkout without a server record: it is what lets a paid top-up be credited later.
+    await recordStartedPayment(invoiceNumber, phoneNumber, amount)
     return NextResponse.json({ success: true, redirectUrl, invoiceNumber })
   } catch (error) {
     console.error("[v0] PayStation initiate error", error)
