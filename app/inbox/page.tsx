@@ -499,7 +499,7 @@ export default function InboxPage() {
 
               <address className="mt-20 flex flex-col items-center gap-3 text-center text-lg not-italic leading-normal">
                 <span>Gulshan 2, Dhaka</span>
-                <a href="https://shebabd.org" target="_blank" rel="noopener noreferrer">shebabd.org</a>
+                <a href="https://shebabd.org" target="_blank" rel="noopener noreferrer" className="text-[#1FBFFF]">shebabd.org</a>
                 <a href="mailto:contact@shebabd.org">contact@shebabd.org</a>
                 <a href="tel:77977">77977</a>
               </address>
