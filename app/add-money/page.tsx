@@ -19,6 +19,7 @@ export default function AddMoneyPage() {
   const [pin, setPin] = useState("")
   const [error, setError] = useState("")
   const [success, setSuccess] = useState(false)
+  const [pendingNotice, setPendingNotice] = useState("") // a paid or still-processing top-up
   const [balance, setBalance] = useState(0)
   const [cardBalance, setCardBalance] = useState(0)
   const [isLoading, setIsLoading] = useState(false)
@@ -46,8 +47,11 @@ export default function AddMoneyPage() {
   useEffect(() => {
     const searchParams = new URLSearchParams(window.location.search)
     const paymentStatus = searchParams.get("payment")
-    if (paymentStatus === "success") {
-      const returnedAmount = searchParams.get("amount") || localStorage.getItem("paystationAmount")
+    let stopped = false
+    let timer: ReturnType<typeof setTimeout> | undefined
+
+    const showSuccess = (returnedAmount: string | null) => {
+      setPendingNotice("")
       if (returnedAmount) setAmount(returnedAmount)
       setSuccess(true)
       const addedAmount = Number(returnedAmount || amount || 0).toLocaleString("en-US")
@@ -72,10 +76,69 @@ export default function AddMoneyPage() {
       localStorage.removeItem("paystationAmount")
       localStorage.removeItem("paystationInvoice")
       window.history.replaceState({}, "", "/add-money")
+    }
+
+    // Ask the server about an unfinished top-up. It credits the wallet at most once, so repeating is safe.
+    const recheck = async (invoice: string, visible: boolean, attempt = 1) => {
+      let state = "unverified"
+      let paidAmount: number | undefined
+      let message = ""
+      try {
+        const response = await fetch("/api/paystation/check", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ invoice }),
+        })
+        const result = await response.json()
+        if (response.ok) {
+          state = result.state
+          paidAmount = result.amount
+        } else if (response.status === 401) {
+          message = result.message
+        }
+      } catch {
+        // offline: keep the invoice and try again
+      }
+      if (stopped) return
+
+      if (state === "success") {
+        showSuccess(paidAmount === undefined ? null : String(paidAmount))
+        return
+      }
+      if (state === "failed") {
+        localStorage.removeItem("paystationInvoice")
+        localStorage.removeItem("paystationAmount")
+        setPendingNotice("")
+        if (visible) setError("পেমেন্ট সম্পন্ন হয়নি। আবার চেষ্টা করুন।")
+        return
+      }
+      if (!visible) return
+      if (message) {
+        setPendingNotice(message)
+        return
+      }
+      if (attempt < 12 && state !== "review") {
+        setPendingNotice("পেমেন্ট যাচাই হচ্ছে। একটু অপেক্ষা করুন, আবার পেমেন্ট করবেন না।")
+        timer = setTimeout(() => void recheck(invoice, visible, attempt + 1), 10_000)
+        return
+      }
+      setPendingNotice(
+        `পেমেন্টটি এখনো যাচাই হয়নি। কার্ড থেকে টাকা কাটলে আবার পেমেন্ট করবেন না। পরে এই পাতা খুললে আবার যাচাই হবে। পেমেন্ট নম্বর: ${invoice}`,
+      )
+    }
+
+    const storedInvoice = localStorage.getItem("paystationInvoice")
+    if (paymentStatus === "success") {
+      showSuccess(searchParams.get("amount") || localStorage.getItem("paystationAmount"))
     } else if (paymentStatus === "failed") {
+      localStorage.removeItem("paystationInvoice")
       setError("পেমেন্ট সম্পন্ন হয়নি। আবার চেষ্টা করুন।")
     } else if (paymentStatus === "pending") {
-      setError("Payment received. Wallet credit is being verified.")
+      const invoice = searchParams.get("invoice") || storedInvoice
+      setPendingNotice("পেমেন্ট যাচাই হচ্ছে। একটু অপেক্ষা করুন, আবার পেমেন্ট করবেন না।")
+      if (invoice) void recheck(invoice, true)
+    } else if (storedInvoice) {
+      void recheck(storedInvoice, false) // an earlier top-up that never finished on this phone
     }
 
     // Check verification status
@@ -120,6 +183,11 @@ export default function AddMoneyPage() {
       const initialCardBalance = 85000 // Tk85,000 initial card balance
       setCardBalance(initialCardBalance)
       localStorage.setItem("cardBalance", initialCardBalance.toString())
+    }
+
+    return () => {
+      stopped = true
+      clearTimeout(timer)
     }
   }, [])
 
@@ -520,6 +588,11 @@ if (Number(amount) > 9000000) {
 
       {step === 1 && (
         <div className="flex flex-1 flex-col gap-4 overflow-y-auto bg-white px-5 pb-8 pt-7">
+          {pendingNotice && (
+            <p role="status" className="break-words rounded-xl bg-[#eaf6fd] p-4 text-base leading-relaxed text-[#142033]">
+              {pendingNotice}
+            </p>
+          )}
           <button
             type="button"
             onClick={() => {
