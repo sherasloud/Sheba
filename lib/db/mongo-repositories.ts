@@ -331,6 +331,16 @@ export async function creditWalletOnce(input: {
         description: input.description,
         createdAt: now,
       }, { session })
+      const notificationId = `notif_${randomUUID()}`
+      await db.collection<NotificationDocument>('notifications').insertOne({
+        _id: notificationId,
+        id: notificationId,
+        phonenumber: user.phoneNumber,
+        message: `আপনার অ্যাকাউন্টে ৳${amount.toString()} যোগ হয়েছে`,
+        type: input.type,
+        isRead: false,
+        createdAt: now,
+      }, { session })
       return 'credited' as const
     }, { readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' } })
 

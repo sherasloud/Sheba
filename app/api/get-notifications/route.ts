@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { notificationsCollection } from '@/lib/db/mongo-repositories'
+import { isSessionFor, normalizePhone, tokenFromRequest } from '@/lib/auth/session'
 
 export async function POST(request: NextRequest) {
   try {
@@ -9,9 +10,12 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, message: 'Phone required' }, { status: 400 })
     }
 
-    const trimmedPhone = phone.trim()
+    const local = normalizePhone(phone)
+    if (!isSessionFor(tokenFromRequest(request), local)) {
+      return NextResponse.json({ success: false, message: 'PIN দিয়ে আবার লগইন করুন' }, { status: 401 })
+    }
     const collection = await notificationsCollection()
-    const sorted = await collection.find({ phonenumber: trimmedPhone }).sort({ createdAt: -1 }).toArray()
+    const sorted = await collection.find({ phonenumber: { $in: [local, `88${local}`, `+88${local}`] } }).sort({ createdAt: -1 }).limit(100).toArray()
 
     return NextResponse.json({
       success: true,

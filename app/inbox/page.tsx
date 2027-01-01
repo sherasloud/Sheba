@@ -29,7 +29,8 @@ export default function InboxPage() {
   const router = useRouter()
   const [activeTab, setActiveTab] = useState('transactions')
   const [transactions, setTransactions] = useState([])
-  const [notifications, setNotifications] = useState([])
+  const [notifications, setNotifications] = useState<any[]>([])
+  const [notificationsError, setNotificationsError] = useState('')
   const [loading, setLoading] = useState(true)
   const [userPhone, setUserPhone] = useState('')
   const [userName, setUserName] = useState('')
@@ -48,6 +49,7 @@ export default function InboxPage() {
       router.push('/pin')
       return
     }
+    if (new URLSearchParams(window.location.search).get('tab') === 'notifications') setActiveTab('notifications')
     setUserPhone(phone)
     setUserName(name)
     setNewName(name)
@@ -71,11 +73,23 @@ export default function InboxPage() {
       const data = await response.json()
       if (response.ok) {
         setNotifications(data.notifications || [])
+        setNotificationsError('')
+      } else {
+        setNotificationsError(response.status === 401 ? data.message : 'বিজ্ঞপ্তি আনা যায়নি। একটু পরে আবার চেষ্টা করুন।')
       }
     } catch (error) {
       console.error('[v0] Error loading notifications:', error)
+      setNotificationsError('ইন্টারনেট সংযোগে সমস্যা হয়েছে।')
     }
   }
+
+  // Seen once the tab is open. The list keeps its "new" colour until the next visit.
+  const hasUnread = notifications.some((notif) => !notif.isRead)
+  useEffect(() => {
+    if (activeTab === 'notifications' && hasUnread) {
+      void fetch('/api/notifications', { method: 'POST' }).catch(() => {})
+    }
+  }, [activeTab, hasUnread])
 
   const handleNameChange = async () => {
     const name = newName.trim().replace(/\s+/g, ' ')
@@ -394,7 +408,7 @@ export default function InboxPage() {
           <div className="p-0">
             {notifications.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-40">
-                <p className="text-gray-500 text-center">কোন বিজ্ঞ��্তি নেই</p>
+                <p className="text-gray-500 text-center">{notificationsError || 'কোনো বিজ্ঞপ্তি নেই'}</p>
               </div>
             ) : (
               <div className="divide-y divide-gray-200">
