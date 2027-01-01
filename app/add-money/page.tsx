@@ -83,6 +83,7 @@ export default function AddMoneyPage() {
       let state = "unverified"
       let paidAmount: number | undefined
       let message = ""
+      let providerStatus = ""
       try {
         const response = await fetch("/api/paystation/check", {
           method: "POST",
@@ -93,6 +94,7 @@ export default function AddMoneyPage() {
         if (response.ok) {
           state = result.state
           paidAmount = result.amount
+          providerStatus = result.providerStatus ?? ""
         } else if (response.status === 401) {
           message = result.message
         }
@@ -105,11 +107,16 @@ export default function AddMoneyPage() {
         showSuccess(paidAmount === undefined ? null : String(paidAmount))
         return
       }
-      if (state === "failed") {
+      // The server keeps checking this top-up for days, so the phone may forget it after a few tries.
+      if (state === "failed" && (!visible || attempt >= 4)) {
         localStorage.removeItem("paystationInvoice")
         localStorage.removeItem("paystationAmount")
         setPendingNotice("")
-        if (visible) setError("পেমেন্ট সম্পন্ন হয়নি। আবার চেষ্টা করুন।")
+        if (visible) {
+          setPendingNotice(
+            `পেমেন্ট সম্পন্ন হয়নি। কার্ড থেকে টাকা কাটলে আবার পেমেন্ট করবেন না, পরে এই পাতা খুলুন। পেমেন্ট নম্বর: ${invoice}`,
+          )
+        }
         return
       }
       if (!visible) return
@@ -123,7 +130,7 @@ export default function AddMoneyPage() {
         return
       }
       setPendingNotice(
-        `পেমেন্টটি এখনো যাচাই হয়নি। কার্ড থেকে টাকা কাটলে আবার পেমেন্ট করবেন না। পরে এই পাতা খুললে আবার যাচাই হবে। পেমেন্ট নম্বর: ${invoice}`,
+        `পেমেন্টটি এখনো যাচাই হয়নি। কার্ড থেকে টাকা কাটলে আবার পেমেন্ট করবেন না। পরে এই পাতা খুললে আবার যাচাই হবে। পেমেন্ট নম্বর: ${invoice}${providerStatus ? ` (${providerStatus})` : ""}`,
       )
     }
 
@@ -139,6 +146,16 @@ export default function AddMoneyPage() {
       if (invoice) void recheck(invoice, true)
     } else if (storedInvoice) {
       void recheck(storedInvoice, false) // an earlier top-up that never finished on this phone
+    }
+
+    // Top-ups the server knows about that were paid but never credited.
+    if (!paymentStatus) {
+      fetch("/api/paystation/check", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" })
+        .then((response) => (response.ok ? response.json() : null))
+        .then((result) => {
+          if (!stopped && result?.credited > 0) showSuccess(String(result.credited))
+        })
+        .catch(() => {})
     }
 
     // Check verification status
