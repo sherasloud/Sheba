@@ -8,9 +8,22 @@ const RESEND_SECONDS = 120
 
 type ApiResult = { success?: boolean; exists?: boolean; message?: string }
 
-/** Android browsers that can hand over the SMS code through Google's consent prompt. */
-function supportsSmsConsent() {
-  return /Android/i.test(navigator.userAgent) && "OTPCredential" in window && Boolean(navigator.credentials)
+/**
+ * How the code gets in. On Android it can never be typed:
+ * - app: the Sheba Android app shows Google's SMS consent dialog and passes the code to this page
+ * - browser: Chrome shows the same Google consent through WebOTP
+ * - autofill: no consent available (older app versions); only Android's "Autofill code from messages" works
+ * - typed: iPhone and desktop
+ */
+type CodeSource = "app" | "browser" | "autofill" | "typed"
+
+type ShebaWindow = Window & { ShebaSms?: { start: () => void } }
+
+function detectCodeSource(): CodeSource {
+  if (!/Android/i.test(navigator.userAgent)) return "typed"
+  if (typeof (window as ShebaWindow).ShebaSms?.start === "function") return "app"
+  if ("OTPCredential" in window && navigator.credentials) return "browser"
+  return "autofill"
 }
 
 async function postJson(url: string, body: Record<string, string>) {
@@ -35,8 +48,8 @@ export default function OTPContent() {
   const [timeLeft, setTimeLeft] = useState(RESEND_SECONDS)
   const [error, setError] = useState("")
   const [isFocused, setIsFocused] = useState(false)
-  // When true the code can only come from Google's consent prompt: no input is rendered.
-  const [consentOnly, setConsentOnly] = useState<boolean | null>(null)
+  const [codeSource, setCodeSource] = useState<CodeSource | null>(null)
+  const isConsent = codeSource === "app" || codeSource === "browser"
   const [consentRefused, setConsentRefused] = useState(false)
 
   const inputRef = useRef<HTMLInputElement>(null)
@@ -126,41 +139,63 @@ export default function OTPContent() {
     [phoneNumber, router],
   )
 
-  // Ask Google for the SMS code. Only one request may be open at a time.
-  const listenForSms = useCallback(() => {
+  const acceptCode = useCallback(
+    (code: string) => {
+      if (!/^\d{6}$/.test(code)) {
+        setConsentRefused(true)
+        return
+      }
+      setOtp(code)
+      void verifyOTP(code)
+    },
+    [verifyOTP],
+  )
+
+  // Chrome: ask Google for the SMS code. Only one request may be open at a time.
+  const listenInBrowser = useCallback(() => {
     consentRequestRef.current?.abort()
     const controller = new AbortController()
     consentRequestRef.current = controller
-    setConsentRefused(false)
 
     navigator.credentials
       .get({ otp: { transport: ["sms"] }, signal: controller.signal } as unknown as CredentialRequestOptions)
       .then((credential) => {
-        if (controller.signal.aborted) return
-        const code = (credential as (Credential & { code?: string }) | null)?.code ?? ""
-        if (!/^\d{6}$/.test(code)) {
-          setConsentRefused(true)
-          return
-        }
-        setOtp(code)
-        void verifyOTP(code)
+        if (!controller.signal.aborted) acceptCode((credential as (Credential & { code?: string }) | null)?.code ?? "")
       })
       .catch(() => {
         if (!controller.signal.aborted) setConsentRefused(true)
       })
-  }, [verifyOTP])
+  }, [acceptCode])
 
-  // The prompt only appears for an SMS that arrives after listening started, so listen first.
+  // Sheba Android app: it answers with "listening", then "code", or "failed".
+  useEffect(() => {
+    const onMessage = (event: Event) => {
+      const detail = (event as CustomEvent<{ type?: string; code?: string }>).detail
+      if (detail?.type === "listening") void sendOtp()
+      else if (detail?.type === "code") acceptCode(detail.code ?? "")
+      else if (detail?.type === "failed") setConsentRefused(true)
+    }
+    window.addEventListener("sheba-sms", onMessage)
+    return () => window.removeEventListener("sheba-sms", onMessage)
+  }, [acceptCode, sendOtp])
+
+  // The consent dialog only appears for an SMS that arrives after listening started, so listen first.
   const requestCode = useCallback(() => {
-    if (supportsSmsConsent()) listenForSms()
+    setConsentRefused(false)
+    const source = detectCodeSource()
+    if (source === "app") {
+      ;(window as ShebaWindow).ShebaSms?.start() // the SMS is sent once the app reports "listening"
+      return
+    }
+    if (source === "browser") listenInBrowser()
     void sendOtp()
-  }, [listenForSms, sendOtp])
+  }, [listenInBrowser, sendOtp])
 
   // Send the first code once per visit.
   useEffect(() => {
     if (!phoneNumber || initialOtpRequestedRef.current) return
     initialOtpRequestedRef.current = true
-    setConsentOnly(supportsSmsConsent())
+    setCodeSource(detectCodeSource())
     requestCode()
   }, [phoneNumber, requestCode])
 
@@ -168,6 +203,8 @@ export default function OTPContent() {
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const digits = e.target.value.replace(/\D/g, "").slice(0, OTP_LENGTH)
+    // Autofill delivers all six digits at once. Anything less came from a keyboard.
+    if (codeSource === "autofill" && digits.length !== OTP_LENGTH) return
     setOtp(digits)
     setError("")
     if (digits.length === OTP_LENGTH) void verifyOTP(digits)
@@ -216,9 +253,9 @@ export default function OTPContent() {
           <div className="mb-4 w-full text-left">
             <h1 className="text-3xl font-bold tracking-tight">যাচাইকরণ কোড</h1>
             <p className="mt-3 text-sm text-[#8d929d]">
-              {consentOnly
-                ? "SMS এলে Google অনুমতি চাইবে। Allow চাপলে কোড নিজে থেকে বসবে।"
-                : "SMS-এ পাঠানো ৬ সংখ্যার কোডটি লিখুন।"}
+              {isConsent && "SMS এলে Google অনুমতি চাইবে। Allow চাপলে কোড নিজে থেকে বসবে।"}
+              {codeSource === "autofill" && "SMS এলে নিচের ঘরে চাপুন, তারপর “Autofill code” চাপুন।"}
+              {codeSource === "typed" && "SMS-এ পাঠানো ৬ সংখ্যার কোডটি লিখুন।"}
             </p>
           </div>
 
@@ -259,7 +296,7 @@ export default function OTPContent() {
                 )
               })}
             </div>
-            {consentOnly === false && (
+            {(codeSource === "typed" || codeSource === "autofill") && (
               <input
                 ref={inputRef}
                 value={otp}
@@ -267,7 +304,9 @@ export default function OTPContent() {
                 onFocus={() => setIsFocused(true)}
                 onBlur={() => setIsFocused(false)}
                 type="text"
-                inputMode="numeric"
+                inputMode={codeSource === "autofill" ? "none" : "numeric"} // "none" keeps the keyboard closed
+                onPaste={(e) => codeSource === "autofill" && e.preventDefault()}
+                onDrop={(e) => codeSource === "autofill" && e.preventDefault()}
                 autoComplete="one-time-code"
                 pattern="[0-9]*"
                 maxLength={OTP_LENGTH}
@@ -281,7 +320,7 @@ export default function OTPContent() {
             )}
           </div>
 
-          {consentOnly && !hasError && !isSending && (
+          {isConsent && !hasError && !isSending && (
             <p role="status" className="mt-3 w-full text-center text-sm text-[#8d929d]">
               {consentRefused
                 ? "কোড পাওয়া যায়নি। আবার কোড পাঠিয়ে Google-এর বার্তায় Allow চাপুন।"
@@ -299,7 +338,7 @@ export default function OTPContent() {
             <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full border-2 border-[#38afe8] text-xs text-[#8d929d]">
               {formatTime(Math.max(timeLeft, 0))}
             </div>
-            {timeLeft > 0 && !(consentOnly && timeLeft <= RESEND_SECONDS - 60 && (consentRefused || hasError)) ? (
+            {timeLeft > 0 && !(isConsent && timeLeft <= RESEND_SECONDS - 60 && (consentRefused || hasError)) ? (
               <p className="text-sm text-[#8d929d]">কিছুক্ষণ পর আবার কোড পাঠাতে পারবেন</p>
             ) : (
               <button
@@ -313,7 +352,7 @@ export default function OTPContent() {
             )}
           </div>
 
-          {consentOnly === false && (
+          {codeSource === "typed" && (
             <button
               type="button"
               onClick={() => void verifyOTP(otp)}
