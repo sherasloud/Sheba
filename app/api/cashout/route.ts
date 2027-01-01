@@ -2,6 +2,7 @@ import { isNidVerified } from '@/lib/kyc/verified'
 import { db } from '@/lib/db'
 import { appUsers, transactions, notifications } from '@/lib/db/schema'
 import { eq } from 'drizzle-orm'
+import { isSessionFor, normalizePhone, tokenFromRequest } from '@/lib/auth/session'
 import { NextRequest, NextResponse } from 'next/server'
 
 // Fee: ৳9 per ৳1000, paid by the sender on top of the cashout amount.
@@ -92,6 +93,11 @@ export async function POST(request: NextRequest) {
 
     const trimmedSenderPhone = String(senderPhone).trim()
     const statePhone = String(agentPhone).trim()
+
+    // Only the signed-in owner can cash out from this wallet
+    if (!isSessionFor(tokenFromRequest(request), normalizePhone(trimmedSenderPhone))) {
+      return NextResponse.json({ success: false, error: 'PIN দিয়ে আবার লগইন করুন' }, { status: 401 })
+    }
 
     // Fee and split (whole taka)
     const fee = Math.round((baseAmount / 1000) * FEE_PER_1000)

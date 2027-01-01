@@ -2,16 +2,22 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { appUsers, serviceProviders, servicePayments, transactions, notifications } from '@/lib/db/schema'
 import { eq } from 'drizzle-orm'
+import { isSessionFor, normalizePhone, tokenFromRequest } from '@/lib/auth/session'
 
 export async function POST(req: NextRequest) {
   try {
     const { userPhone, providerId, amount, description } = await req.json()
 
-    if (!userPhone || !providerId || !amount || amount <= 0) {
+    if (!userPhone || !providerId || !Number.isSafeInteger(amount) || amount <= 0) {
       return NextResponse.json({ error: 'Invalid payment details' }, { status: 400 })
     }
 
-    const trimmedUserPhone = userPhone.trim()
+    const trimmedUserPhone = String(userPhone).trim()
+
+    // Only the signed-in owner can pay from this wallet
+    if (!isSessionFor(tokenFromRequest(req), normalizePhone(trimmedUserPhone))) {
+      return NextResponse.json({ error: 'PIN দিয়ে আবার লগইন করুন' }, { status: 401 })
+    }
 
     // Get user
     const user = await db.query.appUsers.findFirst({

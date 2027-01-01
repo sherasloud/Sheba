@@ -2,13 +2,13 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { appUsers, serviceProviders } from '@/lib/db/schema'
 import { eq } from 'drizzle-orm'
+import { hasServiceKey } from '@/lib/auth/service-key'
 
 // Sheba sends confirmation back to Shusto
 export async function POST(req: NextRequest) {
   try {
     // Verify it's from Sheba server
-    const shebaSecret = req.headers.get('x-sheba-secret')
-    if (shebaSecret !== process.env.SHEBA_API_SECRET) {
+    if (!hasServiceKey('SHEBA_API_SECRET', req.headers.get('x-sheba-secret'))) {
       return NextResponse.json(
         { error: 'Unauthorized - Invalid Sheba secret' },
         { status: 401 }
