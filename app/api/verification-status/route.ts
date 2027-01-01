@@ -30,7 +30,6 @@ export async function GET(request: NextRequest) {
         nidVerified: isVerified,
         faceVerified: false,
         verifiedAt: null,
-        nidNumber: mongoUser?.nidNumber ?? null,
       },
     })
   } catch (error) {

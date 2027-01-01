@@ -75,7 +75,7 @@ export default function LoanConfirmPage() {
 
   // Show verification required screen for unverified users
   if (!isVerified) {
-    return <VerificationRequired title="Loan Confirmation" />
+    return <VerificationRequired title="Loan Confirmation" onVerified={() => setIsVerified(true)} />
   }
 
   if (!applicationData) {

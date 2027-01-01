@@ -76,7 +76,7 @@ export default function FinancialHelpPinPage() {
 
   // Show verification required screen for unverified users
   if (!isVerified) {
-    return <VerificationRequired title="Financial Help" />
+    return <VerificationRequired title="Financial Help" onVerified={() => setIsVerified(true)} />
   }
 
   return (

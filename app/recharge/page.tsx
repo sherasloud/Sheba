@@ -426,7 +426,7 @@ export default function RechargePage() {
   }
 
   if (!isVerified) {
-    return <VerificationRequired title="Recharge" />
+    return <VerificationRequired title="Recharge" onVerified={() => setIsVerified(true)} />
   }
 
   return (
