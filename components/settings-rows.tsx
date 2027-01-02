@@ -11,7 +11,7 @@ export function LanguageRow() {
   return (
     <button type="button" onClick={() => saveLanguage(language === "en" ? "bn" : "en")} className={ROW}>
       <span>{t("Language", "ভাষা")}</span>
-      <span className="whitespace-nowrap text-right">{language === "en" ? "বাংলা" : "English"}</span>
+      <span className="whitespace-nowrap text-right">{language === "bn" ? "বাংলা" : "English"}</span>
     </button>
   )
 }
