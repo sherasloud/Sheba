@@ -15,7 +15,7 @@ interface Account {
   face_verified?: boolean
 }
 
-type AccountGroup = "personal" | "state" | "business" | "institution" | "drafts"
+type AccountGroup = "personal" | "state" | "business" | "institution"
 
 // A personal user stays in Drafts, inside Personal, until verified, then moves to Personal on the next refresh.
 const isDraft = (account: Account) => account.account_type === "personal" && !account.is_nid_verified
@@ -25,6 +25,7 @@ export default function DevelopmentAppPage() {
   const [phoneNumber, setPhoneNumber] = useState("")
   const [isAdmin, setIsAdmin] = useState(false)
   const [searchQuery, setSearchQuery] = useState("")
+  const [draftsOpen, setDraftsOpen] = useState(false)
   const [typeFilter, setTypeFilter] = useState<AccountGroup | "all">("all")
   const [activeTab, setActiveTab] = useState<"accounts" | "bills" | "donations">("accounts")
   const [showAddModal, setShowAddModal] = useState<"state" | "business" | "institution" | "bill" | "donation" | null>(null)
@@ -197,16 +198,82 @@ export default function DevelopmentAppPage() {
     institution: countOf("institution"),
   }
 
-  // Once every user is verified the Drafts box disappears, so go back to Personal.
-  const activeFilter = typeFilter === "drafts" && drafts.length === 0 ? "personal" : typeFilter
+  const matchesSearch = (account: Account) =>
+    account.name?.toLowerCase().includes(searchQuery.toLowerCase()) || account.phone.includes(searchQuery)
 
-  // Drafts show only when their box is selected, never in the other lists or their search.
-  const filteredAccounts = (activeFilter === "drafts" ? drafts : members).filter(
-    (account) =>
-      (activeFilter === "drafts" || activeFilter === "all" || account.account_type === activeFilter) &&
-      (account.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        account.phone.includes(searchQuery))
+  const filteredAccounts = members.filter(
+    (account) => (typeFilter === "all" || account.account_type === typeFilter) && matchesSearch(account)
   )
+
+  const renderAccount = (account: Account) => {
+    const typeInfo = getAccountTypeInfo(account.account_type)
+    const Icon = typeInfo.icon
+    return (
+      <div
+        key={account.id}
+        className="bg-white border border-gray-200 rounded-xl p-4"
+      >
+        <div className="flex items-start justify-between">
+          <div className="flex items-center gap-3">
+            <div className={`w-10 h-10 rounded-full ${typeInfo.color} flex items-center justify-center`}>
+              <Icon size={18} />
+            </div>
+            <div>
+              <div className="font-semibold text-gray-800">{account.name}</div>
+              <div className="text-sm text-gray-500">{account.phone}</div>
+            </div>
+          </div>
+          <div className={`px-2 py-1 rounded-full text-xs ${typeInfo.color}`}>
+            {isDraft(account) ? "Draft" : typeInfo.label}
+          </div>
+        </div>
+        <div className="mt-3 pt-3 border-t border-gray-100 space-y-2">
+          <div className="flex justify-between items-center">
+            <span className="text-sm text-gray-500">ব্যালেন্স:</span>
+            <span className="font-bold text-green-600">
+              ৳ {Number(account.balance).toLocaleString()}
+            </span>
+          </div>
+          
+          {/* Verification Status */}
+          <div className="flex justify-between items-center pt-2 border-t border-gray-100">
+            <span className="text-sm text-gray-500">যাচাইকরণ:</span>
+            <div className="flex items-center gap-2">
+              {account.is_nid_verified ? (
+                <span className="text-xs px-2 py-1 bg-green-100 text-green-700 rounded-full font-medium">
+                  ✓ NID Verified
+                </span>
+              ) : (
+                <span className="text-xs px-2 py-1 bg-yellow-100 text-yellow-700 rounded-full font-medium">
+                  ○ NID Unverified
+                </span>
+              )}
+              {account.face_verified ? (
+                <span className="text-xs px-2 py-1 bg-green-100 text-green-700 rounded-full font-medium">
+                  ✓ Face OK
+                </span>
+              ) : (
+                <span className="text-xs px-2 py-1 bg-yellow-100 text-yellow-700 rounded-full font-medium">
+                  ○ Face Pending
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* Overall Status */}
+          {account.is_nid_verified && account.face_verified ? (
+            <div className="text-xs text-center py-1 bg-green-50 text-green-700 rounded font-medium">
+              ✓ Fully Verified
+            </div>
+          ) : (
+            <div className="text-xs text-center py-1 bg-orange-50 text-orange-700 rounded font-medium">
+              ⚠ Unverified User
+            </div>
+          )}
+        </div>
+      </div>
+    )
+  }
 
   if (!isAdmin) {
     return (
@@ -304,19 +371,19 @@ export default function DevelopmentAppPage() {
       {/* Stats - Only for Accounts Tab */}
       {activeTab === "accounts" && (
         <div className="grid grid-cols-4 gap-2 p-3 bg-white border-b">
-          <button type="button" onClick={() => pickType("personal")} className={`rounded-lg bg-gray-50 p-2 text-center ${activeFilter === "personal" || activeFilter === "drafts" ? "ring-2 ring-gray-500" : ""}`}>
+          <button type="button" onClick={() => pickType("personal")} className={`rounded-lg bg-gray-50 p-2 text-center ${typeFilter === "personal" ? "ring-2 ring-gray-500" : ""}`}>
             <div className="text-lg font-bold text-gray-700">{stats.personal}</div>
             <div className="text-xs text-gray-500">Personal</div>
           </button>
-          <button type="button" onClick={() => pickType("state")} className={`rounded-lg bg-green-50 p-2 text-center ${activeFilter === "state" ? "ring-2 ring-green-500" : ""}`}>
+          <button type="button" onClick={() => pickType("state")} className={`rounded-lg bg-green-50 p-2 text-center ${typeFilter === "state" ? "ring-2 ring-green-500" : ""}`}>
             <div className="text-lg font-bold text-green-700">{stats.state}</div>
             <div className="text-xs text-green-600">State</div>
           </button>
-          <button type="button" onClick={() => pickType("business")} className={`rounded-lg bg-blue-50 p-2 text-center ${activeFilter === "business" ? "ring-2 ring-blue-500" : ""}`}>
+          <button type="button" onClick={() => pickType("business")} className={`rounded-lg bg-blue-50 p-2 text-center ${typeFilter === "business" ? "ring-2 ring-blue-500" : ""}`}>
             <div className="text-lg font-bold text-blue-700">{stats.business}</div>
             <div className="text-xs text-blue-600">Business</div>
           </button>
-          <button type="button" onClick={() => pickType("institution")} className={`rounded-lg bg-purple-50 p-2 text-center ${activeFilter === "institution" ? "ring-2 ring-purple-500" : ""}`}>
+          <button type="button" onClick={() => pickType("institution")} className={`rounded-lg bg-purple-50 p-2 text-center ${typeFilter === "institution" ? "ring-2 ring-purple-500" : ""}`}>
             <div className="text-lg font-bold text-purple-700">{stats.institution}</div>
             <div className="text-xs text-purple-600">Institution</div>
           </button>
@@ -344,92 +411,29 @@ export default function DevelopmentAppPage() {
         {/* Accounts Tab Content */}
         {activeTab === "accounts" && (
           <>
-            {/* Drafts live inside Personal: tap to open them, tap again to go back */}
-            {drafts.length > 0 && (activeFilter === "personal" || activeFilter === "drafts") && (
-              <button
-                type="button"
-                onClick={() => setTypeFilter(activeFilter === "drafts" ? "personal" : "drafts")}
-                className={`flex w-full items-center justify-between rounded-xl border border-orange-200 bg-orange-50 p-4 text-left text-orange-700 ${activeFilter === "drafts" ? "ring-2 ring-orange-500" : ""}`}
-              >
-                <span className="font-semibold">Drafts</span>
-                <span className="text-lg font-bold">{drafts.length}</span>
-              </button>
-            )}
             {isLoading ? (
               <div className="text-center py-8 text-gray-500">লোড হচ্ছে...</div>
             ) : filteredAccounts.length === 0 ? (
               <div className="text-center py-8 text-gray-500">কোনো অ্যাকাউন্ট পাওয়া যায়নি</div>
             ) : (
-              filteredAccounts.map((account) => {
-            const typeInfo = getAccountTypeInfo(account.account_type)
-            const Icon = typeInfo.icon
-            return (
-              <div
-                key={account.id}
-                className="bg-white border border-gray-200 rounded-xl p-4"
-              >
-                <div className="flex items-start justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className={`w-10 h-10 rounded-full ${typeInfo.color} flex items-center justify-center`}>
-                      <Icon size={18} />
-                    </div>
-                    <div>
-                      <div className="font-semibold text-gray-800">{account.name}</div>
-                      <div className="text-sm text-gray-500">{account.phone}</div>
-                    </div>
-                  </div>
-                  <div className={`px-2 py-1 rounded-full text-xs ${typeInfo.color}`}>
-                    {isDraft(account) ? "Draft" : typeInfo.label}
-                  </div>
-                </div>
-                <div className="mt-3 pt-3 border-t border-gray-100 space-y-2">
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-gray-500">ব্যালেন্স:</span>
-                    <span className="font-bold text-green-600">
-                      ৳ {Number(account.balance).toLocaleString()}
-                    </span>
-                  </div>
-                  
-                  {/* Verification Status */}
-                  <div className="flex justify-between items-center pt-2 border-t border-gray-100">
-                    <span className="text-sm text-gray-500">যাচাইকরণ:</span>
-                    <div className="flex items-center gap-2">
-                      {account.is_nid_verified ? (
-                        <span className="text-xs px-2 py-1 bg-green-100 text-green-700 rounded-full font-medium">
-                          ✓ NID Verified
-                        </span>
-                      ) : (
-                        <span className="text-xs px-2 py-1 bg-yellow-100 text-yellow-700 rounded-full font-medium">
-                          ○ NID Unverified
-                        </span>
-                      )}
-                      {account.face_verified ? (
-                        <span className="text-xs px-2 py-1 bg-green-100 text-green-700 rounded-full font-medium">
-                          ✓ Face OK
-                        </span>
-                      ) : (
-                        <span className="text-xs px-2 py-1 bg-yellow-100 text-yellow-700 rounded-full font-medium">
-                          ○ Face Pending
-                        </span>
-                      )}
-                    </div>
-                  </div>
+              filteredAccounts.map(renderAccount)
+            )}
 
-                  {/* Overall Status */}
-                  {account.is_nid_verified && account.face_verified ? (
-                    <div className="text-xs text-center py-1 bg-green-50 text-green-700 rounded font-medium">
-                      ✓ Fully Verified
-                    </div>
-                  ) : (
-                    <div className="text-xs text-center py-1 bg-orange-50 text-orange-700 rounded font-medium">
-                      ⚠ Unverified User
-                    </div>
-                  )}
-                </div>
-              </div>
-            )
-          })
-        )}
+            {/* Drafts live inside Personal, below its verified users */}
+            {typeFilter === "personal" && drafts.length > 0 && (
+              <>
+                <button
+                  type="button"
+                  aria-expanded={draftsOpen}
+                  onClick={() => setDraftsOpen((open) => !open)}
+                  className="flex w-full items-center justify-between rounded-xl border border-orange-200 bg-orange-50 p-4 text-left text-orange-700"
+                >
+                  <span className="font-semibold">Drafts</span>
+                  <span className="text-lg font-bold">{drafts.length}</span>
+                </button>
+                {draftsOpen && drafts.filter(matchesSearch).map(renderAccount)}
+              </>
+            )}
           </>
         )}
 
