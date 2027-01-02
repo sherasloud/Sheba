@@ -17,7 +17,7 @@ interface Account {
 
 type AccountGroup = "personal" | "state" | "business" | "institution" | "drafts"
 
-// A personal user stays in the Drafts box until verified, then moves to Personal on the next refresh.
+// A personal user stays in Drafts, inside Personal, until verified, then moves to Personal on the next refresh.
 const isDraft = (account: Account) => account.account_type === "personal" && !account.is_nid_verified
 
 export default function DevelopmentAppPage() {
@@ -197,8 +197,8 @@ export default function DevelopmentAppPage() {
     institution: countOf("institution"),
   }
 
-  // Once every user is verified the Drafts box disappears, so it must not stay selected.
-  const activeFilter = typeFilter === "drafts" && drafts.length === 0 ? "all" : typeFilter
+  // Once every user is verified the Drafts box disappears, so go back to Personal.
+  const activeFilter = typeFilter === "drafts" && drafts.length === 0 ? "personal" : typeFilter
 
   // Drafts show only when their box is selected, never in the other lists or their search.
   const filteredAccounts = (activeFilter === "drafts" ? drafts : members).filter(
@@ -304,7 +304,7 @@ export default function DevelopmentAppPage() {
       {/* Stats - Only for Accounts Tab */}
       {activeTab === "accounts" && (
         <div className="grid grid-cols-4 gap-2 p-3 bg-white border-b">
-          <button type="button" onClick={() => pickType("personal")} className={`rounded-lg bg-gray-50 p-2 text-center ${activeFilter === "personal" ? "ring-2 ring-gray-500" : ""}`}>
+          <button type="button" onClick={() => pickType("personal")} className={`rounded-lg bg-gray-50 p-2 text-center ${activeFilter === "personal" || activeFilter === "drafts" ? "ring-2 ring-gray-500" : ""}`}>
             <div className="text-lg font-bold text-gray-700">{stats.personal}</div>
             <div className="text-xs text-gray-500">Personal</div>
           </button>
@@ -320,13 +320,6 @@ export default function DevelopmentAppPage() {
             <div className="text-lg font-bold text-purple-700">{stats.institution}</div>
             <div className="text-xs text-purple-600">Institution</div>
           </button>
-          {/* Fifth item in a four-column grid, so it sits right under Personal */}
-          {drafts.length > 0 && (
-            <button type="button" onClick={() => pickType("drafts")} className={`rounded-lg bg-orange-50 p-2 text-center ${activeFilter === "drafts" ? "ring-2 ring-orange-500" : ""}`}>
-              <div className="text-lg font-bold text-orange-700">{drafts.length}</div>
-              <div className="text-xs text-orange-600">Drafts</div>
-            </button>
-          )}
         </div>
       )}
 
@@ -351,6 +344,17 @@ export default function DevelopmentAppPage() {
         {/* Accounts Tab Content */}
         {activeTab === "accounts" && (
           <>
+            {/* Drafts live inside Personal: tap to open them, tap again to go back */}
+            {drafts.length > 0 && (activeFilter === "personal" || activeFilter === "drafts") && (
+              <button
+                type="button"
+                onClick={() => setTypeFilter(activeFilter === "drafts" ? "personal" : "drafts")}
+                className={`flex w-full items-center justify-between rounded-xl border border-orange-200 bg-orange-50 p-4 text-left text-orange-700 ${activeFilter === "drafts" ? "ring-2 ring-orange-500" : ""}`}
+              >
+                <span className="font-semibold">Drafts</span>
+                <span className="text-lg font-bold">{drafts.length}</span>
+              </button>
+            )}
             {isLoading ? (
               <div className="text-center py-8 text-gray-500">লোড হচ্ছে...</div>
             ) : filteredAccounts.length === 0 ? (
