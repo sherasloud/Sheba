@@ -13,6 +13,7 @@ interface Account {
   created_at: string
   is_nid_verified?: boolean
   face_verified?: boolean
+  photo_version?: number | null
 }
 
 type AccountGroup = "personal" | "state" | "business" | "institution"
@@ -218,9 +219,18 @@ export default function DevelopmentAppPage() {
       >
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-3">
-            <div className={`w-10 h-10 rounded-full ${typeInfo.color} flex items-center justify-center`}>
-              <Icon size={18} />
-            </div>
+            {account.photo_version ? (
+              <img
+                src={`/api/admin/profile-photo?phone=${encodeURIComponent(account.phone)}&v=${account.photo_version}`}
+                alt=""
+                loading="lazy"
+                className="h-10 w-10 rounded-full object-cover"
+              />
+            ) : (
+              <div className={`w-10 h-10 rounded-full ${typeInfo.color} flex items-center justify-center`}>
+                <Icon size={18} />
+              </div>
+            )}
             <div>
               <div className="font-semibold text-gray-800">{account.name}</div>
               <div className="text-sm text-gray-500">{account.phone}</div>
