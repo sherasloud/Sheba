@@ -1,12 +1,17 @@
+import { type NextRequest } from 'next/server'
 import { appUsersCollection, toJsonInteger } from '@/lib/db/mongo-repositories'
+import { ownerOnly } from '@/lib/auth/guards'
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   try {
     const { phone } = await request.json()
 
     if (typeof phone !== 'string' || !phone.trim()) {
       return Response.json({ error: 'Phone number required' }, { status: 400 })
     }
+
+    const denied = ownerOnly(request, phone)
+    if (denied) return denied
 
     const users = await appUsersCollection()
     const user = await users.findOne({ phoneNumber: phone.trim() })

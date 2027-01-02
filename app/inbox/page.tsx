@@ -36,6 +36,7 @@ export default function InboxPage() {
   const [notifications, setNotifications] = useState<any[]>([])
   const [notificationsError, setNotificationsError] = useState('')
   const [loading, setLoading] = useState(true)
+  const [transactionsError, setTransactionsError] = useState('')
   const [userPhone, setUserPhone] = useState('')
   const [userName, setUserName] = useState('')
   const [isVerified, setIsVerified] = useState(false)
@@ -134,7 +135,9 @@ export default function InboxPage() {
 
       if (response.ok) {
         setTransactions(data.transactions || [])
+        setTransactionsError('')
       } else {
+        setTransactionsError(response.status === 401 ? data.message : 'লেনদেন আনা যায়নি। একটু পরে আবার চেষ্টা করুন।')
         console.error('[v0] Inbox: API error:', data)
       }
     } catch (error) {
@@ -317,7 +320,7 @@ export default function InboxPage() {
               </div>
             ) : transactions.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-40">
-                <p className="text-gray-500 text-center">{tb("No transactions", "কোন লেনদেন নেই")}</p>
+                <p className="text-gray-500 text-center">{transactionsError || tb("No transactions", "কোন লেনদেন নেই")}</p>
               </div>
             ) : (
               <div className="space-y-0">

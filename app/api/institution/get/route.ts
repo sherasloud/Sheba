@@ -2,8 +2,12 @@ import { db } from '@/lib/db'
 import { institutions } from '@/lib/db/schema'
 import { eq } from 'drizzle-orm'
 import { NextRequest, NextResponse } from 'next/server'
+import { signedInOnly } from '@/lib/auth/guards'
 
 export async function GET(request: NextRequest) {
+  const denied = signedInOnly(request)
+  if (denied) return denied
+
   try {
     const id = request.nextUrl.searchParams.get('id')
 

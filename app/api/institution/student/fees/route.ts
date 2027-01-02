@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { feePayments, feeStructures, students, classes, institutions } from '@/lib/db/schema'
 import { eq } from 'drizzle-orm'
+import { ownerOnly } from '@/lib/auth/guards'
 
 export async function POST(request: NextRequest) {
   try {
@@ -10,6 +11,9 @@ export async function POST(request: NextRequest) {
     if (!studentPhone) {
       return NextResponse.json({ message: 'ফোন নম্বর প্রয়োজন' }, { status: 400 })
     }
+
+    const denied = ownerOnly(request, studentPhone)
+    if (denied) return denied
 
     // Get all students for this phone with their fees
     const studentFees = await db

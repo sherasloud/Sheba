@@ -1,8 +1,13 @@
+import { type NextRequest } from "next/server"
 import { db } from "@/lib/db"
 import { students, classes, institutions } from "@/lib/db/schema"
 import { eq } from "drizzle-orm"
+import { signedInOnly } from '@/lib/auth/guards'
 
-export async function GET(request: Request) {
+export async function GET(request: NextRequest) {
+  const denied = signedInOnly(request)
+  if (denied) return denied
+
   try {
     // Get all students with their class and institution info
     const allStudents = await db.query.students.findMany({
@@ -42,7 +47,6 @@ export async function GET(request: Request) {
         id: student.id,
         name: student.name,
         rollNo: student.rollNo,
-        parentPhone: student.parentPhone,
       })
     })
 

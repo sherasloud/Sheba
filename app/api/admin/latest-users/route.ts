@@ -1,7 +1,11 @@
-import { NextResponse } from 'next/server'
+import { type NextRequest, NextResponse } from 'next/server'
 import { appUsersCollection, toJsonInteger } from '@/lib/db/mongo-repositories'
+import { adminOnly } from '@/lib/auth/guards'
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const denied = adminOnly(request)
+  if (denied) return denied
+
   try {
     const users = await (await appUsersCollection())
       .find({}, { projection: { id: 1, phoneNumber: 1, fullName: 1, accountType: 1, createdAt: 1, balance: 1 } })

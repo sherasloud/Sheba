@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { toJsonInteger, transactionsCollection } from '@/lib/db/mongo-repositories'
+import { ownerOnly } from '@/lib/auth/guards'
 
 export async function GET(request: NextRequest) {
   try {
@@ -12,6 +13,9 @@ export async function GET(request: NextRequest) {
         { status: 400 }
       )
     }
+
+    const denied = ownerOnly(request, phoneNumber)
+    if (denied) return denied
 
     const collection = await transactionsCollection()
     const userTransactions = await collection

@@ -2,6 +2,7 @@ import { db } from '@/lib/db'
 import { institutions } from '@/lib/db/schema'
 import { eq } from 'drizzle-orm'
 import { NextRequest, NextResponse } from 'next/server'
+import { ownerOnly } from '@/lib/auth/guards'
 
 export async function GET(request: NextRequest) {
   try {
@@ -10,6 +11,9 @@ export async function GET(request: NextRequest) {
     if (!phone) {
       return NextResponse.json({ error: 'Phone required' }, { status: 400 })
     }
+
+    const denied = ownerOnly(request, phone)
+    if (denied) return denied
 
     const userInstitutions = await db.query.institutions.findMany({
       where: eq(institutions.managerPhone, phone),

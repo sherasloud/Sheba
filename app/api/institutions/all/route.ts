@@ -5,7 +5,8 @@ import { NextResponse } from 'next/server'
 export async function GET() {
   try {
     // Database থেকে সব institutions fetch করছি
-    const allInstitutions = await db.query.institutions.findMany()
+    // Public list, so the manager's phone number is left out
+    const allInstitutions = await db.query.institutions.findMany({ columns: { managerPhone: false } })
 
     // Type wise group করছি
     const grouped = {
@@ -13,8 +14,6 @@ export async function GET() {
       colleges: allInstitutions.filter(inst => inst.type === 'college'),
       universities: allInstitutions.filter(inst => inst.type === 'university'),
     }
-
-    console.log('[v0] Fetched institutions:', grouped)
 
     return NextResponse.json({
       success: true,

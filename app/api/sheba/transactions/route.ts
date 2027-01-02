@@ -1,11 +1,18 @@
 import { db } from '@/lib/db'
-import { servicePayments } from '@/lib/db/schema'
+import { servicePayments, serviceProviders } from '@/lib/db/schema'
 import { eq, desc } from 'drizzle-orm'
 import { NextRequest, NextResponse } from 'next/server'
+import { ownerOnly } from '@/lib/auth/guards'
 
 export async function POST(req: NextRequest) {
   try {
     const { providerId } = await req.json()
+
+    const provider = typeof providerId === 'string'
+      ? await db.query.serviceProviders.findFirst({ where: eq(serviceProviders.id, providerId) })
+      : undefined
+    const denied = ownerOnly(req, provider?.phone)
+    if (denied) return denied
 
     const transactions = await db.query.servicePayments.findMany({
       where: eq(servicePayments.providerId, providerId),

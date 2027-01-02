@@ -56,7 +56,6 @@ export async function POST(request: NextRequest) {
         amount,
       },
       newSenderBalance: toJsonInteger(transfer.senderBalance),
-      newRecipientBalance: toJsonInteger(transfer.receiverBalance),
     })
   } catch (error) {
     if (error instanceof TransferError) {
