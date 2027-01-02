@@ -5,6 +5,9 @@ import { compressProfileImage } from '@/lib/profile/compress-image'
 import { useRouter } from 'next/navigation'
 import { ArrowLeft, ArrowUp, ArrowDown, LogOut, Copy, Check, Upload, User } from 'lucide-react'
 import Link from 'next/link'
+import { ChangePinRow, LanguageRow, NotificationRow } from '@/components/settings-rows'
+import { savedLanguage, saveLanguage, useLanguage } from '@/lib/language'
+import { disablePush } from '@/lib/push-client'
 
 // Show a short form of a long transaction ID; the copy button still copies the full ID.
 function shortTxId(id: string) {
@@ -27,6 +30,7 @@ const OPERATOR_LOGO_BY_PREFIX: Record<string, string> = {
 
 export default function InboxPage() {
   const router = useRouter()
+  const { t, tb } = useLanguage()
   const [activeTab, setActiveTab] = useState('transactions')
   const [transactions, setTransactions] = useState([])
   const [notifications, setNotifications] = useState<any[]>([])
@@ -170,8 +174,12 @@ export default function InboxPage() {
   // Description contains recipient info
   const otherParty = (tx: any) => tx.description?.split(' ')?.pop() || 'Transaction'
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    // Stop this account's notifications on this phone, without letting a slow network block logout.
+    await Promise.race([disablePush().catch(() => {}), new Promise((resolve) => setTimeout(resolve, 3000))])
+    const language = savedLanguage()
     localStorage.clear()
+    if (language) saveLanguage(language)
     router.push('/pin')
   }
 
@@ -274,7 +282,7 @@ export default function InboxPage() {
               : 'text-gray-600 hover:text-gray-900'
           }`}
         >
-          Transactions
+          {t("Transactions", "লেনদেন")}
         </button>
         <button
           onClick={() => setActiveTab('notifications')}
@@ -284,7 +292,7 @@ export default function InboxPage() {
               : 'text-gray-600 hover:text-gray-900'
           }`}
         >
-          Notifications
+          {t("Notifications", "বিজ্ঞপ্তি")}
         </button>
         <button
           onClick={() => setActiveTab('account')}
@@ -294,7 +302,7 @@ export default function InboxPage() {
               : 'text-gray-600 hover:text-gray-900'
           }`}
         >
-          Settings
+          {t("Settings", "সেটিংস")}
         </button>
       </div>
 
@@ -309,7 +317,7 @@ export default function InboxPage() {
               </div>
             ) : transactions.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-40">
-                <p className="text-gray-500 text-center">কোন লেনদেন নেই</p>
+                <p className="text-gray-500 text-center">{tb("No transactions", "কোন লেনদেন নেই")}</p>
               </div>
             ) : (
               <div className="space-y-0">
@@ -354,10 +362,10 @@ export default function InboxPage() {
                       
                       <div className="flex-1 min-w-0">
                         <p className="font-semibold text-gray-900">
-                          {isReceived ? 'Received' : isAddMoney ? `Add Money${tx.description?.match(/\b(VISA|MASTERCARD|AMEX)\b/)?.[1] ? ` · ${tx.description.match(/\b(VISA|MASTERCARD|AMEX)\b/)[1]}` : ''}` : tx.type === 'transfer' ? 'Send Money' : tx.type === 'cashout' ? 'Cashout' : isRecharge ? 'Recharge' : 'Payment'}{isFailed && <span className="ml-1 text-sm font-normal text-gray-500">(ব্যর্থ, ফেরত দেওয়া হয়েছে)</span>}
+                          {isReceived ? t('Received', 'টাকা পেয়েছেন') : isAddMoney ? `${t('Add Money', 'টাকা যোগ')}${tx.description?.match(/\b(VISA|MASTERCARD|AMEX)\b/)?.[1] ? ` · ${tx.description.match(/\b(VISA|MASTERCARD|AMEX)\b/)[1]}` : ''}` : tx.type === 'transfer' ? t('Send Money', 'টাকা পাঠিয়েছেন') : tx.type === 'cashout' ? t('Cashout', 'ক্যাশআউট') : isRecharge ? t('Recharge', 'রিচার্জ') : t('Payment', 'পেমেন্ট')}{isFailed && <span className="ml-1 text-sm font-normal text-gray-500">{tb('(Failed, refunded)', '(ব্যর্থ, ফেরত দেওয়া হয়েছে)')}</span>}
                         </p>
                         <p className="text-sm text-gray-600">
-                          {isReceived ? 'From' : 'To'} {otherPhone}
+                          {isReceived ? t('From', 'প্রেরক:') : t('To', 'প্রাপক:')} {otherPhone}
                         </p>
                         <p className="text-xs text-gray-500 mt-1">
                           {new Date(tx.createdAt).toLocaleDateString('en-BD')} {new Date(tx.createdAt).toLocaleTimeString('en-BD', {
@@ -408,7 +416,7 @@ export default function InboxPage() {
           <div className="p-0">
             {notifications.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-40">
-                <p className="text-gray-500 text-center">{notificationsError || 'কোনো বিজ্ঞপ্তি নেই'}</p>
+                <p className="text-gray-500 text-center">{notificationsError || tb('No notifications', 'কোনো বিজ্ঞপ্তি নেই')}</p>
               </div>
             ) : (
               <div className="divide-y divide-gray-200">
@@ -465,40 +473,36 @@ export default function InboxPage() {
                   onClick={() => router.push("/kyc/owned")}
                   className="mt-6 flex items-center gap-2 text-xl font-normal text-[#1FBFFF]"
                 >
-                  Verify your account
+                  {t("Verify your account", "অ্যাকাউন্ট যাচাই করুন")}
                 </button>
               )}
 
               <div className="mt-12 flex w-full max-w-md flex-col gap-8 text-2xl font-normal leading-normal">
                 <button onClick={() => setShowNameModal(true)} className="flex w-full items-center justify-between text-left">
-                  <span>Name</span>
+                  <span>{t("Name", "নাম")}</span>
                   <span className="max-w-[60%] truncate text-right">{userName || "ShebaUser"}</span>
                 </button>
 
 
                 <button onClick={() => setShowNameModal(true)} className="flex w-full items-center justify-between text-left">
-                  <span>Account</span>
-                  <span className="text-right">Change</span>
+                  <span>{t("Account", "অ্যাকাউন্ট")}</span>
+                  <span className="text-right">{t("Change", "বদলান")}</span>
                 </button>
 
-                <button type="button" className="flex w-full items-center justify-between text-left">
-                  <span>Language</span>
-                  <span className="whitespace-nowrap text-right">বাংলা</span>
-                </button>
+                <LanguageRow />
 
-                <button type="button" className="flex w-full items-center justify-between text-left">
-                  <span>PIN</span>
-                  <span className="text-right">Change PIN</span>
-                </button>
+                <NotificationRow />
+
+                <ChangePinRow />
 
                 <button onClick={handleLogout} className="flex w-full items-center justify-between text-left">
-                  <span>Account</span>
-                  <span className="text-right">Logout</span>
+                  <span>{t("Account", "অ্যাকাউন্ট")}</span>
+                  <span className="text-right">{t("Logout", "লগআউট")}</span>
                 </button>
               </div>
 
               <address className="mt-20 flex flex-col items-center gap-3 text-center text-lg not-italic leading-normal">
-                <span>Gulshan 2, Dhaka</span>
+                <span>{t("Gulshan 2, Dhaka", "গুলশান ২, ঢাকা")}</span>
                 <a href="https://shebabd.org" target="_blank" rel="noopener noreferrer" className="text-[#1FBFFF]">shebabd.org</a>
                 <a href="mailto:contact@shebabd.org">contact@shebabd.org</a>
                 <a href="tel:77977">77977</a>
@@ -512,12 +516,12 @@ export default function InboxPage() {
       {showNameModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-lg p-6 w-full max-w-sm">
-            <h2 className="text-lg font-bold mb-4 text-gray-900">নাম পরিবর্তন করুন</h2>
+            <h2 className="text-lg font-bold mb-4 text-gray-900">{tb("Change name", "নাম পরিবর্তন করুন")}</h2>
             <input
               type="text"
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
-              placeholder="নতুন নাম লিখুন"
+              placeholder={tb("Enter new name", "নতুন নাম লিখুন")}
               className="w-full p-3 border border-gray-300 rounded-lg mb-4"
               autoFocus
             />
@@ -526,13 +530,13 @@ export default function InboxPage() {
                 onClick={handleNameChange}
                 className="flex-1 bg-[#29a9eb] text-white py-2 rounded-lg font-semibold hover:bg-blue-600 transition"
               >
-                সংরক্ষণ করুন
+                {tb("Save", "সংরক্ষণ করুন")}
               </button>
               <button
                 onClick={() => setShowNameModal(false)}
                 className="flex-1 bg-gray-300 text-gray-700 py-2 rounded-lg font-semibold hover:bg-gray-400 transition"
               >
-                বাতিল করুন
+                {tb("Cancel", "বাতিল করুন")}
               </button>
             </div>
           </div>

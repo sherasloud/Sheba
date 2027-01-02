@@ -8,10 +8,12 @@ import { useEffect, useState, useCallback, useRef } from "react"
 import { getCurrentUserAccount, getCurrentUser } from "@/lib/account-manager"
 import { VerifiedBadge } from "@/components/verified-badge"
 import BottomNavigation from "@/components/bottom-navigation"
+import { useLanguage } from "@/lib/language"
 
 
 export default function AppPage() {
   const router = useRouter()
+  const { t, tb } = useLanguage()
   const [unreadCount, setUnreadCount] = useState(0)
 
   // Real unread count for the bell, refreshed while Home is on screen.
@@ -45,7 +47,7 @@ export default function AppPage() {
   const [shebaTransactions, setShebaTransactions] = useState<any[]>([])
   const [hasError, setHasError] = useState(false)
   const [profilePic, setProfilePic] = useState<string | null>(null)
-  const [balanceError, setBalanceError] = useState("")
+  const [balanceError, setBalanceError] = useState<"" | "missing" | "failed">("")
 
   const allBanners = [
     {
@@ -315,11 +317,11 @@ export default function AppPage() {
         if (data.success && data.user) {
           currentBalance = Number(data.user.balance) || 0
         } else {
-          setBalanceError("ব্যালেন্স পাওয়া যায়নি")
+          setBalanceError("missing")
         }
       } catch (err) {
         console.warn("[v0] Error fetching balance:", err)
-        setBalanceError("ব্যালেন্স আনা যায়নি। আবার চেষ্টা করুন।")
+        setBalanceError("failed")
       }
 
       const userData = {
@@ -458,9 +460,9 @@ export default function AppPage() {
       setIsVerified(true)
       router.push("/scan-qr?mode=share")
     } else if (verified === null) {
-      alert("তথ্য আনা যায়নি। একটু পরে আবার চেষ্টা করুন।")
+      alert(tb("Could not load your details. Try again shortly.", "তথ্য আনা যায়নি। একটু পরে আবার চেষ্টা করুন।"))
     } else {
-      alert("এই সুবিধা পেতে আগে আপনার অ্যাকাউন্ট যাচাই করুন")
+      alert(tb("Verify your account to use this", "এই সুবিধা পেতে আগে আপনার অ্যাকাউন্ট যাচাই করুন"))
     }
   }
 
@@ -473,7 +475,7 @@ export default function AppPage() {
     return (
       <div className="mobile-page items-center justify-center bg-red-50">
         <div className="text-center">
-          <p className="text-red-600 font-semibold">কিছু একটা সমস্যা হয়েছে</p>
+          <p className="text-red-600 font-semibold">{tb("Something went wrong", "কিছু একটা সমস্যা হয়েছে")}</p>
           <button
             onClick={() => {
               setHasError(false)
@@ -481,7 +483,7 @@ export default function AppPage() {
             }}
             className="mt-4 px-4 py-2 bg-red-600 text-white rounded"
           >
-            আবার লোড করুন
+            {tb("Reload", "আবার লোড করুন")}
           </button>
         </div>
       </div>
@@ -492,7 +494,7 @@ export default function AppPage() {
     return (
       <div className="mobile-page items-center justify-center bg-[#3498DB]">
         <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-white"></div>
-        <p className="mt-4 text-white text-sm">সেবা লোড হচ্ছে...</p>
+        <p className="mt-4 text-white text-sm">{tb("Loading Sheba...", "সেবা লোড হচ্ছে...")}</p>
       </div>
     )
   }
@@ -550,7 +552,7 @@ export default function AppPage() {
           <button
             type="button"
             onClick={() => router.push("/inbox?tab=notifications")}
-            aria-label={unreadCount > 0 ? `${unreadCount}টি নতুন বিজ্ঞপ্তি` : "বিজ্ঞপ্তি"}
+            aria-label={unreadCount > 0 ? tb(`${unreadCount} new notifications`, `${unreadCount}টি নতুন বিজ্ঞপ্তি`) : tb("Notifications", "বিজ্ঞপ্তি")}
             className="relative flex h-11 w-11 items-center justify-center text-[#142033]"
           >
             <Bell size={30} strokeWidth={1.8} />
@@ -573,7 +575,7 @@ export default function AppPage() {
   </button>
   </div>
   </div>
-      {balanceError && <p className="px-5 pb-4 text-center text-sm text-red-600">{balanceError}</p>}
+      {balanceError && <p className="px-5 pb-4 text-center text-sm text-red-600">{balanceError === "missing" ? tb("Balance not found", "ব্যালেন্স পাওয়া যায়নি") : tb("Could not load balance. Try again.", "ব্যালেন্স আনা যায়নি। আবার চেষ্টা করুন।")}</p>}
       </header>
         <div className="relative overflow-hidden rounded-[22px] shadow-[0_8px_22px_rgba(30,64,88,0.12)] select-none" onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
           <Link href={allBanners[currentBannerIndex].link} className="block">
@@ -589,12 +591,12 @@ export default function AppPage() {
         {isShebaProvider && (
           <div className="mb-4 bg-blue-50 rounded-lg p-4">
             <div className="flex justify-between items-center mb-3">
-              <h3 className="text-sm font-bold text-gray-900">সাম্প্রতিক লেনদেন</h3>
+              <h3 className="text-sm font-bold text-gray-900">{tb("Recent transactions", "সাম্প্রতিক লেনদেন")}</h3>
               <button
                 onClick={() => router.push('/sheba/withdraw')}
                 className="text-xs bg-green-600 text-white px-3 py-1 rounded-full hover:bg-green-700 transition"
               >
-                উত্তোলন
+                {tb("Withdraw", "উত্তোলন")}
               </button>
             </div>
             {shebaTransactions.length > 0 ? (
@@ -612,7 +614,7 @@ export default function AppPage() {
                 ))}
               </div>
             ) : (
-              <p className="text-xs text-gray-500 text-center py-4">এখনো কোনো লেনদেন নেই</p>
+              <p className="text-xs text-gray-500 text-center py-4">{tb("No transactions yet", "এখনো কোনো লেনদেন নেই")}</p>
             )}
           </div>
         )}
@@ -627,7 +629,7 @@ export default function AppPage() {
                 className="w-12 h-12 object-contain"
               />
             }
-            title="Send Money"
+            title={t("Send Money", "টাকা পাঠান")}
             iconSize="extra-large"
             requiresBalance={true}
           />
@@ -640,7 +642,7 @@ export default function AppPage() {
                 className="w-12 h-12 object-contain"
               />
             }
-            title="Recharge"
+            title={t("Recharge", "রিচার্জ")}
             iconSize="extra-large"
           />
           <FeatureButton
@@ -656,7 +658,7 @@ export default function AppPage() {
                 }}
               />
             }
-            title="Cashout"
+            title={t("Cashout", "ক্যাশআউট")}
             iconSize="extra-large"
             requiresBalance={true}
           />
@@ -670,14 +672,14 @@ export default function AppPage() {
                 className="w-12 h-12 object-contain"
               />
             }
-            title="Add Money"
+            title={t("Add Money", "টাকা যোগ")}
             iconSize="extra-large"
           />
 
           <FeatureButton
             href="/sheba-to-bank"
             icon={<Landmark className="w-12 h-12 text-[#38afe8]" strokeWidth={1.6} aria-label="Bank Transfer" />}
-            title="Bank Transfer"
+            title={t("Bank Transfer", "ব্যাংক ট্রান্সফার")}
             iconSize="extra-large"
           />
 
@@ -690,7 +692,7 @@ export default function AppPage() {
                 className="w-12 h-12 object-contain"
               />
             }
-            title="Payment"
+            title={t("Payment", "পেমেন্ট")}
             iconSize="extra-large"
           />
           <FeatureButton
@@ -702,7 +704,7 @@ export default function AppPage() {
                 className="w-12 h-12 object-contain"
               />
             }
-            title="Bill"
+            title={t("Bill", "বিল")}
             iconSize="extra-large"
           />
           <FeatureButton
@@ -714,7 +716,7 @@ export default function AppPage() {
                 className="w-12 h-12 object-contain"
               />
             }
-            title="Budget"
+            title={t("Budget", "বাজেট")}
             iconSize="extra-large"
           />
           <FeatureButton
@@ -726,7 +728,7 @@ export default function AppPage() {
                 className="w-12 h-12 object-contain"
               />
             }
-            title="Edu Fee"
+            title={t("Edu Fee", "শিক্ষা ফি")}
             iconSize="extra-large"
           />
           <Link href="/add-money" className="col-span-3 block">
@@ -741,7 +743,7 @@ export default function AppPage() {
                 className="w-12 h-12 object-contain"
               />
             }
-            title="Air Tickets"
+            title={t("Air Tickets", "বিমান টিকিট")}
             iconSize="extra-large"
           />
           <FeatureButton
@@ -753,7 +755,7 @@ export default function AppPage() {
                 className="w-12 h-12 object-contain"
               />
             }
-            title="Rail Tickets"
+            title={t("Rail Tickets", "রেল টিকিট")}
             iconSize="extra-large"
           />
           <FeatureButton
@@ -766,7 +768,7 @@ export default function AppPage() {
                 <path d="M2 21h20" />
               </svg>
             }
-            title="Toll"
+            title={t("Toll", "টোল")}
             iconSize="extra-large"
             requiresBalance={true}
           />
@@ -779,7 +781,7 @@ export default function AppPage() {
                 className="w-12 h-12 object-contain"
               />
             }
-            title="Remittance"
+            title={t("Remittance", "রেমিট্যান্স")}
             iconSize="extra-large"
           />
           <FeatureButton
@@ -791,7 +793,7 @@ export default function AppPage() {
                 className="w-12 h-12 object-contain"
               />
             }
-            title="Savings"
+            title={t("Savings", "সঞ্চয়")}
             iconSize="extra-large"
           />
           <FeatureButton
@@ -803,7 +805,7 @@ export default function AppPage() {
                 className="w-12 h-12 object-contain"
               />
             }
-            title="Debenture"
+            title={t("Debenture", "ডিবেঞ্চার")}
             iconSize="extra-large"
           />
           <FeatureButton
@@ -821,7 +823,7 @@ export default function AppPage() {
           <FeatureButton
             href="/sheba-live"
             icon={<Bot size={32} className="text-[#3498DB]" />}
-            title="Sheba Live"
+            title={t("Sheba Live", "সেবা লাইভ")}
             iconSize="extra-large"
           />
         </div>

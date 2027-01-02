@@ -3,6 +3,7 @@ import 'server-only'
 import { createHash, randomUUID } from 'node:crypto'
 import { Long, type ClientSession, type Collection, type Filter } from 'mongodb'
 import { connectToDatabase, getDatabase } from '@/lib/db/mongodb'
+import { pushAfterResponse } from '@/lib/push'
 
 export type MongoAmount = Long | number | bigint | string
 
@@ -172,8 +173,11 @@ export async function executeTransfer(input: {
 
   const { client, db } = await connectToDatabase()
   const session = client.startSession()
+  // Set only when this call moves money, so a repeated request does not notify twice.
+  let notice: { phone: string; message: string } | null = null
   try {
     const outcome = await session.withTransaction(async () => {
+      notice = null
       const users = db.collection<AppUserDocument>('appUsers')
       const transactions = db.collection<TransactionDocument>('transactions')
       const notifications = db.collection<NotificationDocument>('notifications')
@@ -255,15 +259,17 @@ export async function executeTransfer(input: {
       ], { session })
 
       const notificationId = `notif_${randomUUID()}`
+      const message = `${sender.fullName || 'User'} আপনাকে ৳${amount.toString()} পাঠিয়েছে`
       await notifications.insertOne({
         _id: notificationId,
         id: notificationId,
         phonenumber: receiver.phoneNumber,
-        message: `${sender.fullName || 'User'} আপনাকে ৳${amount.toString()} পাঠিয়েছে`,
+        message,
         type: 'transfer',
         isRead: false,
         createdAt: now,
       }, { session })
+      notice = { phone: receiver.phoneNumber, message }
 
       return {
         transactionId,
@@ -276,6 +282,8 @@ export async function executeTransfer(input: {
     }, { readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' } })
 
     if (!outcome) throw new Error('Transfer transaction returned no result')
+    const sent = notice as { phone: string; message: string } | null
+    if (sent) pushAfterResponse(sent.phone, sent.message)
     return outcome
   } finally {
     await session.endSession()
@@ -298,6 +306,7 @@ export async function creditWalletOnce(input: {
 
   const digits = input.phone.replace(/\D/g, '')
   const local = digits.startsWith('880') ? digits.slice(2) : digits
+  const message = `আপনার অ্যাকাউন্টে ৳${amount.toString()} যোগ হয়েছে`
   const { client, db } = await connectToDatabase()
   const session = client.startSession()
   try {
@@ -336,7 +345,7 @@ export async function creditWalletOnce(input: {
         _id: notificationId,
         id: notificationId,
         phonenumber: user.phoneNumber,
-        message: `আপনার অ্যাকাউন্টে ৳${amount.toString()} যোগ হয়েছে`,
+        message,
         type: input.type,
         isRead: false,
         createdAt: now,
@@ -345,6 +354,7 @@ export async function creditWalletOnce(input: {
     }, { readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' } })
 
     if (!outcome) throw new Error('Wallet credit returned no result')
+    if (outcome === 'credited') pushAfterResponse(local, message)
     return outcome
   } finally {
     await session.endSession()

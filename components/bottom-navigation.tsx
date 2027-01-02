@@ -4,9 +4,11 @@ import React from "react"
 import { usePathname } from "next/navigation"
 import Link from "next/link"
 import { Home, QrCode, MessageSquare } from "lucide-react"
+import { useLanguage } from "@/lib/language"
 
 const BottomNavigation = React.memo(() => {
   const pathname = usePathname()
+  const { t } = useLanguage()
 
   // Hide bottom navigation on these pages
   const hideOnPages = [
@@ -38,7 +40,7 @@ const BottomNavigation = React.memo(() => {
             }`}
           >
             <Home size={20} strokeWidth={1.8} />
-            <span className="mt-0.5 text-center text-[15px] font-normal">Home</span>
+            <span className="mt-0.5 text-center text-[15px] font-normal">{t("Home", "হোম")}</span>
           </Link>
           <Link
             href="/scan-qr"
@@ -47,7 +49,7 @@ const BottomNavigation = React.memo(() => {
             }`}
           >
             <QrCode size={20} strokeWidth={1.8} />
-            <span className="mt-0.5 text-center text-[15px] font-normal">Scan QR</span>
+            <span className="mt-0.5 text-center text-[15px] font-normal">{t("Scan QR", "QR স্ক্যান")}</span>
           </Link>
           <Link
             href="/inbox"
@@ -56,7 +58,7 @@ const BottomNavigation = React.memo(() => {
             }`}
           >
             <MessageSquare size={20} strokeWidth={1.8} />
-            <span className="mt-0.5 text-center text-[15px] font-normal">Inbox</span>
+            <span className="mt-0.5 text-center text-[15px] font-normal">{t("Inbox", "ইনবক্স")}</span>
           </Link>
         </div>
       </div>
