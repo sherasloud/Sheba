@@ -105,8 +105,8 @@ export async function getProfileByPhone(phone: string): Promise<Profile | null> 
       account_type: accountType,
       is_nid_verified: result.user.isNIDVerified || false,
       face_verified: result.user.faceVerified || false,
-      created_at: result.user.createdAt?.toISOString() || new Date().toISOString(),
-      updated_at: result.user.updatedAt?.toISOString() || new Date().toISOString(),
+      created_at: result.user.createdAt || new Date().toISOString(),
+      updated_at: result.user.updatedAt || new Date().toISOString(),
     }
     
     console.log('[v0] getProfileByPhone: Returning profile:', profile)

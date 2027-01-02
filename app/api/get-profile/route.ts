@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { appUsersCollection, toJsonInteger } from '@/lib/db/mongo-repositories'
+import { ownerOnly } from '@/lib/auth/guards'
 
 export async function POST(request: NextRequest) {
   try {
@@ -7,6 +8,9 @@ export async function POST(request: NextRequest) {
     if (typeof inputPhone !== 'string' || !inputPhone.trim()) {
       return NextResponse.json({ success: false, error: 'Phone number required' }, { status: 400 })
     }
+
+    const denied = ownerOnly(request, inputPhone)
+    if (denied) return denied
 
     const original = inputPhone.trim()
     const phonesToTry = [...new Set([

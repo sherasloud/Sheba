@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { toJsonInteger, transactionsCollection } from '@/lib/db/mongo-repositories'
+import { ownerOnly } from '@/lib/auth/guards'
 
 export async function POST(request: NextRequest) {
   try {
@@ -11,6 +12,9 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       )
     }
+
+    const denied = ownerOnly(request, phone)
+    if (denied) return denied
 
     const trimmedPhone = String(phone).trim()
     const collection = await transactionsCollection()

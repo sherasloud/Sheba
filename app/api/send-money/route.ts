@@ -85,7 +85,6 @@ export async function POST(request: NextRequest) {
         amount,
       },
       newSenderBalance,
-      newReceiverBalance,
     })
   } catch (error) {
     if (error instanceof TransferError) {

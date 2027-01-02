@@ -25,6 +25,7 @@ export default function DevelopmentAppPage() {
   const [phoneNumber, setPhoneNumber] = useState("")
   const [isAdmin, setIsAdmin] = useState(false)
   const [searchQuery, setSearchQuery] = useState("")
+  const [loadError, setLoadError] = useState("")
   const [draftsOpen, setDraftsOpen] = useState(false)
   const [typeFilter, setTypeFilter] = useState<AccountGroup | "all">("all")
   const [activeTab, setActiveTab] = useState<"accounts" | "bills" | "donations">("accounts")
@@ -66,10 +67,12 @@ export default function DevelopmentAppPage() {
       if (!response.ok) throw new Error(data.error || 'Failed to load users')
       
       setAccounts(Array.isArray(data) ? data : [])
+      setLoadError("")
       console.log('[v0] Accounts set to:', Array.isArray(data) ? data.length : 0, 'users')
     } catch (error) {
       console.error("[v0] Error loading accounts from Neon:", error)
       setAccounts([])
+      setLoadError(error instanceof Error && error.message.includes("PIN") ? error.message : "তালিকা আনা যায়নি")
     } finally {
       setIsLoading(false)
     }
@@ -414,7 +417,7 @@ export default function DevelopmentAppPage() {
             {isLoading ? (
               <div className="text-center py-8 text-gray-500">লোড হচ্ছে...</div>
             ) : filteredAccounts.length === 0 ? (
-              <div className="text-center py-8 text-gray-500">কোনো অ্যাকাউন্ট পাওয়া যায়নি</div>
+              <div className="text-center py-8 text-gray-500">{loadError || "কোনো অ্যাকাউন্ট পাওয়া যায়নি"}</div>
             ) : (
               filteredAccounts.map(renderAccount)
             )}

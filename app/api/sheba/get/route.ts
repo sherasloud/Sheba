@@ -2,10 +2,14 @@ import { db } from '@/lib/db'
 import { serviceProviders } from '@/lib/db/schema'
 import { eq } from 'drizzle-orm'
 import { NextRequest, NextResponse } from 'next/server'
+import { ownerOnly } from '@/lib/auth/guards'
 
 export async function POST(req: NextRequest) {
   try {
     const { phone } = await req.json()
+
+    const denied = ownerOnly(req, phone)
+    if (denied) return denied
 
     const provider = await db.query.serviceProviders.findFirst({
       where: eq(serviceProviders.phone, phone.trim()),

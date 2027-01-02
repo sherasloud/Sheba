@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { feePayments, feeStructures, students, classes } from '@/lib/db/schema'
+import { feePayments, feeStructures, students, classes, institutions } from '@/lib/db/schema'
 import { eq } from 'drizzle-orm'
+import { ownerOrAdminOnly } from '@/lib/auth/guards'
 
 export async function POST(request: NextRequest) {
   try {
@@ -10,6 +11,11 @@ export async function POST(request: NextRequest) {
     if (!institutionId) {
       return NextResponse.json({ message: 'প্রতিষ্ঠান আইডি প্রয়োজন' }, { status: 400 })
     }
+
+    // Only the school's own manager may see its students
+    const school = await db.query.institutions.findFirst({ where: eq(institutions.id, institutionId) })
+    const denied = ownerOrAdminOnly(request, school?.managerPhone)
+    if (denied) return denied
 
     // Get all fee records for this institution
     const feeRecords = await db

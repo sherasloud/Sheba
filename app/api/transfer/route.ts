@@ -6,12 +6,15 @@ import {
   transactionIdForRequest,
   TransferError,
 } from '@/lib/db/mongo-repositories'
+import { ownerOnly } from '@/lib/auth/guards'
 
 export async function GET(request: NextRequest) {
   const phoneNumber = new URL(request.url).searchParams.get('phoneNumber')?.trim()
   if (!phoneNumber) {
     return NextResponse.json({ success: false, message: 'Phone number required' }, { status: 400 })
   }
+  const denied = ownerOnly(request, phoneNumber)
+  if (denied) return denied
 
   try {
     const user = await (await appUsersCollection()).findOne({ phoneNumber })
@@ -66,7 +69,6 @@ export async function POST(request: NextRequest) {
       transactionId,
     })
     const senderBalance = toJsonInteger(transfer.senderBalance)
-    const receiverBalance = toJsonInteger(transfer.receiverBalance)
     const timestamp = new Date().toISOString()
 
     return NextResponse.json({
@@ -80,15 +82,12 @@ export async function POST(request: NextRequest) {
         receiverName: transfer.receiverName,
         receiverPhone: receiver,
         senderNewBalance: senderBalance,
-        receiverNewBalance: receiverBalance,
         timestamp,
         reference: typeof reference === 'string' ? reference.slice(0, 120) : `Transfer to ${receiver}`,
       },
       newSenderBalance: senderBalance,
-      newReceiverBalance: receiverBalance,
       localStorage: {
         updateSenderBalance: { phone: sender, newBalance: senderBalance },
-        updateReceiverBalance: { phone: receiver, newBalance: receiverBalance },
         addSenderTransaction: {
           id: `SEND_${transactionId}_${sender.slice(-4)}`,
           type: 'Send Money',

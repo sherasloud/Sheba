@@ -156,54 +156,19 @@ function CashoutContent() {
 
       // Check if agent exists and is a State account
       try {
-        console.log('[v0] Checking agent:', phoneNumber)
-        
-        // Fetch all users and find matching phone
-        const response = await fetch('/api/users-list', {
-          cache: 'no-store',
-        })
-        
-        if (!response.ok) throw new Error('Failed to fetch users')
-        
-        const users = await response.json()
-        console.log('[v0] Total users:', users.length)
-        console.log('[v0] Users in list:', users.map((u: any) => ({ phone: u.phone, type: u.account_type })))
-        
-        // Try multiple phone formats
-        const phonesToCheck = [
-          phoneNumber,
-          phoneNumber.replace(/^0/, '88'),
-          phoneNumber.replace(/^88/, '0'),
-        ]
-        
-        let agentProfile = null
-        for (const phoneToCheck of phonesToCheck) {
-          agentProfile = users.find((u: any) => 
-            u.phone === phoneToCheck || 
-            u.phone?.replace(/^0/, '88') === phoneToCheck.replace(/^0/, '88')
-          )
-          if (agentProfile) {
-            console.log('[v0] Found agent with format:', phoneToCheck)
-            break
-          }
-        }
-        
-        console.log('[v0] Agent profile found:', agentProfile)
-        
-        if (agentProfile) {
-          const isStateAccount = agentProfile.account_type?.toLowerCase() === "state"
-          console.log('[v0] Is state account?', isStateAccount, 'Type:', agentProfile.account_type)
-          
-          if (!isStateAccount) {
-            setError(`এই নম্বরে কোনো State এজেন্ট নেই (Type: ${agentProfile.account_type})`)
-            return
-          }
-          setAgentName(agentProfile.name)
-        } else {
-          setError("এই নম্বরে কোনো এজেন্ট পাওয়া যায়নি")
-          console.log('[v0] Agent not found - checked formats:', phonesToCheck)
+        const response = await fetch(`/api/agent?phone=${encodeURIComponent(phoneNumber)}`, { cache: 'no-store' })
+        const agent = await response.json()
+        if (response.status === 401) {
+          setError(agent.message)
           return
         }
+        if (!response.ok) throw new Error('Agent lookup failed')
+
+        if (!agent.isAgent) {
+          setError("এই নম্বরে কোনো State এজেন্ট নেই")
+          return
+        }
+        setAgentName(agent.name || "State Agent")
       } catch (err) {
         console.error('[v0] Error checking agent:', err)
         setError("এজেন্ট যাচাই করতে ত্রুটি হয়েছে")

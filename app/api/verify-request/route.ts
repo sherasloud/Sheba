@@ -1,7 +1,13 @@
 import { createClient } from "@/lib/supabase/server"
+import { ADMIN_PIN_REQUIRED, adminFromRequest } from "@/lib/auth/admin"
+import { ownerOrAdminOnly } from "@/lib/auth/guards"
 import { NextResponse, NextRequest } from "next/server"
 
 export async function GET(request: NextRequest) {
+  // These records hold NID numbers: a user sees their own, only an admin sees all
+  const denied = ownerOrAdminOnly(request, request.nextUrl.searchParams.get("phone"))
+  if (denied) return denied
+
   try {
     const supabase = await createClient()
     
@@ -51,17 +57,12 @@ export async function GET(request: NextRequest) {
 }
 
 export async function PUT(request: NextRequest) {
+  const adminPhone = adminFromRequest(request)
+  if (!adminPhone) return NextResponse.json({ success: false, message: ADMIN_PIN_REQUIRED }, { status: 401 })
+
   try {
     const body = await request.json()
-    const { requestId, action, adminPhone } = body
-
-    // Validate admin
-    if (adminPhone !== "01709783145" && adminPhone !== "01930314459") {
-      return NextResponse.json(
-        { success: false, message: "Only admin can approve/reject verification requests" },
-        { status: 403 }
-      )
-    }
+    const { requestId, action } = body
 
     if (!requestId || !action || !["approve", "reject"].includes(action)) {
       return NextResponse.json(

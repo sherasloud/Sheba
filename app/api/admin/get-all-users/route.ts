@@ -1,18 +1,12 @@
-import { isAdminPhone } from '@/lib/account-manager'
+import { type NextRequest } from 'next/server'
 import { appUsersCollection, toJsonInteger } from '@/lib/db/mongo-repositories'
+import { adminOnly } from '@/lib/auth/guards'
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
+  const denied = adminOnly(request)
+  if (denied) return denied
+
   try {
-    const { adminPhone } = await request.json()
-
-    // Verify admin
-    if (!adminPhone || !isAdminPhone(adminPhone)) {
-      return Response.json(
-        { success: false, error: 'Unauthorized - admin access required' },
-        { status: 403 }
-      )
-    }
-
     const users = await (await appUsersCollection()).find({}).sort({ createdAt: -1 }).toArray()
 
     return Response.json({
