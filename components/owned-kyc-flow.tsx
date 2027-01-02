@@ -3,6 +3,15 @@
 import { useEffect, useState, useRef } from "react"
 import SelfieVideoCapture from "@/components/selfie-video-capture"
 
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+
+/** "1986-08-06" -> "6 August 1986". Read as text, so a time zone can never shift the day. */
+export function formatBirthDate(value: string | null): string {
+  const [, year, month, day] = /^(\d{4})-(\d{2})-(\d{2})/.exec(value ?? "") ?? []
+  const name = MONTHS[Number(month) - 1]
+  return name ? `${Number(day)} ${name} ${year}` : value || "—"
+}
+
 type Details = { firstName: string | null; lastName: string | null; documentNumber: string | null; dateOfBirth: string | null; placeOfBirth: string | null; bloodGroup: string | null }
 type Step = "nid" | "review" | "selfie" | "done" | "failed"
 
@@ -250,7 +259,7 @@ export default function OwnedKycFlow({
           <div className="rounded-2xl bg-[#f4f5f7] p-4 text-sm leading-7 text-[#142033]">
             <div>নাম: <b>{[details.firstName, details.lastName].filter(Boolean).join(" ") || "—"}</b></div>
             <div>NID নম্বর: <b>{details.documentNumber || "—"}</b></div>
-            <div>জন্ম তারিখ: <b>{details.dateOfBirth || "—"}</b></div>
+            <div>জন্ম তারিখ: <b>{formatBirthDate(details.dateOfBirth)}</b></div>
             <div>Blood Group: <b>{details.bloodGroup || "—"}</b></div>
             <div>Place of Birth: <b>{details.placeOfBirth || "—"}</b></div>
           </div>
