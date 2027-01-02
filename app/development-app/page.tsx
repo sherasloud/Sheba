@@ -15,11 +15,10 @@ interface Account {
   face_verified?: boolean
 }
 
-type AccountGroup = "personal" | "state" | "business" | "institution" | "drafts"
+type AccountGroup = "personal" | "state" | "business" | "institution"
 
-// A personal user stays in Drafts until verified, then moves to Personal on the next refresh.
-const groupOf = (account: Account) =>
-  account.account_type === "personal" && !account.is_nid_verified ? "drafts" : account.account_type
+// A personal user stays in the Drafts tab until verified, then moves to Personal on the next refresh.
+const isDraft = (account: Account) => account.account_type === "personal" && !account.is_nid_verified
 
 export default function DevelopmentAppPage() {
   const [accounts, setAccounts] = useState<Account[]>([])
@@ -27,7 +26,7 @@ export default function DevelopmentAppPage() {
   const [isAdmin, setIsAdmin] = useState(false)
   const [searchQuery, setSearchQuery] = useState("")
   const [typeFilter, setTypeFilter] = useState<AccountGroup | "all">("all")
-  const [activeTab, setActiveTab] = useState<"accounts" | "bills" | "donations">("accounts")
+  const [chosenTab, setActiveTab] = useState<"accounts" | "drafts" | "bills" | "donations">("accounts")
   const [showAddModal, setShowAddModal] = useState<"state" | "business" | "institution" | "bill" | "donation" | null>(null)
   const [accountPhone, setAccountPhone] = useState("")
   const [accountName, setAccountName] = useState("")
@@ -187,23 +186,23 @@ export default function DevelopmentAppPage() {
   const pickType = (type: AccountGroup) =>
     setTypeFilter((current) => (current === type ? "all" : type))
 
-  const countOf = (group: AccountGroup) => accounts.filter((account) => groupOf(account) === group).length
+  const drafts = accounts.filter(isDraft)
+  const members = accounts.filter((account) => !isDraft(account))
+  const countOf = (type: AccountGroup) => members.filter((account) => account.account_type === type).length
 
   const stats = {
     personal: countOf("personal"),
     state: countOf("state"),
     business: countOf("business"),
     institution: countOf("institution"),
-    drafts: countOf("drafts"),
   }
 
-  // Once every user is verified the Drafts card disappears, so its filter must not stay on.
-  const activeFilter = typeFilter === "drafts" && stats.drafts === 0 ? "all" : typeFilter
+  // Once every user is verified the Drafts tab disappears, so it must not stay open.
+  const activeTab = chosenTab === "drafts" && drafts.length === 0 ? "accounts" : chosenTab
 
-  // With no card chosen, Drafts stay out of the list, but a search still finds everyone.
-  const filteredAccounts = accounts.filter(
+  const filteredAccounts = (activeTab === "drafts" ? drafts : members).filter(
     (account) =>
-      (activeFilter === "all" ? searchQuery.trim() !== "" || groupOf(account) !== "drafts" : groupOf(account) === activeFilter) &&
+      (activeTab === "drafts" || typeFilter === "all" || account.account_type === typeFilter) &&
       (account.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
         account.phone.includes(searchQuery))
   )
@@ -251,6 +250,18 @@ export default function DevelopmentAppPage() {
           >
             অ্যাকাউন্ট
           </button>
+          {drafts.length > 0 && (
+            <button
+              onClick={() => setActiveTab("drafts")}
+              className={`flex-1 py-3 px-2 font-medium transition-colors text-sm ${
+                activeTab === "drafts"
+                  ? "text-[#1FBFFF] border-b-2 border-[#1FBFFF]"
+                  : "text-gray-600 hover:text-gray-900"
+              }`}
+            >
+              Drafts ({drafts.length})
+            </button>
+          )}
           <button
             onClick={() => setActiveTab("bills")}
             className={`flex-1 py-3 px-2 font-medium transition-colors text-sm ${
@@ -303,34 +314,28 @@ export default function DevelopmentAppPage() {
 
       {/* Stats - Only for Accounts Tab */}
       {activeTab === "accounts" && (
-        <div className={`grid ${stats.drafts > 0 ? "grid-cols-5" : "grid-cols-4"} gap-2 p-3 bg-white border-b`}>
-          <button type="button" onClick={() => pickType("personal")} className={`rounded-lg bg-gray-50 px-0.5 py-2 text-center ${activeFilter === "personal" ? "ring-2 ring-gray-500" : ""}`}>
+        <div className="grid grid-cols-4 gap-2 p-3 bg-white border-b">
+          <button type="button" onClick={() => pickType("personal")} className={`rounded-lg bg-gray-50 p-2 text-center ${typeFilter === "personal" ? "ring-2 ring-gray-500" : ""}`}>
             <div className="text-lg font-bold text-gray-700">{stats.personal}</div>
             <div className="text-xs text-gray-500">Personal</div>
           </button>
-          <button type="button" onClick={() => pickType("state")} className={`rounded-lg bg-green-50 px-0.5 py-2 text-center ${activeFilter === "state" ? "ring-2 ring-green-500" : ""}`}>
+          <button type="button" onClick={() => pickType("state")} className={`rounded-lg bg-green-50 p-2 text-center ${typeFilter === "state" ? "ring-2 ring-green-500" : ""}`}>
             <div className="text-lg font-bold text-green-700">{stats.state}</div>
             <div className="text-xs text-green-600">State</div>
           </button>
-          <button type="button" onClick={() => pickType("business")} className={`rounded-lg bg-blue-50 px-0.5 py-2 text-center ${activeFilter === "business" ? "ring-2 ring-blue-500" : ""}`}>
+          <button type="button" onClick={() => pickType("business")} className={`rounded-lg bg-blue-50 p-2 text-center ${typeFilter === "business" ? "ring-2 ring-blue-500" : ""}`}>
             <div className="text-lg font-bold text-blue-700">{stats.business}</div>
             <div className="text-xs text-blue-600">Business</div>
           </button>
-          <button type="button" onClick={() => pickType("institution")} className={`rounded-lg bg-purple-50 px-0.5 py-2 text-center ${activeFilter === "institution" ? "ring-2 ring-purple-500" : ""}`}>
+          <button type="button" onClick={() => pickType("institution")} className={`rounded-lg bg-purple-50 p-2 text-center ${typeFilter === "institution" ? "ring-2 ring-purple-500" : ""}`}>
             <div className="text-lg font-bold text-purple-700">{stats.institution}</div>
             <div className="text-xs text-purple-600">Institution</div>
           </button>
-          {stats.drafts > 0 && (
-            <button type="button" onClick={() => pickType("drafts")} className={`rounded-lg bg-orange-50 px-0.5 py-2 text-center ${activeFilter === "drafts" ? "ring-2 ring-orange-500" : ""}`}>
-              <div className="text-lg font-bold text-orange-700">{stats.drafts}</div>
-              <div className="text-xs text-orange-600">Drafts</div>
-            </button>
-          )}
         </div>
       )}
 
-      {/* Search - Only for Accounts Tab */}
-      {activeTab === "accounts" && (
+      {/* Search - Accounts and Drafts Tabs */}
+      {(activeTab === "accounts" || activeTab === "drafts") && (
         <div className="p-3 bg-white border-b">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
@@ -347,8 +352,8 @@ export default function DevelopmentAppPage() {
 
       {/* Main Content */}
       <div className="flex-1 overflow-y-auto p-3 space-y-2">
-        {/* Accounts Tab Content */}
-        {activeTab === "accounts" && (
+        {/* Accounts and Drafts Tab Content */}
+        {(activeTab === "accounts" || activeTab === "drafts") && (
           <>
             {isLoading ? (
               <div className="text-center py-8 text-gray-500">লোড হচ্ছে...</div>
@@ -374,7 +379,7 @@ export default function DevelopmentAppPage() {
                     </div>
                   </div>
                   <div className={`px-2 py-1 rounded-full text-xs ${typeInfo.color}`}>
-                    {typeInfo.label}
+                    {isDraft(account) ? "Draft" : typeInfo.label}
                   </div>
                 </div>
                 <div className="mt-3 pt-3 border-t border-gray-100 space-y-2">
